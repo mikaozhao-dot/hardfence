@@ -104,6 +104,20 @@ python3 hardfence_cli.py check
 
 ---
 
+## 前人工作与 `hardfence` 的真正护城河（为什么是五位一体）
+
+我们绝不宣称“首创了 MCP 压缩”或“发明了护栏”——市面上已有非常优秀的单点先驱，而 `hardfence` 的核心差异在于**统一哲学与五位一体控制面**：
+
+| 已有优秀工具 / 方向 | 它们解决的单一问题 | `hardfence` 的真正护城河 |
+| :--- | :--- | :--- |
+| **Atlassian `mcp-compressor`**、`RAG-MCP`、`tool-prune`、Anthropic 原生 Tool Search | 专注解决 MCP Schema 膨胀这一个单点问题 | `mcp-diet` 采用已被验证有效的双微工具懒加载范式（零外部依赖纯 Python 标准库），**并将其与账单尸检、隐私/隐写防火墙、并发 CAS 文件锁、反作弊 AST 门禁融为一体** |
+| **`ponytail` / `caveman`** | 精简大模型输出废话（省 Output Token） | 偏重靠规则管模型“嘴”；`hardfence` **完全运行在 LLM 外部、消耗 0 Token**，专治输入侧雪球烧钱、静默泄密、并发丢码与 AI 删测试作弊 |
+| **`superpowers` / `gstack` / `mattpocock/skills`** | 完整软件工程流程（Plan / TDD / Review / Ship） | 优秀的方法论套件；`hardfence` 补齐**纯确定性 Unix Exit Code `2` 硬阻断 + 脱离 Git 永不死锁的 `<1ms` 微快照撤回**，原生覆盖 **Claude Code / Cursor / Codex / Antigravity** 四端 |
+
+**一句话定位：别人各自只管一件事；`hardfence` 把编程 Agent 最流血的五大失控面一次性收进同一套 0 依赖、0 外联、0 Token 的本地物理硬护栏——支持全家桶一键安装，也支持按需单装任意一把刀。**
+
+---
+
 ## 无损跨平台安装（支持单装、全装、一键卸载）
 
 `install.py` **绝不覆盖**你已有的 `settings.json` 或模板文件：修改前强制生成 `.hardfence-backup-*` 时间戳备份，按幂等标记增量合并 Hook，卸载时精准剥离且完整保留你的自定义配置。

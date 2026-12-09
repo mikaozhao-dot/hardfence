@@ -200,6 +200,20 @@ Offline reproducible 93-tool stdio demo (`python3 hardfence_cli.py demo mcp-diet
 
 ---
 
+## Prior Art & Why One Unified Control Plane?
+
+We did not invent MCP schema compression or coding-agent guardrails — we stand on great prior work and unify five disconnected failure modes under one zero-token physics layer:
+
+| Prior Work | What It Solves Well | How `hardfence` Differs |
+| :--- | :--- | :--- |
+| **Atlassian `mcp-compressor`**, `RAG-MCP`, `tool-prune`, Anthropic native Tool Search | Compressing or lazy-loading MCP tool schemas (single-point MCP problem) | `mcp-diet` adopts the proven 2-tool lazy-discovery pattern (`mcp_discover` + `mcp_invoke`) in pure stdlib Python with zero deps — **and pairs it with 4 other hard rails** (cost autopsy, stego/egress firewall, CAS edit locks, anti-cheat AST gate) |
+| **`ponytail` / `caveman`** | Shorter LLM outputs & less prose | Focuses on *output* verbosity via prompts; `hardfence` operates **outside the LLM** at **0 tokens** to stop *input* snowballs, silent leaks, race conditions, and deleted tests |
+| **`superpowers` / `gstack` / `mattpocock/skills`** | Full SDLC workflows (Plan / TDD / Review / Ship) | Great process methodologies, but rely on LLM turns or Git hooks that can deadlock on dirty trees; `hardfence` adds **pure deterministic Unix Exit Code `2` enforcement** + a Git-free `<1ms` undo ring across **Claude Code, Cursor, Codex & Antigravity** |
+
+**The thesis is simple:** single-point tools each guard one edge; **`hardfence` puts all 5 runaway failure modes of AI coding agents behind one zero-dependency, zero-network, zero-token deterministic fence** — install all 5 together or cherry-pick just one.
+
+---
+
 ## Non-Destructive Installation (Claude Code / Cursor / Codex / Antigravity)
 
 `install.py` **never overwrites** your existing `settings.json` or templates. It always creates a timestamped `.hardfence-backup-*` snapshot, merges hooks idempotently under `_managed_by: "hardfence-managed-hook"`, and uninstalls cleanly with zero residue.
