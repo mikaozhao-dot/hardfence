@@ -76,6 +76,9 @@ python3 hardfence_cli.py attest
 
 # 4. 0 Token 扫描当前 git diff 抓出 AI 删测试、吞异常与违规代码
 python3 hardfence_cli.py check
+
+# 5. 查看本机真实护栏已为你省下的累计 Token 与美金账本（~/.hardfence/savings_ledger.jsonl）
+python3 hardfence_cli.py stats --days 30
 ```
 
 ---

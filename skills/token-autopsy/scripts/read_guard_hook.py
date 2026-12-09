@@ -343,8 +343,12 @@ def evaluate_read_request(
 
     # Oversized source file: extract AST / regex symbol skeleton (<500 tokens)
     skeleton, total_lines, symbol_count = extract_code_skeleton(target)
+    skeleton_tokens = max(0, int(len(skeleton.encode("utf-8")) / 3.7))
+    details["skill"] = "token-autopsy"
     details["total_lines"] = total_lines
     details["symbol_count"] = symbol_count
+    details["tokens_saved"] = max(0, est_tokens - skeleton_tokens)
+    details["bytes_saved"] = max(0, size_bytes - len(skeleton.encode("utf-8")))
 
     header = (
         f"[hardfence/token-autopsy] BLOCKED full Read of `{target.name}` "

@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Dict, List
 
 ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 SKILL_SLUGS = [
     "token-autopsy",
@@ -28,19 +30,49 @@ SKILL_SCRIPTS: Dict[str, Path] = {
 }
 
 
-def _run_script(script: Path, args: List[str]) -> int:
+def _run_script(script: Path, args: List[str], demo_mode: bool = False) -> int:
     env = os.environ.copy()
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{ROOT}{os.pathsep}{existing}" if existing else str(ROOT)
+    if demo_mode:
+        env["HARDFENCE_DEMO_MODE"] = "1"
     proc = subprocess.run([sys.executable, str(script), *args], env=env)
     return proc.returncode
 
 
+def _cmd_stats(rest: List[str]) -> int:
+    import argparse
+    import json
+    from core.savings_ledger import get_ledger_path, render_stats_box, summarize_savings
+
+    parser = argparse.ArgumentParser(prog="hardfence stats", description="Live cumulative savings & guard ledger")
+    parser.add_argument("--days", type=int, default=30, help="Rolling window in days (default: 30)")
+    parser.add_argument("--all", action="store_true", help="Include all historical events")
+    parser.add_argument("--json", action="store_true", help="Output JSON")
+    parser.add_argument("--reset", action="store_true", help="Clear local savings ledger")
+    ns = parser.parse_args(rest)
+
+    lp = get_ledger_path()
+    if ns.reset:
+        if lp.exists():
+            lp.unlink()
+        print(f"Cleared savings ledger: {lp}")
+        return 0
+
+    summary = summarize_savings(days=None if ns.all else ns.days, ledger_path=lp)
+    if ns.json:
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
+    else:
+        print(render_stats_box(summary))
+    return 0
+
+
 def print_help() -> None:
     print(
-        """hardfence v1.0.0 — Soft prompts get ignored. Deterministic zero-token guardrails.
+        """hardfence v1.1.0 — Soft prompts get ignored. Deterministic zero-token guardrails.
 
 Usage:
+  hardfence stats [--days 30|--all] [--json] [--reset]  (Show real cumulative tokens & USD saved)
   hardfence autopsy [--days 7] [--fix] [--full-path] [--json]
   hardfence mcp-audit [--config <mcp.json>] [--json]
   hardfence mcp-diet <enable|restore|proxy> [--config <mcp.json>]
@@ -57,7 +89,7 @@ Usage:
 
 Skills:
   1. token-autopsy      Autopsy local AI logs & block >32KB context vampires
-  2. mcp-diet           Fold 28k+ tokens of MCP schemas into 390 tokens (-98.6%)
+  2. mcp-diet           Fold 99k+ tokens of MCP schemas into 387 tokens (-99.6%)
   3. egress-shield      Decode hidden Unicode stego & block silent PII/secret leaks
   4. atomic-edit-guard  0ms SHA-256 CAS file locks & git-free instant undo ring
   5. slop-gate          0-token AST anti-cheat gate & .mdc/CLAUDE.md hard compiler
@@ -71,11 +103,13 @@ def main(argv: List[str] | None = None) -> int:
         print_help()
         return 0
     if args[0] in {"-v", "--version", "version"}:
-        print("hardfence 1.0.0")
+        print("hardfence 1.1.0")
         return 0
 
     cmd, rest = args[0], args[1:]
 
+    if cmd == "stats":
+        return _cmd_stats(rest)
     if cmd == "autopsy":
         return _run_script(SKILL_SCRIPTS["token-autopsy"], rest)
     if cmd == "mcp-audit":
@@ -107,7 +141,7 @@ def main(argv: List[str] | None = None) -> int:
             rc = 0
             for slug in SKILL_SLUGS:
                 demo_args = ["--demo", *extra] if slug == "token-autopsy" else ["demo", *extra]
-                code = _run_script(SKILL_SCRIPTS[slug], demo_args)
+                code = _run_script(SKILL_SCRIPTS[slug], demo_args, demo_mode=True)
                 if code != 0 and rc == 0:
                     rc = code
                 print()
@@ -116,7 +150,7 @@ def main(argv: List[str] | None = None) -> int:
             sys.stderr.write(f"Unknown skill '{target}'. Choose from: {', '.join(SKILL_SLUGS)} or 'all'\n")
             return 1
         demo_args = ["--demo", *extra] if target == "token-autopsy" else ["demo", *extra]
-        return _run_script(SKILL_SCRIPTS[target], demo_args)
+        return _run_script(SKILL_SCRIPTS[target], demo_args, demo_mode=True)
 
     sys.stderr.write(f"Unknown command '{cmd}'. Run `hardfence --help` for usage.\n")
     return 1

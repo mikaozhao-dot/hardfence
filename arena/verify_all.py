@@ -85,6 +85,8 @@ def run_demo_timing(cmd_rel: List[str]) -> Tuple[int, float]:
     env["PYTHONPATH"] = f"{ROOT}{os.pathsep}{existing}" if existing else str(ROOT)
     env["PYTHONUTF8"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
+    env["HARDFENCE_NO_LEDGER"] = "1"
+    env["HARDFENCE_DEMO_MODE"] = "1"
     cmd = [sys.executable, str(ROOT / cmd_rel[0]), *cmd_rel[1:]]
     t0 = time.perf_counter()
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -95,6 +97,7 @@ def run_demo_timing(cmd_rel: List[str]) -> Tuple[int, float]:
 
 
 def main() -> int:
+    os.environ["HARDFENCE_NO_LEDGER"] = "1"
     print("=" * 76)
     print(f"HARDFENCE DETERMINISTIC BENCHMARK ARENA (Python {platform.python_version()} | 0 External Deps)")
     print("=" * 76)

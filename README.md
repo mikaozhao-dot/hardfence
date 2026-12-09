@@ -77,6 +77,9 @@ python3 hardfence_cli.py attest
 
 # 4. Catch AI reward-hacking & slop in your current git diff (0 tokens)
 python3 hardfence_cli.py check
+
+# 5. Track real cumulative tokens & USD saved by live hooks (`~/.hardfence/savings_ledger.jsonl`)
+python3 hardfence_cli.py stats --days 30
 ```
 
 > Also ships with a zero-dependency Node launcher (`bin/hardfence.mjs`) for `npx hardfence <command>` once published to npm.

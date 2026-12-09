@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import signal
 import sys
 import threading
@@ -20,8 +21,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
-if str(_SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS_DIR))
+_REPO_ROOT = _SCRIPTS_DIR.parents[2]
+for _p in (str(_SCRIPTS_DIR), str(_REPO_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from bm25_index import BM25ToolIndex  # noqa: E402
 from mcp_probe import (  # noqa: E402
@@ -246,6 +249,20 @@ class StdioDietProxy:
                 "reduction_pct": round(report.reduction_pct, 2),
             }
             self._indexed = True
+            if os.environ.get("HARDFENCE_DEMO_MODE") != "1" and os.environ.get("HARDFENCE_NO_LEDGER") != "1":
+                try:
+                    saved = max(0, int(report.before_tokens) - int(report.after_tokens))
+                    if saved > 0:
+                        from core.savings_ledger import record_saving_event
+
+                        record_saving_event(
+                            skill="mcp-diet",
+                            action="schema_fold",
+                            tokens_saved=saved,
+                            note=f"Folded {report.total_tools} tools ({report.before_tokens} -> {report.after_tokens} tok)",
+                        )
+                except Exception:
+                    pass
 
     def handle_discover(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
         query = str(arguments.get("query", "")).strip()
@@ -376,7 +393,7 @@ class StdioDietProxy:
                     },
                     "serverInfo": {
                         "name": "hardfence-mcp-diet",
-                        "version": "1.0.0",
+                        "version": "1.1.0",
                     },
                 },
             }

@@ -131,5 +131,114 @@ class TestNonDestructiveInstaller(unittest.TestCase):
             self.assertFalse((home / ".cursor" / "rules" / "hardfence-token-autopsy.mdc").exists())
 
 
+class TestSavingsLedger(unittest.TestCase):
+    def test_record_summarize_and_render_stats_box(self) -> None:
+        from core.savings_ledger import record_saving_event, render_stats_box, summarize_savings
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "savings_ledger.jsonl"
+            record_saving_event(
+                skill="token-autopsy",
+                action="hook_block",
+                tokens_saved=12500,
+                bytes_saved=50000,
+                note="Blocked full read of pnpm-lock.yaml",
+                ledger_path=lp,
+            )
+            record_saving_event(
+                skill="mcp-diet",
+                action="schema_fold",
+                tokens_saved=98944,
+                bytes_saved=395776,
+                note="193 -> 2 tools",
+                ledger_path=lp,
+            )
+            summary = summarize_savings(days=30, ledger_path=lp)
+            self.assertEqual(summary["total_events"], 2)
+            self.assertEqual(summary["total_hard_blocks"], 1)
+            self.assertEqual(summary["total_tokens_saved"], 111444)
+            self.assertGreater(summary["total_est_usd_saved"], 0.30)
+            self.assertIn("token-autopsy", summary["by_skill"])
+            self.assertIn("mcp-diet", summary["by_skill"])
+
+            box = render_stats_box(summary)
+            self.assertIn("LIVE SAVINGS LEDGER", box)
+            self.assertIn("token-autopsy", box)
+            self.assertIn("mcp-diet", box)
+
+    def test_emit_hook_decision_respects_demo_and_no_ledger_flags(self) -> None:
+        import contextlib
+        import io
+        from core.savings_ledger import summarize_savings
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "hook_ledger.jsonl"
+            env_keys = ("HARDFENCE_LEDGER_PATH", "HARDFENCE_NO_LEDGER", "HARDFENCE_DEMO_MODE", "HARDFENCE_BYPASS")
+            saved = {k: os.environ.get(k) for k in env_keys}
+            try:
+                os.environ["HARDFENCE_LEDGER_PATH"] = str(lp)
+                os.environ.pop("HARDFENCE_NO_LEDGER", None)
+                os.environ.pop("HARDFENCE_DEMO_MODE", None)
+                os.environ.pop("HARDFENCE_BYPASS", None)
+
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    rc = emit_hook_decision(
+                        True,
+                        "Blocked full read of lockfile",
+                        details={"skill": "token-autopsy", "tokens_saved": 8000, "bytes_saved": 32000},
+                        as_json=False,
+                    )
+                    self.assertEqual(rc, EXIT_BLOCK)
+
+                    os.environ["HARDFENCE_DEMO_MODE"] = "1"
+                    emit_hook_decision(
+                        True,
+                        "Demo fixture block",
+                        details={"skill": "token-autopsy", "tokens_saved": 99999},
+                        as_json=False,
+                    )
+
+                summary = summarize_savings(days=30, ledger_path=lp)
+                self.assertEqual(summary["total_events"], 1)
+                self.assertEqual(summary["total_tokens_saved"], 8000)
+            finally:
+                for k, v in saved.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+
+    def test_cli_stats_json_and_reset(self) -> None:
+        import contextlib
+        import io
+        import hardfence_cli
+        from core.savings_ledger import record_saving_event
+
+        with tempfile.TemporaryDirectory() as td:
+            lp = Path(td) / "cli_ledger.jsonl"
+            record_saving_event(skill="egress-shield", action="hook_block", tokens_saved=0, ledger_path=lp)
+            old_lp = os.environ.get("HARDFENCE_LEDGER_PATH")
+            try:
+                os.environ["HARDFENCE_LEDGER_PATH"] = str(lp)
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = hardfence_cli.main(["stats", "--json"])
+                self.assertEqual(rc, 0)
+                data = json.loads(buf.getvalue())
+                self.assertEqual(data["total_events"], 1)
+                self.assertEqual(data["total_hard_blocks"], 1)
+
+                buf2 = io.StringIO()
+                with contextlib.redirect_stdout(buf2):
+                    rc2 = hardfence_cli.main(["stats", "--reset"])
+                self.assertEqual(rc2, 0)
+                self.assertFalse(lp.exists())
+            finally:
+                if old_lp is None:
+                    os.environ.pop("HARDFENCE_LEDGER_PATH", None)
+                else:
+                    os.environ["HARDFENCE_LEDGER_PATH"] = old_lp
+
+
 if __name__ == "__main__":
     unittest.main()

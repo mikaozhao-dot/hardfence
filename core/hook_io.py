@@ -36,6 +36,35 @@ def read_hook_payload(raw_text: Optional[str] = None) -> Dict[str, Any]:
         return {"raw": raw_text}
 
 
+def _infer_skill_and_savings(reason: str, details: Optional[Dict[str, Any]]) -> tuple[str, int, int]:
+    d = details or {}
+    skill = str(d.get("skill") or "")
+    if not skill:
+        low = reason.lower()
+        if "token-autopsy" in low or "full read" in low or "skeleton" in low:
+            skill = "token-autopsy"
+        elif "mcp-diet" in low or "schema" in low:
+            skill = "mcp-diet"
+        elif "egress" in low or "stego" in low or "secret" in low or "email" in low:
+            skill = "egress-shield"
+        elif "cas" in low or "atomic" in low or "armor" in low or "lease" in low:
+            skill = "atomic-edit-guard"
+        elif "slop" in low or "test_sabotage" in low or "rule_violation" in low:
+            skill = "slop-gate"
+        else:
+            skill = "hardfence-hook"
+    tok_saved = int(d.get("tokens_saved") or d.get("estimated_tokens") or 0)
+    bytes_saved = int(d.get("bytes_saved") or d.get("size_bytes") or 0)
+    return skill, max(0, tok_saved), max(0, bytes_saved)
+
+
+def _should_record_ledger() -> bool:
+    for var in ("HARDFENCE_DEMO_MODE", "HARDFENCE_NO_LEDGER"):
+        if os.environ.get(var, "").strip().lower() in {"1", "true", "yes"}:
+            return False
+    return True
+
+
 def emit_hook_decision(
     blocked: bool,
     reason: str = "",
@@ -46,6 +75,21 @@ def emit_hook_decision(
     if blocked and is_bypassed():
         blocked = False
         reason = f"[HARDFENCE_BYPASS=1] Bypassed block: {reason}"
+
+    if blocked and _should_record_ledger():
+        try:
+            from core.savings_ledger import record_saving_event
+
+            skill, tok_saved, bytes_saved = _infer_skill_and_savings(reason, details)
+            record_saving_event(
+                skill=skill,
+                action="hook_block",
+                tokens_saved=tok_saved,
+                bytes_saved=bytes_saved,
+                note=reason.splitlines()[0] if reason else "",
+            )
+        except Exception:
+            pass
 
     payload: Dict[str, Any] = {
         "decision": "block" if blocked else "allow",
