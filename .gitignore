@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.hardfence/
+.DS_Store
+node_modules/
+*.hardfence-backup-*

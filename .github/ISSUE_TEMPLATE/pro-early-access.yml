@@ -1,0 +1,36 @@
+name: "⚡ Hardfence Pro Desktop Early Bird ($29 Lifetime)"
+description: "Lock in the $29 early-bird lifetime license (regular $49) for the macOS/Windows menu-bar live monitor & rule packs."
+title: "[Pro Early Bird] "
+labels: ["pro-early-bird", "commercial"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lock in the **$29 early-bird one-time license** for **Hardfence Pro** (macOS / Windows menu-bar spend meter, smart model-downgrade proxy, and continuously updated malicious-skill threat feeds & enterprise rule packs).
+  - type: dropdown
+    id: os
+    attributes:
+      label: Primary OS
+      options:
+        - "macOS (Apple Silicon)"
+        - "macOS (Intel)"
+        - "Windows 11"
+        - "Linux"
+    validations:
+      required: true
+  - type: checkboxes
+    id: clients
+    attributes:
+      label: AI Coding Agents You Use Daily
+      options:
+        - label: Claude Code
+        - label: Cursor
+        - label: Codex CLI
+        - label: Antigravity / Other
+  - type: input
+    id: contact
+    attributes:
+      label: Email for Early-Bird Checkout Link
+      placeholder: "you@domain.com"
+    validations:
+      required: true

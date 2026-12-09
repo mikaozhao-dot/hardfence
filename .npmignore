@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.hardfence/
+.DS_Store
+.git/
+.github/
+assets/
+dist/
+build/
+*.egg-info/

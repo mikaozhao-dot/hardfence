@@ -1,0 +1,2 @@
+[console_scripts]
+hardfence = hardfence_cli:main

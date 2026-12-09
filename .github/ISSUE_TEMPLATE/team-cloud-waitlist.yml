@@ -1,0 +1,48 @@
+name: "🏢 Hardfence Team / Cloud Waitlist"
+description: "Reserve early access for Team AI Spend Dashboard, unbypassable GitHub/GitLab CI gates, and SOC2 audit logs."
+title: "[Team Waitlist] "
+labels: ["team-waitlist", "commercial"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your interest in **Hardfence Team & Cloud** (starting at $29/seat/mo or $999/team/mo).
+        Leave your details below — early design partners receive **50% off for the first year**.
+  - type: dropdown
+    id: team_size
+    attributes:
+      label: Engineering Team Size
+      options:
+        - "5–20 engineers"
+        - "21–100 engineers"
+        - "101–500 engineers"
+        - "500+ enterprise"
+    validations:
+      required: true
+  - type: dropdown
+    id: monthly_ai_spend
+    attributes:
+      label: Estimated Monthly AI Coding Spend (Claude / Cursor / Codex / API)
+      options:
+        - "< $2,000 / mo"
+        - "$2,000 – $10,000 / mo"
+        - "$10,000 – $50,000 / mo"
+        - "$50,000+ / mo"
+    validations:
+      required: true
+  - type: checkboxes
+    id: priorities
+    attributes:
+      label: Which capabilities matter most?
+      options:
+        - label: Team-wide Token Autopsy & ROI Dashboard (zero source code uploaded)
+        - label: Unbypassable GitHub Actions / GitLab CI Slop-Gate & Rule Enforcement
+        - label: Centralized Skill Supply-Chain Attestation & Egress Audit Logs (SOC2/ISO27001)
+        - label: Self-Hosted / On-Premise Deployment
+  - type: input
+    id: contact
+    attributes:
+      label: Work Email (or X / LinkedIn handle)
+      placeholder: "cto@company.com"
+    validations:
+      required: true

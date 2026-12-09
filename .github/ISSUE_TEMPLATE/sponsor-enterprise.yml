@@ -1,0 +1,22 @@
+name: "🤝 Sponsor / Enterprise On-Prem Inquiry"
+description: "Sponsor Hardfence README slots or inquire about custom enterprise deployment & security guardrails."
+title: "[Sponsor / Enterprise] "
+labels: ["sponsor", "enterprise"]
+body:
+  - type: dropdown
+    id: inquiry_type
+    attributes:
+      label: Inquiry Type
+      options:
+        - "README Top Sponsor Slot (DevTools / AI Infra)"
+        - "Enterprise Private Deployment & Custom Rules"
+        - "Technical Advisory / Security Audit"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Company, Product URL & Contact Email
+      placeholder: "Tell us about your team/product and preferred timeline."
+    validations:
+      required: true

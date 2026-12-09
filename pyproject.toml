@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hardfence"
+version = "1.0.0"
+description = "Soft prompts get ignored. Deterministic zero-token Python guardrails for Claude Code, Cursor, Codex & Antigravity — stop token burn, MCP bloat, secret leaks, edit races, and AI slop."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [
+  {name = "hardfence contributors"}
+]
+keywords = [
+  "claude-code",
+  "cursor",
+  "codex",
+  "agent-skills",
+  "mcp",
+  "guardrails",
+  "ai-coding",
+  "token-optimization",
+  "security",
+  "zero-dependencies",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/mikaozhao-dot/hardfence"
+Repository = "https://github.com/mikaozhao-dot/hardfence"
+Issues = "https://github.com/mikaozhao-dot/hardfence/issues"
+
+[project.scripts]
+hardfence = "hardfence_cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["core", "arena"]
+exclude = ["**/__pycache__", "**/*.pyc", "**/*.pyo"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"hardfence_cli.py" = "hardfence_cli.py"
+"install.py" = "install.py"
+"skills" = "skills"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "core/**",
+  "arena/**",
+  "skills/**",
+  "hardfence_cli.py",
+  "install.py",
+  "install.sh",
+  "README.md",
+  "README.zh-CN.md",
+  "LICENSE",
+  "pyproject.toml",
+]
+exclude = ["**/__pycache__", "**/*.pyc", "**/*.pyo"]

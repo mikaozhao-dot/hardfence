@@ -1,0 +1,48 @@
+{
+  "name": "hardfence",
+  "version": "1.0.0",
+  "description": "Soft prompts get ignored. Deterministic zero-token Python guardrails for Claude Code, Cursor, Codex & Antigravity — stop token burn, MCP bloat, secret leaks, edit races, and AI slop.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mikaozhao-dot/hardfence.git"
+  },
+  "homepage": "https://github.com/mikaozhao-dot/hardfence#readme",
+  "bin": {
+    "hardfence": "./bin/hardfence.mjs"
+  },
+  "files": [
+    "bin/",
+    "core/",
+    "skills/",
+    "arena/",
+    "hardfence_cli.py",
+    "install.py",
+    "install.sh",
+    "pyproject.toml",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "claude-code",
+    "cursor",
+    "codex",
+    "agent-skills",
+    "mcp",
+    "guardrails",
+    "token-optimization",
+    "security",
+    "ai-coding",
+    "zero-dependencies"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "python3 arena/verify_all.py",
+    "demo": "python3 hardfence_cli.py demo all"
+  },
+  "dependencies": {}
+}
