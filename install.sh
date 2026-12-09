@@ -26,7 +26,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "Error: python3 (>= 3.9) is required to run hardfence." >&2
+  echo "Error: python3 (>= 3.11) is required to run hardfence." >&2
   exit 1
 fi
 

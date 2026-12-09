@@ -5,14 +5,14 @@
 **Soft prompts get ignored. Give your AI coding agent deterministic, zero-token guardrails.**
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
-[![Tests](https://img.shields.io/badge/tests-161%2F161%20passed-2ea44f?style=flat-square)](#benchmark-arena)
+[![Tests](https://img.shields.io/badge/tests-164%2F164%20passed-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
 [![Network Calls](https://img.shields.io/badge/network%20calls-0%20(AST%20audited)-00b894?style=flat-square)](#zero-trust--zero-telemetry)
 [![Tokens](https://img.shields.io/badge/LLM%20tokens%20used-0-ff7675?style=flat-square)](#the-5-hardfences)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
 *Works with **Claude Code**, **Cursor**, **Codex CLI**, and **Antigravity** (`.agents/skills`).*  
-*One Open-Core flagship repo. Five independent, zero-dependency Python 3.9+ engines. **Local CLI & hooks are 100% MIT open-source forever** — scale to Team CI, Cloud Spend Dashboards, or Pro Desktop when you're ready.*
+*One Open-Core flagship repo. Five independent, zero-dependency Python 3.11+ engines. **Local CLI & hooks are 100% MIT open-source forever** — scale to Team CI, Cloud Spend Dashboards, or Pro Desktop when you're ready.*
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Benchmark Arena](#benchmark-arena) · [Pro & Team Cloud](#open-source-vs-pro--team-cloud) · [Sponsor](#sponsors--enterprise)
 
@@ -248,7 +248,7 @@ HARDFENCE_BYPASS=1 <your-command>
 
 Why should you trust a tool that reads your local transcripts and `.env` keys? **Don't trust us — verify the AST.**
 
-1. **0 pip dependencies, 0 npm runtime dependencies** — pure Python 3.9+ standard library.
+1. **0 pip dependencies, 0 npm runtime dependencies** — pure Python 3.11+ standard library.
 2. **0 network imports in the entire repository** — enforced automatically by `arena/verify_all.py` using Python's `ast` module across every `.py` file (`urllib`, `socket`, `http`, `requests`, `httpx`, `ssl`, etc. are strictly forbidden).
 3. **Privacy-by-default screenshots** — local private directory segments and emails/secrets are masked automatically unless you explicitly pass `--full-path`.
 4. **Fail-Open Watchdog** — `core/safe_runner.py` enforces a strict timeout; if any hook encounters an unexpected error on malformed input, it logs locally and exits `0` so your workflow is never deadlocked.
@@ -268,16 +268,16 @@ Verified output:
 ============================================================================
 HARDFENCE DETERMINISTIC BENCHMARK ARENA (Python 3.15.0 | 0 External Deps)
 ============================================================================
-[PASS] core + installer    |  6/6  tests | Suite:  138.2 ms
-[PASS] token-autopsy       | 29/29 tests | Demo: OK (  40.4 ms)
-[PASS] mcp-diet            | 28/28 tests | Demo: OK ( 180.3 ms)
-[PASS] egress-shield       | 39/39 tests | Demo: OK (  39.1 ms)
-[PASS] atomic-edit-guard   | 26/26 tests | Demo: OK ( 437.5 ms)
-[PASS] slop-gate           | 33/33 tests | Demo: OK (  42.6 ms)
+[PASS] core + installer    |  9/9  tests | Suite:  132.3 ms
+[PASS] token-autopsy       | 29/29 tests | Demo: OK (  40.6 ms)
+[PASS] mcp-diet            | 28/28 tests | Demo: OK ( 175.9 ms)
+[PASS] egress-shield       | 39/39 tests | Demo: OK (  38.8 ms)
+[PASS] atomic-edit-guard   | 26/26 tests | Demo: OK ( 339.7 ms)
+[PASS] slop-gate           | 33/33 tests | Demo: OK (  37.8 ms)
 ----------------------------------------------------------------------------
 [PASS] Zero-Network AST Audit: 0 forbidden network import(s)
 ----------------------------------------------------------------------------
-TOTAL: 161/161 TESTS PASSED | Demos OK: 5/5 | LLM Tokens Consumed: 0 | Network Calls: 0
+TOTAL: 164/164 TESTS PASSED | Demos OK: 5/5 | LLM Tokens Consumed: 0 | Network Calls: 0
 ============================================================================
 ```
 

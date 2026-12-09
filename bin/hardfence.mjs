@@ -23,7 +23,7 @@ function findPython() {
 
 const pythonBin = findPython();
 if (!pythonBin) {
-  console.error("hardfence requires Python 3.9+ (pure stdlib, zero pip packages).");
+  console.error("hardfence requires Python 3.11+ (pure stdlib, zero pip packages).");
   process.exit(1);
 }
 
