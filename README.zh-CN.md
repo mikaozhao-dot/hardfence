@@ -80,6 +80,18 @@ python3 hardfence_cli.py check
 
 ---
 
+## 透明口径声明：真实生产机实测 vs 离线可复现靶场
+
+为了杜绝“拿理想演示数据当普遍收益”的水分，我们明确区分两类数据：
+
+1. **离线靶场（Synthetic Fixtures，标有 `DEMO`）**：内置在 `skills/*/fixtures/` 中，供任何人在无本地历史日志或断网环境下 10 秒复现（如 32 轮模拟误读 `pnpm-lock.yaml` 会话显示 `82.5%` 浪费、93 工具模拟 MCP 显示 `-98.6%`）。
+2. **雪球归因保守口径与真实机实测**：
+   - `token-autopsy` 对图片负载按实际视觉 tile（~1,600 tokens）计费，绝不把 PNG Base64 字节虚算成文本 Token；
+   - 在一台真实重度开发机过去 30 天 **23 个 Claude Code 会话 / 2,123 轮对话（414.91M tokens）** 实测中，纯文件/大日志硬浪费为 **3.1%（$20.65 / $655.40）**，同时精准定位出 **14 次 Prompt Cache 塌方**与 **3 次 Compaction 失忆**（最高达 480k 上下文）；而在常误读 `pnpm-lock.yaml` / sourcemap / 全量单测堆栈的 JS/TS 仓库中，可止血比例常飙升至 **40%–80%+**。
+   - **真实官方 MCP 实测**：实测本机真实安装的 5 个 MCP Server（`chrome-devtools` 33 工具 9,165 tok、`davinci-resolve` 37 工具 39,780 tok、`editroom` 44 工具 8,502 tok、`gbrain` 9 工具 3,471 tok、`libtv` 70 工具 38,413 tok）合计 **193 工具 = 99,331 tokens/轮**，`mcp-diet` 折叠至 **387 tokens/轮（实砍 99.6%）**。
+
+---
+
 ## 无损跨平台安装（支持单装、全装、一键卸载）
 
 `install.py` **绝不覆盖**你已有的 `settings.json` 或模板文件：修改前强制生成 `.hardfence-backup-*` 时间戳备份，按幂等标记增量合并 Hook，卸载时精准剥离且完整保留你的自定义配置。

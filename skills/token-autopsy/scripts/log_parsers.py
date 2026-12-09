@@ -468,8 +468,21 @@ def parse_jsonl_session(path: Path) -> SessionRecord:
                         t_idx, t_name, target, cmd_str, has_slice = pending_tools.pop(tid)
                     else:
                         t_idx, t_name, target, cmd_str, has_slice = (max(0, len(turns) - 1), "tool", "<tool_result>", "", False)
-                    est_tok = int(blk.get("estimated_tokens") or estimate_tokens_from_bytes(p_bytes))
-                    cat, is_waste, reason = classify_injection(t_name, target, cmd_str, p_bytes, has_slice=has_slice)
+                    raw_content = blk.get("content")
+                    is_vision_image = (
+                        Path(target).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".heic"}
+                        or (
+                            isinstance(raw_content, list)
+                            and any(isinstance(c, dict) and str(c.get("type", "")).lower() == "image" for c in raw_content)
+                        )
+                    )
+                    if is_vision_image:
+                        # Vision API bills images by tile resolution (~1,600 tok), NOT raw base64 byte length
+                        est_tok = int(blk.get("estimated_tokens") or 1600)
+                        cat, is_waste, reason = ("vision_image", False, "Image billed by vision tiles (~1.6k tok)")
+                    else:
+                        est_tok = int(blk.get("estimated_tokens") or estimate_tokens_from_bytes(p_bytes))
+                        cat, is_waste, reason = classify_injection(t_name, target, cmd_str, p_bytes, has_slice=has_slice)
                     host_turn = _ensure_turn_for_injection(t_idx, ts if isinstance(ts, str) else None)
                     host_turn.injections.append(
                         ToolInjection(
@@ -609,9 +622,11 @@ def discover_sessions(
         base_home / ".claude" / "projects",
         base_home / ".codex" / "sessions",
     ]
+    per_source_cap = max(20, max_files // max(1, len(search_roots)))
     for root in search_roots:
         if not root.is_dir():
             continue
+        source_files: List[Tuple[float, Path]] = []
         for dirpath, _dirnames, filenames in os.walk(root):
             for fname in filenames:
                 if not fname.endswith(".jsonl"):
@@ -622,7 +637,9 @@ def discover_sessions(
                 except OSError:
                     continue
                 if mtime >= cutoff:
-                    jsonl_files.append((mtime, fpath))
+                    source_files.append((mtime, fpath))
+        source_files.sort(key=lambda item: item[0], reverse=True)
+        jsonl_files.extend(source_files[:per_source_cap])
 
     jsonl_files.sort(key=lambda item: item[0], reverse=True)
     sessions: List[SessionRecord] = []

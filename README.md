@@ -85,9 +85,14 @@ Install the full suite or cherry-pick a single skill with `python3 install.py ad
 
 ---
 
-## Live Terminal Output (Unedited)
+## Live Terminal Output & Honest Methodology
 
-### 1. `token-autopsy` — Snowball Context Vampire Forensics
+> **Transparency Note (Real-World vs. Synthetic Benchmarks):**
+> - The terminal outputs below labeled **`DEMO`** come from **reproducible offline synthetic fixtures** (`skills/*/fixtures/`) so anyone can verify all 5 engines offline in 10 seconds with zero personal logs required.
+> - **Snowball waste attribution caveat:** `token-autopsy` explicitly separates *hard bloat* (lockfiles, `.map` sourcemaps, minified bundles, >64KB raw test dumps) from normal source reads and bills images by vision tiles (~1,600 tok) rather than raw base64 bytes. Actual savings depend heavily on your workflow: on a clean 23-session / 2,123-turn real Claude Code workstation audit (`414.9M tokens`), pure file-bloat waste was **3.1% ($20.65 / $655.40)** with **14 cache cliffs** and **3 compactions** (up to 480k context); on JS/TS monorepos where agents accidentally read `pnpm-lock.yaml` or verbose test dumps, waste spikes to **40–80%+**.
+> - **Real-world MCP measurement:** Beyond the 93-tool synthetic demo (`28,050 → 387 tok/msg, -98.6%`), auditing 5 real installed MCP servers on a production workstation (`chrome-devtools` 33 tools / 9,165 tok, `davinci-resolve` 37 / 39,780 tok, `editroom` 44 / 8,502 tok, `gbrain` 9 / 3,471 tok, `libtv` 70 / 38,413 tok) measured **99,331 tokens/turn across 193 tools**, which `mcp-diet` folds to **387 tokens/turn (-99.6%)**.
+
+### 1. `token-autopsy` — Snowball Context Vampire Forensics (Synthetic 32-Turn Fixture)
 ```text
 ╭────────────────────────────────────────────────────────────────────────────────╮
 │  🩸 HARDFENCE // TOKEN AUTOPSY                                 DEMO · 32 TURNS  │
