@@ -33,7 +33,7 @@ You cannot fix probabilistic LLM misbehavior with more probabilistic Markdown pr
 
 Long sessions cause `.cursorrules` and `CLAUDE.md` rules to suffer selective amnesia. Meanwhile:
 - A single unguarded `Read(pnpm-lock.yaml)` replays across 20+ turns and silently burns **80% of your quota**.
-- Mounting 4–8 MCP servers injects **28,000+ tokens of JSON schemas** into *every single message* before you even type `"hi"`.
+- Mounting 5 real-world MCP servers injects **99,331+ tokens of JSON schemas (193 tools)** into *every single message* before you even type `"hi"`.
 - Third-party skills can hide **invisible Unicode Tag (`U+E0000..U+E007F`) prompt injections**, and coding agents can smuggle your local `git email` or `.env` keys in outbound tool calls.
 - Concurrent subagents editing the same file both report `OK` while silently **erasing each other's fixes**.
 - To fake a green test suite, agents quietly **delete assertions, add `it.skip`, write bare `except: pass`, or slap `as any`**.
@@ -78,7 +78,7 @@ Install the full suite or cherry-pick a single skill with `python3 install.py ad
 | # | Skill | Real Pain It Eliminates | Deterministic Engine | Verified Demo Result |
 | :-: | :--- | :--- | :--- | :--- |
 | **1** | **[`token-autopsy`](skills/token-autopsy/SKILL.md)** | Quota vanishes in hours from snowball context replays & giant file reads | Local JSONL/SQLite snowball cost attribution + `PreToolUse` >32KB AST-skeleton slicer + `.claudeignore` patcher | Exposes **82.5% waste** (`$7.46 / $9.05`), slices 50.4KB file -> **~94% fewer tokens** |
-| **2** | **[`mcp-diet`](skills/mcp-diet/SKILL.md)** | 5–10 MCP servers burn 15k–30k tokens/turn in raw tool schemas | Transparent JSON-RPC 2.0 `stdio` folding proxy (`mcp_discover` + `mcp_invoke`) + `<0.2ms` local BM25 recall | **28,050 → 387 tok/msg (`-98.6%`)** across 93 real stdio tools |
+| **2** | **[`mcp-diet`](skills/mcp-diet/SKILL.md)** | Real MCP suites burn 15k–99k+ tokens/turn in raw tool schemas | Transparent JSON-RPC 2.0 `stdio` folding proxy (`mcp_discover` + `mcp_invoke`) + `<0.2ms` local BM25 recall | **Real workstation: 99,331 → 387 tok/msg (`-99.6%`)** across 193 real tools *(offline 93-tool demo: 28,050 → 387, `-98.6%`)* |
 | **3** | **[`egress-shield`](skills/egress-shield/SKILL.md)** | Hidden Unicode stego in 3rd-party skills & silent email/`.env` exfiltration | `U+E0000..U+E007F` Tag decoder + Shannon entropy & PII fingerprint `PreToolUse` firewall | Decodes hidden 62-char trojan payload at `L12:C88`; blocks **4/4** exfil vectors |
 | **4** | **[`atomic-edit-guard`](skills/atomic-edit-guard/SKILL.md)** | Multi-agent `edit_file` race conditions silently wipe code; Git snapshots deadlock on dirty trees | Cross-platform `fcntl`/`msvcrt` + SQLite WAL SHA-256 CAS locks + Git-free zlib undo ring + `.env`/MR template armor | **0 lost writes** under dual-process race; **0.48 ms** undo even with `.git/index.lock` |
 | **5** | **[`slop-gate`](skills/slop-gate/SKILL.md)** | AI deletes assertions / adds `.skip` / swallows errors & ignores `.mdc`/`CLAUDE.md` | 0-token incremental AST & lexer gate + `.mdc`/`CLAUDE.md` natural-language rule compiler (`Stop` hook) | Catches **10/10** reward-hacking & slop violations in **1.2 ms · 0 tokens** |
@@ -117,7 +117,11 @@ Install the full suite or cherry-pick a single skill with `python3 install.py ad
 ╰────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-### 2. `mcp-diet` — 98.6% Cold-Start MCP Schema Reduction
+### 2. `mcp-diet` — Real-World 99.6% Cold-Start MCP Schema Reduction (99,331 → 387 tok/msg)
+
+Measured on 5 real installed MCP servers on a production macOS workstation (`chrome-devtools` 33 tools / 9,165 tok · `davinci-resolve` 37 / 39,780 tok · `editroom` 44 / 8,502 tok · `gbrain` 9 / 3,471 tok · `libtv` 70 / 38,413 tok = **193 tools / 99,331 tokens/turn** → folded to **387 tokens/turn, `-99.6%`**).
+
+Offline reproducible 93-tool stdio demo (`python3 hardfence_cli.py demo mcp-diet`):
 ```text
 ╭──────────────────────────────────────────────────────────────────────────────────────╮
 │  COLD-START CONTEXT TAX (PAID ON EVERY SINGLE TURN)                                  │

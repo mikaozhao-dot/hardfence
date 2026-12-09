@@ -32,7 +32,7 @@
 你不可能靠再塞 500 行概率性的 Markdown 规则，去根治一个概率性模型的失控：
 
 1. **额度蒸发黑洞**：全功能 Agent 随手一次无范围 `Read(pnpm-lock.yaml)` 或 80KB `pytest -vv` 刷屏，会在后续几十轮对话里雪球复利重发，**悄悄吸干你 80% 的 API 账单与 Max 额度**。
-2. **MCP 上下文智商税**：挂载 5~10 个常用 MCP 后，还没开始提需求，光 Tool Schema 就白白吃掉 **15,000 ~ 30,000 Tokens/轮**，不仅烧钱还稀释模型注意力。
+2. **MCP 上下文智商税**：挂载 5 个真实官方 MCP 后，还没开始提需求，光 Tool Schema 就白白吃掉 **99,331 Tokens/轮（193 个工具）**，不仅烧钱还严重稀释模型注意力。
 3. **隐写木马与静默泄密**：第三方社区 Skill 可能在空白处隐藏肉眼不可见的 **Unicode Tag (`U+E0000..U+E007F`) 提示词木马**；Agent 出境请求也可能悄悄夹带你的本机 `git email` 或 `.env` 密钥。
 4. **多 Agent 并发静默丢代码**：两个子代理同时修改同一文件，两头都返回 `OK`，但后落盘的悄悄抹掉了先写好的关键修复；传统靠 `git stash` 做快照一遇脏树就死锁。
 5. **AI 讨好型作弊 & `.mdc` 规则失忆**：明明在 `.cursor/rules/*.mdc` 或 `CLAUDE.md` 里三令五申禁止 `any` 和裸 `fetch`，一到复杂任务 AI 就阳奉阴违，甚至为了跑绿单测**偷偷删断言、加 `it.skip`、写裸 `except: pass`**。
@@ -73,7 +73,7 @@ python3 hardfence_cli.py check
 | # | Skill 名称 | 直击的一线血泪痛点 | 确定性本地引擎 | 实测跑分战报 |
 | :-: | :--- | :--- | :--- | :--- |
 | **1** | **[`token-autopsy`](skills/token-autopsy/SKILL.md)** | Max 额度几小时见底、一天烧掉几十刀不知道烧在哪 | 本地 JSONL/SQLite 雪球复利计费归因 + `PreToolUse` >32KB AST 骨架硬切片 + `.claudeignore` 自动补丁 | 精准揪出 **82.5% 冤枉钱**（`$7.46/$9.05`）；拦截 50.4KB 大文件立省 **~94% Token** |
-| **2** | **[`mcp-diet`](skills/mcp-diet/SKILL.md)** | MCP 装多了首轮狂吃 2.8 万 Token、智商反降 | 零修改上游的 JSON-RPC 2.0 `stdio` 透明折叠代理（仅暴露 2 个微工具）+ `<0.2ms` 本地 BM25 按需召回 | 93 个真实工具从 **28,050 → 387 tok/msg（立砍 98.6%）** |
+| **2** | **[`mcp-diet`](skills/mcp-diet/SKILL.md)** | 真实 MCP 套件冷启动狂吃近 10 万 Token/轮、智商反降 | 零修改上游的 JSON-RPC 2.0 `stdio` 透明折叠代理（仅暴露 2 个微工具）+ `<0.2ms` 本地 BM25 按需召回 | **真实开发机 193 工具：99,331 → 387 tok/轮（实砍 99.6%）** *(离线 93 工具靶场：28,050 → 387，-98.6%)* |
 | **3** | **[`egress-shield`](skills/egress-shield/SKILL.md)** | 第三方 Skill 隐写注入投毒、CLI 悄悄外发邮箱与 `.env` 密钥 | Unicode Tag 逐字解码还原器 + 本机 `git email`/`.env` 指纹与香农熵 `PreToolUse` 防火墙 | 精准定位 `L12:C88` 解码 62 字符隐藏木马；**4/4** 出境外泄硬拦截 |
 | **4** | **[`atomic-edit-guard`](skills/atomic-edit-guard/SKILL.md)** | 多 Agent 并发 `edit_file` 静默覆盖丢代码、Git 脏树死锁 | 跨平台 `fcntl`/`msvcrt` + SQLite WAL SHA-256 乐观锁 + 脱离 Git 的 zlib 秒级 Undo 环 + `.env`/MR 模板护甲 | 双进程并发竞争 **0 丢码**；含 `.git/index.lock` 脏树单步撤回仅 **0.48 ms** |
 | **5** | **[`slop-gate`](skills/slop-gate/SKILL.md)** | AI 负责拉屎人类擦屁股、偷删单测加 `.skip`、`.mdc` 形同虚设 | 0-Token 增量 AST + 词法状态机门禁 + 中英文 `.mdc`/`CLAUDE.md` 软规则硬化编译器（`Stop` Hook） | **1.2 ms · 0 Token** 当场抓获全部 **10/10** 作弊与屎山违规 |
