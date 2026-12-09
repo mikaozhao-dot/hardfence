@@ -4,6 +4,7 @@
 
 **软提示词总被 AI 阳奉阴违。给你的 AI 编程 Agent 装上零 Token 消耗的确定性本地硬护栏。**
 
+[![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
 [![Tests](https://img.shields.io/badge/tests-161%2F161%20passed-2ea44f?style=flat-square)](#一键跑分与零外联自证)
 [![Dependencies](https://img.shields.io/badge/外部依赖-0%20(纯%20Python%20标准库)-blue?style=flat-square)](#零信任与零遥测自证)
 [![Network](https://img.shields.io/badge/外网请求-0%20(AST%20静态审计通过)-00b894?style=flat-square)](#零信任与零遥测自证)
@@ -41,9 +42,20 @@
 
 ---
 
-## 10 秒零安装体验
+## 10 秒零克隆体验
 
-无需 `pip install`，直接离线体验全部 5 大硬护栏实时靶场：
+已正式上线 PyPI（零第三方依赖，安装后纯离线运行）：
+
+```bash
+# 免克隆一键体验全部 5 大硬护栏实时靶场
+uvx hardfence demo all
+
+# 或直接 pip 安装
+pip install hardfence
+hardfence autopsy --days 7
+```
+
+或从源码直接运行：
 
 ```bash
 git clone https://github.com/mikaozhao-dot/hardfence.git && cd hardfence

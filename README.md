@@ -4,6 +4,7 @@
 
 **Soft prompts get ignored. Give your AI coding agent deterministic, zero-token guardrails.**
 
+[![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
 [![Tests](https://img.shields.io/badge/tests-161%2F161%20passed-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
 [![Network Calls](https://img.shields.io/badge/network%20calls-0%20(AST%20audited)-00b894?style=flat-square)](#zero-trust--zero-telemetry)
@@ -44,7 +45,18 @@ Long sessions cause `.cursorrules` and `CLAUDE.md` rules to suffer selective amn
 
 ## 10-Second Zero-Install Tryout
 
-Run all 5 live deterministic demos locally (pure stdlib, offline, zero edits to your files):
+Run all 5 live deterministic demos directly from PyPI (0 external dependencies, 0 network calls after install):
+
+```bash
+# Instant tryout via uvx (no clone needed)
+uvx hardfence demo all
+
+# Or install globally via pip
+pip install hardfence
+hardfence autopsy --days 7
+```
+
+Or run directly from source:
 
 ```bash
 git clone https://github.com/mikaozhao-dot/hardfence.git && cd hardfence
