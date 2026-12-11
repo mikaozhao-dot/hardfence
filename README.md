@@ -5,6 +5,7 @@
 **Soft prompts get ignored. Give your AI coding agent deterministic, zero-token guardrails.**
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
+[![Glama MCP](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence/badges/score.svg)](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence)
 [![Tests](https://img.shields.io/badge/tests-164%2F164%20passed-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
 [![Network Calls](https://img.shields.io/badge/network%20calls-0%20(AST%20audited)-00b894?style=flat-square)](#zero-trust--zero-telemetry)
@@ -135,6 +136,8 @@ Install the full suite or cherry-pick a single skill with `python3 install.py ad
 ### 2. `mcp-diet` — Real-World 99.6% Cold-Start MCP Schema Reduction (99,331 → 387 tok/msg)
 
 Measured on 5 real installed MCP servers on a production macOS workstation (`chrome-devtools` 33 tools / 9,165 tok · `davinci-resolve` 37 / 39,780 tok · `editroom` 44 / 8,502 tok · `gbrain` 9 / 3,471 tok · `libtv` 70 / 38,413 tok = **193 tools / 99,331 tokens/turn** → folded to **387 tokens/turn, `-99.6%`**).
+
+> **MCP Registry & Directory Listing:** Browse `hardfence (mcp-diet)` tools, quality score, and test online via MCP Inspector on the [Glama MCP Server Directory](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence), or install via the Official MCP Registry (`io.github.mikaozhao-dot/hardfence`).
 
 Offline reproducible 93-tool stdio demo (`python3 hardfence_cli.py demo mcp-diet`):
 ```text
@@ -316,3 +319,5 @@ Building AI developer infrastructure, API gateways, cloud sandboxes, or code int
 ## License
 
 [MIT](LICENSE)
+
+<!-- mcp-name: io.github.mikaozhao-dot/hardfence -->

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mikaozhao-dot/hardfence",
+  "title": "hardfence (mcp-diet)",
+  "description": "Zero-dep stdio MCP proxy (-99.6% schema tokens) & 5 deterministic zero-token AI coding guardrails.",
+  "version": "1.1.2",
+  "websiteUrl": "https://github.com/mikaozhao-dot/hardfence",
+  "repository": {
+    "url": "https://github.com/mikaozhao-dot/hardfence",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "hardfence",
+      "version": "1.1.2",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp-diet"
+        },
+        {
+          "type": "positional",
+          "value": "proxy"
+        },
+        {
+          "type": "named",
+          "name": "--config",
+          "description": "Path to upstream MCP JSON config file (e.g., .mcp.json or ~/.claude.json)",
+          "isRequired": true,
+          "format": "filepath",
+          "placeholder": "/path/to/mcp_config.json"
+        }
+      ]
+    }
+  ]
+}

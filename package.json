@@ -1,6 +1,7 @@
 {
   "name": "hardfence",
-  "version": "1.1.1",
+  "version": "1.1.2",
+  "mcpName": "io.github.mikaozhao-dot/hardfence",
   "description": "Soft prompts get ignored. Deterministic zero-token Python guardrails for Claude Code, Cursor, Codex & Antigravity — stop token burn, MCP bloat, secret leaks, edit races, and AI slop.",
   "type": "module",
   "license": "MIT",
