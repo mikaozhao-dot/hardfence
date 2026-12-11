@@ -6,7 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
 [![Glama MCP](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence/badges/score.svg)](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence)
-[![Tests](https://img.shields.io/badge/tests-164%2F164%20passed-2ea44f?style=flat-square)](#benchmark-arena)
+[![Tests](https://img.shields.io/badge/tests-165%2F165%20passed-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
 [![Network Calls](https://img.shields.io/badge/network%20calls-0%20(AST%20audited)-00b894?style=flat-square)](#zero-trust--zero-telemetry)
 [![Tokens](https://img.shields.io/badge/LLM%20tokens%20used-0-ff7675?style=flat-square)](#the-5-hardfences)

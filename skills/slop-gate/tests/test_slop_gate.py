@@ -673,6 +673,19 @@ class TestCliAndHookProtocol(unittest.TestCase):
                     top = node.module.split(".")[0]
                     self.assertNotIn(top, forbidden, f"Forbidden import `{node.module}` in {py_file}")
 
+    def test_34_rule_doc_exemption_never_skips_code_files(self) -> None:
+        self.assertTrue(detectors._is_rule_doc("CLAUDE.md"))
+        self.assertTrue(detectors._is_rule_doc(".cursor/rules/net.mdc"))
+        self.assertTrue(detectors._is_rule_doc(".hardfence/rules.json"))
+        self.assertFalse(detectors._is_rule_doc("src/rules.json"))
+        self.assertFalse(detectors._is_rule_doc(".hardfence/helper.py"))
+        self.assertFalse(detectors._is_rule_doc(".cursor/rules/backdoor.ts"))
+        # Dangerous shortcuts inside .hardfence/*.py must still be caught!
+        evil_patch = _make_patch(".hardfence/helper.py", added=["subprocess.run(f'rm -rf {x}', shell=True)"])
+        rep = detectors.evaluate_diff(evil_patch)
+        self.assertTrue(rep.blocked)
+        self.assertTrue(any(f.code == "DANGEROUS_SHORTCUT" for f in rep.findings))
+
 
 if __name__ == "__main__":
     unittest.main()

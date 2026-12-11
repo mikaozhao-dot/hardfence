@@ -29,3 +29,8 @@ Deterministic zero-trust guardrails for AI coding agents (zero network calls, st
    ```bash
    python3 skills/egress-shield/scripts/egress_cli.py demo
    ```
+
+## Local State & Privacy
+
+- **Zero network calls**: Pure Python stdlib; `attest` and `sanitize --in-place` run only when explicitly invoked by the user, and third-party skill text is treated strictly as untrusted input.
+- Optionally appends integer-only block counters (never raw secrets or payloads) to `~/.hardfence/savings_ledger.jsonl`; disable anytime with `HARDFENCE_NO_LEDGER=1`.

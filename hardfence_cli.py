@@ -69,7 +69,7 @@ def _cmd_stats(rest: List[str]) -> int:
 
 def print_help() -> None:
     print(
-        """hardfence v1.1.2 — Soft prompts get ignored. Deterministic zero-token guardrails.
+        """hardfence v1.1.3 — Soft prompts get ignored. Deterministic zero-token guardrails.
 
 Usage:
   hardfence stats [--days 30|--all] [--json] [--reset]  (Show real cumulative tokens & USD saved)
@@ -103,7 +103,7 @@ def main(argv: List[str] | None = None) -> int:
         print_help()
         return 0
     if args[0] in {"-v", "--version", "version"}:
-        print("hardfence 1.1.2")
+        print("hardfence 1.1.3")
         return 0
 
     cmd, rest = args[0], args[1:]

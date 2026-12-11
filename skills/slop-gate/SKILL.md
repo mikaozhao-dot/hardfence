@@ -20,3 +20,10 @@ Zero-dependency AST & diff gate that catches AI reward-hacking and compiles pros
 2. **NEVER** bypass the gate by deleting assertions, adding `.skip` / `#[ignore]` / `|| true`, inserting `@ts-ignore` / `# type: ignore` / `eslint-disable` / `as any`, or swallowing errors with empty `catch {}` / `except: pass`.
 3. `MEDIUM` (`SPAGHETTI_SPIKE`) findings exit `0` as advisory warnings; refactor deeply nested or overly complex functions when practical.
 4. Only the human operator may override a hard block via `HARDFENCE_BYPASS=1`.
+
+## Local State & Security Disclosure
+
+- **Zero network calls & 0 LLM tokens**: Pure Python stdlib AST/diff analysis.
+- **Strict exemption boundary**: Only non-code rule documentation (`CLAUDE.md`, `.cursorrules`, `AGENTS.md`, `.cursor/rules/*.md|mdc`, and `.hardfence/rules.json`) is exempt from code-slop detectors; executable source files are never exempted regardless of directory.
+- **Local state**: `compile-rules` writes `<repo>/.hardfence/rules.json`; runtime guard counters optionally append integer-only stats to `~/.hardfence/savings_ledger.jsonl` (disable with `HARDFENCE_NO_LEDGER=1`).
+- **Offline negative test fixture**: `fixtures/vibe_pr_diff.patch` is an inert diff string containing intentional anti-patterns used solely to verify detection in `demo` and unit tests (never executed).

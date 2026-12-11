@@ -72,7 +72,7 @@ _CODE_EXTS = frozenset(
 )
 _JS_TS_EXTS = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})
 _SHELL_OR_CI_EXTS = frozenset({".sh", ".bash", ".zsh", ".yml", ".yaml"})
-_RULE_DOC_NAMES = frozenset({"claude.md", ".cursorrules", "agents.md", "rules.json"})
+_RULE_DOC_NAMES = frozenset({"claude.md", ".cursorrules", "agents.md"})
 
 
 @dataclass
@@ -302,11 +302,19 @@ def _is_test_file(path: str) -> bool:
 
 
 def _is_rule_doc(path: str) -> bool:
+    """Return True only for non-code rule documentation files (never executable code)."""
     norm = path.replace("\\", "/").lower()
+    while norm.startswith("./"):
+        norm = norm[2:]
     p = Path(norm)
+    # Never exempt executable source code files, even if placed inside rule directories.
+    if p.suffix in _CODE_EXTS:
+        return False
     if p.name in _RULE_DOC_NAMES or p.suffix == ".mdc":
         return True
-    if ".cursor/rules/" in norm or ".hardfence/" in norm:
+    if norm == ".hardfence/rules.json" or norm.endswith("/.hardfence/rules.json"):
+        return True
+    if ".cursor/rules/" in norm and p.suffix in {".md", ".mdc", ".txt"}:
         return True
     return False
 
