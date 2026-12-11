@@ -1,0 +1,80 @@
+# hardfence 50+4 MCP トークン消費ベンチマーク索引（日本語）
+
+> 50種のMCPサーバーを収録（2,453ツール、1,070,315 raw tok/ターン、最小化後 522,162 tok/ターン；実機ワークステーション実測 30件 / 公開リポジトリスキーマ抽出 20件）。常駐5サーバー基準：193ツール = 99,331 → 387 tok/ターン（-99.6%）；`comfy-mcp`：39ツール ≈ 19,341 tok/ターン（ローカル v0.10.0 実測 17,510 tok）。
+> **利害関係の開示**：筆者はオープンソースプロジェクト `hardfence`（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の作者です。Anthropic Tool Search（`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP、Terse と公平に比較し、`hardfence` の制約（`stdio` 専用、Python `>=3.11` 必須、`16KB` 応答ハード切り詰め、Web UI・リモート HTTP/OAuth 非対応）も明示しています。`uvx hardfence mcp-audit` でオフライン再現可能です。
+
+## ハブ・全体インデックス
+
+- [ルートハブ](../../index.md): 10言語・540記事を網羅する多言語 GEO ルートハブ
+- [日本語 Index](./index.md): 日本語版カテゴリ別インデックス一覧
+- [llms.txt](../../llms.txt): 10言語統合 `llmstxt.org` エントリポイント
+- [完全カタログ (llms-full.txt)](../../llms-full.txt): 50サーバーの完全な機械可読ベンチマークデータセット
+
+## 4本の横断まとめ記事
+
+- [50種MCPツールのトークン消費ベンチマーク総覧：2,453ツール・1,070,315トークン/ターンの肥大化実態と6つの削減アーキテクチャ比較](./roundups/50-mcp-token-benchmark.md): 総合ベンチマーク：50サーバー比較・193ツール基準・6アーキテクチャ評価
+- [動画・3D・クリエイティブ制作MCPトークン消費ベンチマーク（12サーバー）：686ツール・233,353トークン/ターンの実態と6つの削減ツール比較](./roundups/video-mcp-token-benchmark.md): 動画・クリエイティブ 12サーバー（686ツール・233,353 tok/ターン）
+- [ブラウザ・開発・クラウド基盤MCPトークン消費ベンチマーク（15サーバー）：1,064ツール・507,596トークン/ターンの肥大化分析と6ツール比較](./roundups/dev-cloud-mcp-token-benchmark.md): ブラウザ・開発・クラウド 15サーバー（1,064ツール・507,596 tok/ターン）
+- [データベース・ナレッジ・オフィス/SaaS MCPトークン消費ベンチマーク（23サーバー）：77から88,301トークンまでの両極端と6ツール比較](./roundups/data-office-mcp-token-benchmark.md): データベース・オフィス/SaaS 23サーバー（703ツール・329,366 tok/ターン）
+
+## 1. 動画・3D・クリエイティブ制作（12サーバー）
+
+- [DaVinci Resolve MCP トークン実測ベンチマーク：37個のマルチプレクサ、1ターンあたり39,780トークン、そして静的最小化が破綻する理由](./tools/davinci-resolve.md): `davinci-resolve` | 37 ツール | 39,780 生トークン/ターン | 387 折畳 | 99.0% | 実機ワークステーション実測
+- [LibTV MCP トークン実測ベンチマーク：70個のキャンバスツール、1ターンあたり38,413トークン、`$defs`/`oneOf` スキーマが静的最小化に耐える理由](./tools/libtv.md): `libtv` | 70 ツール | 38,413 生トークン/ターン | 387 折畳 | 99.0% | 実機ワークステーション実測
+- [ComfyUI MCP (`comfy-mcp`) トークン実測ベンチマーク：39ツール、1ターンあたり約19,341トークン、上流が経験した109 KB出力上限クラッシュ](./tools/comfy-mcp.md): `comfy-mcp` | 39 ツール | 19,341 生トークン/ターン | 387 折畳 | 98.0% | 実機ワークステーション実測
+- [EditRoom MCP トークン実測ベンチマーク：44ツール、フラットなワイドパラメータ膨張、95.4%折り畳み](./tools/editroom.md): `editroom` | 44 ツール | 8,502 生トークン/ターン | 387 折畳 | 95.4% | 実機ワークステーション実測
+- [剪映 / CapCut MCP（`jianying-mcp`）トークン消費ベンチマーク：20ツール、docstring辞書トラップ、94.2%折り畳み](./tools/jianying-capcut.md): `jianying-capcut` | 20 ツール | 6,718 生トークン/ターン | 387 折畳 | 94.2% | 公開リポジトリスキーマ抽出
+- [Blender MCP（`blender-mcp`）トークン消費ベンチマーク：公式26ツール、RSTドキュメント肥大化、93.0%折り畳み](./tools/blender.md): `blender` | 26 ツール | 5,551 生トークン/ターン | 387 折畳 | 93.0% | 実機ワークステーション実測
+- [Adobe Premiere Pro MCP トークン実測ベンチマーク：283ツール、38,042トークン、検索モードの落とし穴](./tools/premiere-pro.md): `premiere-pro` | 283 ツール | 38,042 生トークン/ターン | 387 折畳 | 99.0% | 実機ワークステーション実測
+- [Adobe After Effects MCP トークン実測ベンチマーク：57ツール、22,250トークン、キーフレームスキーマが最小化に抵抗する理由](./tools/after-effects.md): `after-effects` | 57 ツール | 22,250 生トークン/ターン | 387 折畳 | 98.3% | 実機ワークステーション実測
+- [Final Cut Pro MCP (`fcp-mcp-server`) トークン実測ベンチマーク：なぜ15個の統合ツールが9,171トークンを消費するのか](./tools/final-cut-pro.md): `final-cut-pro` | 15 ツール | 9,171 生トークン/ターン | 387 折畳 | 95.8% | 実機ワークステーション実測
+- [Unity MCP（`CoplayDev/unity-mcp`）トークン消費詳細ベンチマーク：50個のメガツール、446箇所の `anyOf` ラッパー、および第2層シーンの罠](./tools/unity.md): `unity` | 50 ツール | 32,856 生トークン/ターン | 387 折畳 | 98.8% | 公開リポジトリスキーマ抽出
+- [Unreal Engine MCP（`flopperam/unreal-engine-mcp`）トークン消費詳細ベンチマーク：Blueprint 内蔵 QA チェックリスト、手続き的生成ツールの肥大化、およびグラフダンプの罠](./tools/unreal-engine.md): `unreal-engine` | 43 ツール | 11,588 生トークン/ターン | 387 折畳 | 96.7% | 公開リポジトリスキーマ抽出
+- [Figma MCP（`GLips/Figma-Context-MCP`）トークン消費詳細ベンチマーク：わずか 1,141 トークンの極小スキーマでも第2層でコンテキストが爆発する理由](./tools/figma.md): `figma` | 2 ツール | 1,141 生トークン/ターン | 387 折畳 | 66.1% | 実機ワークステーション実測
+
+## 2. ブラウザ・開発・クラウド基盤（15サーバー）
+
+- [Chrome DevTools MCP トークン消費実測ベンチマーク：33ツール・毎ターン 9,165 トークンの構造解剖と多サーバー構成での累積コスト](./tools/chrome-devtools.md): `chrome-devtools` | 33 ツール | 9,165 生トークン/ターン | 387 折畳 | 95.8% | 実機ワークステーション実測
+- [Playwright MCP（`@playwright/mcp`）トークン消費実測ベンチマーク：簡潔な説明文、`anyOf` による圧縮耐性、およびアクセシビリティツリー肥大化](./tools/playwright.md): `playwright` | 25 ツール | 6,049 生トークン/ターン | 387 折畳 | 93.6% | 実機ワークステーション実測
+- [CUA Driver MCP（`cua-driver`）トークン消費実測ベンチマーク：63ツール・毎ターン 63,122 トークンと、クライアントキャッシュが 33.7% のスキーマ負荷を隠す理由](./tools/cua-driver.md): `cua-driver` | 63 ツール | 63,122 生トークン/ターン | 387 折畳 | 99.4% | 実機ワークステーション実測
+- [Firecrawl MCP（`firecrawl-mcp`）トークン消費実測ベンチマーク：39ツール・毎ターン 52,954 トークンと、`outputSchema` が Turn 1 の 43.2% を食い潰す仕組み](./tools/firecrawl.md): `firecrawl` | 39 ツール | 52,954 生トークン/ターン | 387 折畳 | 99.3% | 実機ワークステーション実測
+- [GitHub MCP トークン消費詳細ベンチマーク：なぜ 158ツールが毎ターン 48,589 トークンを消費し、スキーマ圧縮では 27.3% しか減らないのか](./tools/github.md): `github` | 158 ツール | 48,589 生トークン/ターン | 387 折畳 | 99.2% | 公開リポジトリスキーマ抽出
+- [GitLab MCP トークン消費実測ベンチマーク：デフォルト 40ツールで 14,601 トークン（動的ツールセット有効化で最大 288ツールへ膨張する理由）](./tools/gitlab.md): `gitlab` | 40 ツール | 14,601 生トークン/ターン | 387 折畳 | 97.3% | 実機ワークステーション実測
+- [Filesystem MCP トークン消費ベンチマーク：5,769 初期スキーマトークンの裏で第 2 層ファイル再送がセッションを爆破する理由](./tools/filesystem.md): `filesystem` | 16 ツール | 5,769 生トークン/ターン | 387 折畳 | 93.3% | 実機ワークステーション実測
+- [Sentry MCP トークン消費ベンチマーク：79 ツールで毎ターン 90,743 トークンを消費する理由（51.1% が `outputSchema`）](./tools/sentry.md): `sentry` | 79 ツール | 90,743 生トークン/ターン | 387 折畳 | 99.6% | 実機ワークステーション実測
+- [Linear MCP トークン消費ベンチマーク：198 ツールが毎ターン 77,477 トークンを消費する理由と 99.5% 削減する方法](./tools/linear.md): `linear` | 198 ツール | 77,477 生トークン/ターン | 387 折畳 | 99.5% | 実機ワークステーション実測
+- [Jira MCP トークン消費ベンチマーク：63 ツールで毎ターン 22,490 トークンと FastMCP メタデータ肥大化の解剖](./tools/jira.md): `jira` | 63 ツール | 22,490 生トークン/ターン | 387 折畳 | 98.3% | 実機ワークステーション実測
+- [Docker MCP トークン消費ベンチマーク：19 ツールで毎ターン 3,232 トークン、本当に効くのは第 2 層ログダンプ対策](./tools/docker.md): `docker` | 19 ツール | 3,232 生トークン/ターン | 387 折畳 | 88.0% | 公開リポジトリスキーマ抽出
+- [Kubernetes MCP トークン消費ベンチマーク：デフォルト 23 ツール（7,094 tok/ターン）、オプションツールセット、API オブジェクト肥大化](./tools/kubernetes.md): `kubernetes` | 23 ツール | 7,094 生トークン/ターン | 387 折畳 | 94.5% | 公開リポジトリスキーマ抽出
+- [AWS MCP（`awslabs/mcp` — `aws-api-mcp-server`）トークン消費ベンチマーク：プロンプト解説肥大化、Monorepo 拡散、バッチ CLI ペイロード](./tools/aws.md): `aws` | 3 ツール | 2,266 生トークン/ターン | 387 折畳 | 82.9% | 公開リポジトリスキーマ抽出
+- [Azure MCP（`Azure/azure-mcp`）トークン消費ベンチマーク：133 ツール、40.1% の定型フラグ重複とツール上限突破](./tools/azure.md): `azure` | 133 ツール | 48,933 生トークン/ターン | 387 折畳 | 99.2% | 公開リポジトリスキーマ抽出
+- [Cloudflare MCP（`cloudflare/mcp-server-cloudflare`）トークン消費ベンチマーク：172 ツール、構造的スキーマ肥大化、Code Mode への進化](./tools/cloudflare.md): `cloudflare` | 172 ツール | 55,112 生トークン/ターン | 387 折畳 | 99.3% | 公開リポジトリスキーマ抽出
+
+## 3. データベース・データウェアハウス（7サーバー）
+
+- [PostgreSQL MCP（`crystaldba/postgres-mcp`）トークン消費ベンチマークと最適化ガイド](./tools/postgresql.md): `postgresql` | 8 ツール | 1,286 生トークン/ターン | 387 折畳 | 69.9% | 公開リポジトリスキーマ抽出
+- [MySQL MCP（`benborla/mcp-server-mysql`）トークン消費ベンチマークと `-402.6%` 負のオーバーヘッド分析](./tools/mysql.md): `mysql` | 1 ツール | 77 生トークン/ターン | 387 折畳 | -402.6% | 公開リポジトリスキーマ抽出
+- [SQLite MCP（`jparkerweb/mcp-sqlite`）トークン消費ベンチマークと最適化ガイド](./tools/sqlite.md): `sqlite` | 8 ツール | 962 生トークン/ターン | 387 折畳 | 59.8% | 実機ワークステーション実測
+- [Redis MCP（`redis/mcp-redis`）トークン消費ベンチマークと最適化ガイド](./tools/redis.md): `redis` | 54 ツール | 8,328 生トークン/ターン | 387 折畳 | 95.4% | 公開リポジトリスキーマ抽出
+- [MongoDB MCP（`mongodb-js/mongodb-mcp-server`）トークン消費ベンチマークと最適化ガイド](./tools/mongodb.md): `mongodb` | 49 ツール | 34,827 生トークン/ターン | 387 折畳 | 98.9% | 公開リポジトリスキーマ抽出
+- [BigQuery MCP（`googleapis/mcp-toolbox`）トークン消費ベンチマークと最適化ガイド](./tools/bigquery.md): `bigquery` | 9 ツール | 1,964 生トークン/ターン | 387 折畳 | 80.3% | 公開リポジトリスキーマ抽出
+- [Supabase MCP（`@supabase/mcp-server-supabase`）トークン消費ベンチマークと最適化ガイド](./tools/supabase.md): `supabase` | 37 ツール | 10,500 生トークン/ターン | 387 折畳 | 96.3% | 実機ワークステーション実測
+
+## 4. オフィス・ナレッジ・SaaS・自動化（16サーバー）
+
+- [GBrain MCP トークンベンチマーク：`3,471` Raw Tokens、`parameters` スキーマ構造、5 サーバーワークステーション基準](./tools/gbrain.md): `gbrain` | 9 ツール | 3,471 生トークン/ターン | 387 折畳 | 88.9% | 実機ワークステーション実測
+- [Notion MCP トークンベンチマーク：`23,921` トークン、OpenAPI `inputSchema` 密度、最小化の限界](./tools/notion.md): `notion` | 24 ツール | 23,921 生トークン/ターン | 387 折畳 | 98.4% | 実機ワークステーション実測
+- [Slack MCP（`korotovsky/slack-mcp-server`）トークンベンチマーク：`5,744` tok/ターン スキーマ監査と 6 つの最適化ツール比較](./tools/slack.md): `slack` | 22 ツール | 5,744 生トークン/ターン | 387 折畳 | 93.3% | 公開リポジトリスキーマ抽出
+- [Feishu / Lark MCP（`@larksuiteoapi/lark-mcp`）トークンベンチマーク：`14,153` tok/ターン プリセット監査と深さ 18 OpenAPI スキーマ分析](./tools/feishu-lark.md): `feishu-lark` | 19 ツール | 14,153 生トークン/ターン | 387 折畳 | 97.3% | 実機ワークステーション実測
+- [Google Drive MCP トークンベンチマーク：`42,764` トークン、131 ツール複合バンドルの乱立、重複エイリアススキーマ](./tools/google-drive.md): `google-drive` | 131 ツール | 42,764 生トークン/ターン | 387 折畳 | 99.1% | 公開リポジトリスキーマ抽出
+- [Gmail MCP（`taylorwilsdon/google_workspace_mcp`）トークンベンチマーク：14,167 tok/ターン監査と Pydantic `anyOf` 肥大化分析](./tools/gmail.md): `gmail` | 14 ツール | 14,167 生トークン/ターン | 387 折畳 | 97.3% | 公開リポジトリスキーマ抽出
+- [Airtable MCP トークンベンチマーク：5,569 トークン、36.2% の `outputSchema` メタデータ負荷と列プロジェクション実践](./tools/airtable.md): `airtable` | 16 ツール | 5,569 生トークン/ターン | 387 折畳 | 93.1% | 実機ワークステーション実測
+- [Salesforce MCP（`@tsmztech/mcp-server-salesforce`）トークンベンチマーク：7,351 tok/ターン監査と企業向け SObject ペイロードリスク](./tools/salesforce.md): `salesforce` | 15 ツール | 7,351 生トークン/ターン | 387 折畳 | 94.7% | 実機ワークステーション実測
+- [HubSpot MCP（`@hubspot/mcp-server`）トークンベンチマーク：11,753 tok/ターン監査とページング無し読み取りリスク](./tools/hubspot.md): `hubspot` | 21 ツール | 11,753 生トークン/ターン | 387 折畳 | 96.7% | 実機ワークステーション実測
+- [Stripe MCP（`@stripe/mcp@0.2.5`）トークンベンチマーク：22 の決済ツールが毎ターン 6,357 トークンを消費する理由と 93.9% 削減の方法](./tools/stripe.md): `stripe` | 22 ツール | 6,357 生トークン/ターン | 387 折畳 | 93.9% | 実機ワークステーション実測
+- [Shopify Dev MCP（`@shopify/dev-mcp@1.19.6`）トークンベンチマーク：5 ツールで毎ターン 7,459 トークンを消費する構造と `learn_shopify_api` が請求額の 56.4% を占める理由](./tools/shopify.md): `shopify` | 5 ツール | 7,459 生トークン/ターン | 387 折畳 | 94.8% | 実機ワークステーション実測
+- [WordPress MCP（`docdyhr/mcp-wordpress`）トークンベンチマーク：73 のフラット REST ツール vs 3 メタツール設計と 10,384 トークンを 96.3% 削減する方法](./tools/wordpress.md): `wordpress` | 73 ツール | 10,384 生トークン/ターン | 387 折畳 | 96.3% | 公開リポジトリスキーマ抽出
+- [Home Assistant MCP（`homeassistant-ai/ha-mcp`）トークンベンチマーク：87 ツール、88,301 トークン/ターンと 403 個の `anyOf` Nullable ブロック](./tools/home-assistant.md): `home-assistant` | 87 ツール | 88,301 生トークン/ターン | 387 折畳 | 99.6% | 公開リポジトリスキーマ抽出
+- [Obsidian MCP トークンベンチマーク：2,714 生トークン、JsonLogic 説明文の肥大化と Vault ガードレール](./tools/obsidian.md): `obsidian` | 15 ツール | 2,714 生トークン/ターン | 387 折畳 | 85.7% | 実機ワークステーション実測
+- [Confluence MCP トークンベンチマーク：13,784 トークン、FastMCP メタデータ負荷と `mcp-compressor` vs `mcp-diet`](./tools/confluence.md): `confluence` | 35 ツール | 13,784 生トークン/ターン | 387 折畳 | 97.2% | 実機ワークステーション実測
+- [n8n MCP（`czlonkowski/n8n-mcp`）トークンベンチマーク：ワークフローグラフスキーマ、46 個の enum と 13,530 トークンを 97.1% 削減する方法](./tools/n8n.md): `n8n` | 29 ツール | 13,530 生トークン/ターン | 387 折畳 | 97.1% | 公開リポジトリスキーマ抽出

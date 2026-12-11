@@ -1,0 +1,80 @@
+# hardfence 50+4 MCP Token Benchmark Matrix (English)
+
+> 50 MCP servers (2,453 upstream tools; 1,070,315 raw tok/turn; 522,162 minified tok/turn; 30 Local Workstation Probe / 20 Public Repo Schema Extraction). 5-server workstation baseline: 193 tools = 99,331 -> 387 tok/turn (-99.6%) via `hardfence mcp-diet`; `comfy-mcp`: 39 tools ≈ 19,341 tok/turn (live v0.10.0 probe: 17,510 tok).
+> **Author Disclosure:** Authored by the creator of `hardfence` (MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Evaluated fairly alongside Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP, and Terse. Honest tradeoffs: `stdio`-only transport, Python `>=3.11`, hard `16KB` response truncation, and no Web UI or remote HTTP/OAuth proxy. Reproducible offline via `uvx hardfence mcp-audit`.
+
+## Hub & Root Discovery
+
+- [Root Hub](../../index.md): Multilingual GEO root hub across 10 languages and 540 benchmark articles
+- [English Index](./index.md): Full categorized index table for `en`
+- [llms.txt](../../llms.txt): Global `llmstxt.org` entry point across all 10 locales
+- [Full Catalog (llms-full.txt)](../../llms-full.txt): Complete 50-server machine-readable benchmark dataset
+
+## Overview Roundups (4)
+
+- [50-Server MCP Token Consumption Benchmark: 2,453 Tools, 1,070,315 Raw Tokens/Turn, and How 6 Tool-Reduction Architectures Compare](./roundups/50-mcp-token-benchmark.md): Master 50-server benchmark, 193-tool baseline & 6-solution comparison
+- [Video & Creative MCP Token Benchmark (12 Servers): 686 Tools, 233,353 Tokens/Turn, and 6 Optimization Tools Compared](./roundups/video-mcp-token-benchmark.md): 12 Video & Creative servers (686 tools, 233,353 raw tok/turn)
+- [Browser, Dev & Cloud Infra MCP Token Benchmark (15 Servers): 1,064 Tools, 507,596 Tokens/Turn, and 6 Optimization Tools Compared](./roundups/dev-cloud-mcp-token-benchmark.md): 15 Browser, Dev & Cloud servers (1,064 tools, 507,596 raw tok/turn)
+- [Database, Knowledge & Office/SaaS MCP Token Benchmark (23 Servers): 703 Tools, 329,366 Tokens/Turn, and 6 Optimization Tools Compared](./roundups/data-office-mcp-token-benchmark.md): 23 Database & Office/SaaS servers (703 tools, 329,366 raw tok/turn)
+
+## 1. Video & Creative (12 Servers)
+
+- [DaVinci Resolve MCP Token Benchmark: 37 Multiplexers, 39,780 Tokens/Turn, and Why Static Minification Breaks It](./tools/davinci-resolve.md): `davinci-resolve` | 37 tools | 39,780 raw tok/turn | 387 folded | 99.0% | Local Workstation Probe
+- [LibTV MCP Token Benchmark: 70 Canvas Tools, 38,413 Tokens/Turn, and Why `$defs`/`oneOf` Schemas Resist Static Minification](./tools/libtv.md): `libtv` | 70 tools | 38,413 raw tok/turn | 387 folded | 99.0% | Local Workstation Probe
+- [ComfyUI MCP (`comfy-mcp`) Token Benchmark: 39 Tools, ≈ 19,341 Tokens/Turn, and Upstream's 109 KB Output-Cap Crash](./tools/comfy-mcp.md): `comfy-mcp` | 39 tools | 19,341 raw tok/turn | 387 folded | 98.0% | Local Workstation Probe
+- [EditRoom MCP Token Consumption Benchmark: 44 Tools, Flat Parameter Sprawl & 95.4% Folding](./tools/editroom.md): `editroom` | 44 tools | 8,502 raw tok/turn | 387 folded | 95.4% | Local Workstation Probe
+- [Jianying / CapCut MCP (`jianying-mcp`) Token Consumption Benchmark: 20 Tools, Docstring Dict Traps & 94.2% Folding](./tools/jianying-capcut.md): `jianying-capcut` | 20 tools | 6,718 raw tok/turn | 387 folded | 94.2% | Public Repo Schema Extraction
+- [Blender MCP (`blender-mcp`) Token Consumption Benchmark: 26 Official Tools, RST Docs Bloat & 93.0% Folding](./tools/blender.md): `blender` | 26 tools | 5,551 raw tok/turn | 387 folded | 93.0% | Local Workstation Probe
+- [Adobe Premiere Pro MCP Token Benchmark: 283 Tools, 38,042 Tokens, and the Search-Mode Trap](./tools/premiere-pro.md): `premiere-pro` | 283 tools | 38,042 raw tok/turn | 387 folded | 99.0% | Local Workstation Probe
+- [Adobe After Effects MCP Token Benchmark: 57 Tools, 22,250 Tokens, and Why Keyframe Schemas Resist Minification](./tools/after-effects.md): `after-effects` | 57 tools | 22,250 raw tok/turn | 387 folded | 98.3% | Local Workstation Probe
+- [Final Cut Pro MCP (`fcp-mcp-server`) Token Benchmark: Why 15 Multiplexed Tools Burn 9,171 Tokens](./tools/final-cut-pro.md): `final-cut-pro` | 15 tools | 9,171 raw tok/turn | 387 folded | 95.8% | Local Workstation Probe
+- [Unity MCP (`CoplayDev/unity-mcp`) Token Benchmark: 50 Mega-Tools, 446 `anyOf` Wrappers, and Layer 2 Scene Traps](./tools/unity.md): `unity` | 50 tools | 32,856 raw tok/turn | 387 folded | 98.8% | Public Repo Schema Extraction
+- [Unreal Engine MCP (`flopperam/unreal-engine-mcp`) Token Benchmark: Blueprint QA Prose, Procedural Sprawl, and Graph Dump Traps](./tools/unreal-engine.md): `unreal-engine` | 43 tools | 11,588 raw tok/turn | 387 folded | 96.7% | Public Repo Schema Extraction
+- [Figma MCP (`GLips/Figma-Context-MCP`) Token Benchmark: Why a 1,141-Token Schema Still Blows Up Context at Layer 2](./tools/figma.md): `figma` | 2 tools | 1,141 raw tok/turn | 387 folded | 66.1% | Local Workstation Probe
+
+## 2. Browser, Dev & Cloud Infra (15 Servers)
+
+- [Chrome DevTools MCP Token Consumption Benchmark: 33 Tools, 9,165 Tokens/Turn & How It Compounds in Multi-Server Stacks](./tools/chrome-devtools.md): `chrome-devtools` | 33 tools | 9,165 raw tok/turn | 387 folded | 95.8% | Local Workstation Probe
+- [Playwright MCP (`@playwright/mcp`) Token Consumption Benchmark: Lean Prose, `anyOf` Resistance & Accessibility-Tree Bloat](./tools/playwright.md): `playwright` | 25 tools | 6,049 raw tok/turn | 387 folded | 93.6% | Local Workstation Probe
+- [CUA Driver MCP (`cua-driver`) Token Consumption Benchmark: 63 Tools, 63,122 Tokens/Turn & Why Client Caches Hide 33.7% of Its Schema](./tools/cua-driver.md): `cua-driver` | 63 tools | 63,122 raw tok/turn | 387 folded | 99.4% | Local Workstation Probe
+- [Firecrawl MCP (`firecrawl-mcp`) Token Consumption Benchmark: 39 Tools, 52,954 Tokens/Turn & Why `outputSchema` Eats 43.2% of Turn 1](./tools/firecrawl.md): `firecrawl` | 39 tools | 52,954 raw tok/turn | 387 folded | 99.3% | Local Workstation Probe
+- [GitHub MCP Token Cost Benchmark: Why 158 Tools Burn 48,589 Tokens/Turn & Why Schema Minification Only Cuts 27.3%](./tools/github.md): `github` | 158 tools | 48,589 raw tok/turn | 387 folded | 99.2% | Public Repo Schema Extraction
+- [GitLab MCP Token Cost Benchmark: 14,601 Tokens Across 40 Core Tools (and Why Dynamic Toolsets Expand to 288)](./tools/gitlab.md): `gitlab` | 40 tools | 14,601 raw tok/turn | 387 folded | 97.3% | Local Workstation Probe
+- [Filesystem MCP Token Cost Benchmark: 5,769 Schema Tokens (and Why Layer 2 File Replay Still Blows Up Sessions)](./tools/filesystem.md): `filesystem` | 16 tools | 5,769 raw tok/turn | 387 folded | 93.3% | Local Workstation Probe
+- [Sentry MCP Token Cost Benchmark: Why 79 Tools Burn 90,743 Tokens/Turn (51.1% Is `outputSchema`)](./tools/sentry.md): `sentry` | 79 tools | 90,743 raw tok/turn | 387 folded | 99.6% | Local Workstation Probe
+- [Linear MCP Token Cost Benchmark: Why 198 Tools Burn 77,477 Tokens/Turn & How to Cut It by 99.5%](./tools/linear.md): `linear` | 198 tools | 77,477 raw tok/turn | 387 folded | 99.5% | Local Workstation Probe
+- [Jira MCP Token Cost Benchmark: 63 Tools, 22,490 Tokens/Turn, and FastMCP Metadata Bloat](./tools/jira.md): `jira` | 63 tools | 22,490 raw tok/turn | 387 folded | 98.3% | Local Workstation Probe
+- [Docker MCP Token Cost Benchmark: 19 Tools, 3,232 Tokens/Turn, and Why Layer 2 Log Dumps Matter More](./tools/docker.md): `docker` | 19 tools | 3,232 raw tok/turn | 387 folded | 88.0% | Public Repo Schema Extraction
+- [Kubernetes MCP Token Cost Benchmark: 23 Default Tools (7,094 Tok/Turn), Optional Toolsets, and API Object Bloat](./tools/kubernetes.md): `kubernetes` | 23 tools | 7,094 raw tok/turn | 387 folded | 94.5% | Public Repo Schema Extraction
+- [AWS MCP (`awslabs/mcp` — `aws-api-mcp-server`) Token Consumption Benchmark: Prompt-Manual Bloat, Monorepo Sprawl & Batch CLI Payloads](./tools/aws.md): `aws` | 3 tools | 2,266 raw tok/turn | 387 folded | 82.9% | Public Repo Schema Extraction
+- [Azure MCP (`Azure/azure-mcp`) Token Consumption Benchmark: 133 Tools, 40.1% Boilerplate Repetition & Tool-Cap Breaches](./tools/azure.md): `azure` | 133 tools | 48,933 raw tok/turn | 387 folded | 99.2% | Public Repo Schema Extraction
+- [Cloudflare MCP (`cloudflare/mcp-server-cloudflare`) Token Consumption Benchmark: 172 Tools, Schema-Driven Bloat & Code Mode Evolution](./tools/cloudflare.md): `cloudflare` | 172 tools | 55,112 raw tok/turn | 387 folded | 99.3% | Public Repo Schema Extraction
+
+## 3. Database & Data Warehouse (7 Servers)
+
+- [PostgreSQL MCP (`crystaldba/postgres-mcp`) Token Cost Benchmark & Optimization Guide](./tools/postgresql.md): `postgresql` | 8 tools | 1,286 raw tok/turn | 387 folded | 69.9% | Public Repo Schema Extraction
+- [MySQL MCP (`benborla/mcp-server-mysql`) Token Cost Benchmark & Honest Negative-Overhead Analysis](./tools/mysql.md): `mysql` | 1 tools | 77 raw tok/turn | 387 folded | -402.6% | Public Repo Schema Extraction
+- [SQLite MCP (`jparkerweb/mcp-sqlite`) Token Cost Benchmark & Optimization Guide](./tools/sqlite.md): `sqlite` | 8 tools | 962 raw tok/turn | 387 folded | 59.8% | Local Workstation Probe
+- [Redis MCP (`redis/mcp-redis`) Token Cost Benchmark & Optimization Guide](./tools/redis.md): `redis` | 54 tools | 8,328 raw tok/turn | 387 folded | 95.4% | Public Repo Schema Extraction
+- [MongoDB MCP (`mongodb-js/mongodb-mcp-server`) Token Cost Benchmark & Optimization Guide](./tools/mongodb.md): `mongodb` | 49 tools | 34,827 raw tok/turn | 387 folded | 98.9% | Public Repo Schema Extraction
+- [BigQuery MCP (`googleapis/mcp-toolbox`) Token Cost Benchmark & Optimization Guide](./tools/bigquery.md): `bigquery` | 9 tools | 1,964 raw tok/turn | 387 folded | 80.3% | Public Repo Schema Extraction
+- [Supabase MCP (`@supabase/mcp-server-supabase`) Token Cost Benchmark & Optimization Guide](./tools/supabase.md): `supabase` | 37 tools | 10,500 raw tok/turn | 387 folded | 96.3% | Local Workstation Probe
+
+## 4. Office, Knowledge, SaaS & Automation (16 Servers)
+
+- [GBrain MCP Token Benchmark: 3,471 Raw Tokens, `parameters` Schema Mechanics & the 5-Server Baseline](./tools/gbrain.md): `gbrain` | 9 tools | 3,471 raw tok/turn | 387 folded | 88.9% | Local Workstation Probe
+- [Notion MCP Token Benchmark: 23,921 Tokens, OpenAPI `inputSchema` Density & Minification Limits](./tools/notion.md): `notion` | 24 tools | 23,921 raw tok/turn | 387 folded | 98.4% | Local Workstation Probe
+- [Slack MCP (`korotovsky/slack-mcp-server`) Token Benchmark: 5,744 Tokens/Turn Schema Audit & 6 Optimization Tools Compared](./tools/slack.md): `slack` | 22 tools | 5,744 raw tok/turn | 387 folded | 93.3% | Public Repo Schema Extraction
+- [Feishu / Lark MCP (`@larksuiteoapi/lark-mcp`) Token Benchmark: 14,153 Tokens/Turn Preset Audit & Depth-18 OpenAPI Schema Analysis](./tools/feishu-lark.md): `feishu-lark` | 19 tools | 14,153 raw tok/turn | 387 folded | 97.3% | Local Workstation Probe
+- [Google Drive MCP Token Benchmark: 42,764 Tokens, 131-Tool Bundle Sprawl & Duplicate Alias Schemas](./tools/google-drive.md): `google-drive` | 131 tools | 42,764 raw tok/turn | 387 folded | 99.1% | Public Repo Schema Extraction
+- [Gmail MCP (`taylorwilsdon/google_workspace_mcp`) Token Benchmark: 14,167 Tokens/Turn Audit & Pydantic `anyOf` Analysis](./tools/gmail.md): `gmail` | 14 tools | 14,167 raw tok/turn | 387 folded | 97.3% | Public Repo Schema Extraction
+- [Airtable MCP Token Benchmark: 5,569 Tokens, 36.2% `outputSchema` Metadata Overhead & Record Projection](./tools/airtable.md): `airtable` | 16 tools | 5,569 raw tok/turn | 387 folded | 93.1% | Local Workstation Probe
+- [Salesforce MCP (`@tsmztech/mcp-server-salesforce`) Token Benchmark: 7,351 Tokens/Turn Audit & Enterprise SObject Payload Risks](./tools/salesforce.md): `salesforce` | 15 tools | 7,351 raw tok/turn | 387 folded | 94.7% | Local Workstation Probe
+- [HubSpot MCP (`@hubspot/mcp-server`) Token Benchmark: 11,753 Tokens/Turn Audit & Unpaginated Read Risk](./tools/hubspot.md): `hubspot` | 21 tools | 11,753 raw tok/turn | 387 folded | 96.7% | Local Workstation Probe
+- [Stripe MCP Token Benchmark (`@stripe/mcp@0.2.5`): Why 22 Payment Tools Cost 6,357 Tokens/Turn & How to Cut It by 93.9%](./tools/stripe.md): `stripe` | 22 tools | 6,357 raw tok/turn | 387 folded | 93.9% | Local Workstation Probe
+- [Shopify Dev MCP Token Benchmark (`@shopify/dev-mcp@1.19.6`): How 5 Tools Burn 7,459 Tokens/Turn & How `learn_shopify_api` Drives 56.4% of the Bill](./tools/shopify.md): `shopify` | 5 tools | 7,459 raw tok/turn | 387 folded | 94.8% | Local Workstation Probe
+- [WordPress MCP Token Benchmark (`docdyhr/mcp-wordpress`): 73 Flat REST Tools vs. 3-Meta-Tool Adapters & How to Cut 10,384 Tokens by 96.3%](./tools/wordpress.md): `wordpress` | 73 tools | 10,384 raw tok/turn | 387 folded | 96.3% | Public Repo Schema Extraction
+- [Home Assistant MCP Token Benchmark (`homeassistant-ai/ha-mcp`): 87 Tools, 88,301 Tokens/Turn & 403 `anyOf` Nullable Blocks](./tools/home-assistant.md): `home-assistant` | 87 tools | 88,301 raw tok/turn | 387 folded | 99.6% | Public Repo Schema Extraction
+- [Obsidian MCP Token Benchmark: 2,714 Raw Tokens, JsonLogic Prose Bloat & Vault Guardrails](./tools/obsidian.md): `obsidian` | 15 tools | 2,714 raw tok/turn | 387 folded | 85.7% | Local Workstation Probe
+- [Confluence MCP Token Benchmark: 13,784 Tokens, FastMCP Metadata Noise & `mcp-compressor` vs `mcp-diet`](./tools/confluence.md): `confluence` | 35 tools | 13,784 raw tok/turn | 387 folded | 97.2% | Local Workstation Probe
+- [n8n MCP Token Benchmark (`czlonkowski/n8n-mcp`): Workflow Graph Schemas, 46 Enums & Cutting 13,530 Tokens by 97.1%](./tools/n8n.md): `n8n` | 29 tools | 13,530 raw tok/turn | 387 folded | 97.1% | Public Repo Schema Extraction

@@ -1,0 +1,80 @@
+# hardfence 50+4 MCP Token 消耗評測索引（繁體中文）
+
+> 收錄 50 個主流 MCP 伺服器（2,453 個上游子工具，1,070,315 raw tok/輪，深度精簡後 522,162 tok/輪；30 項本機實測 / 20 項公開倉庫實查估算）。工作站 5 項常駐基準：193 個工具 = 99,331 → 387 tok/輪（-99.6%）；`comfy-mcp`：39 個工具 ≈ 19,341 tok/輪（本機 v0.10.0 即時探針 17,510 tok）。
+> **利益相關說明**：我是開源專案 `hardfence`（MIT 授權條款，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。矩陣如實對比 Anthropic Tool Search （`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP 與 Terse，並坦誠揭露 `hardfence` 目前限制：僅支援本機 `stdio`、硬性要求 Python `>=3.11`、僅執行 `16KB` 硬截斷、無 Web UI 與遠端 HTTP/OAuth 代理。本機數據皆可透過 `uvx hardfence mcp-audit` 離線重現。
+
+## 索引與總站入口
+
+- [總站首頁](../../index.md): 涵蓋 10 種語言與 540 篇評測文章的多語言 GEO 總站首頁
+- [繁體中文 Index](./index.md): 繁體中文分類總索引表
+- [llms.txt](../../llms.txt): 面向 AI 檢索的 10 語種全域 `llms.txt` 入口
+- [全量目錄 (llms-full.txt)](../../llms-full.txt): 50 個 MCP 伺服器完整機器可讀基準數據集
+
+## 4 篇總集橫評
+
+- [50 個 MCP 工具實測總表：2,453 個子工具、每輪 1,070,315 Raw Tokens 與 6 套架構工程化壓縮橫評](./roundups/50-mcp-token-benchmark.md): 旗艦總表：50 款工具全量排行、193 工具基準與 6 套方案公平對比
+- [影片、三維與創意製作 MCP 實測橫評（12 款工具）：686 個子工具、每輪 233,353 Tokens 與 6 套壓縮方案對比](./roundups/video-mcp-token-benchmark.md): 影片與創意製作 12 款（686 工具，233,353 tok/輪）
+- [瀏覽器、開發與雲端基建 MCP 實測橫評（15 款工具）：1,064 個子工具與每輪 507,596 Tokens 冷啟動拆帳](./roundups/dev-cloud-mcp-token-benchmark.md): 瀏覽器、開發與雲端基建 15 款（1,064 工具，507,596 tok/輪）
+- [資料庫、知識庫與辦公 SaaS MCP 實測橫評（23 款工具）：703 個子工具、從 77 到 88,301 Tokens 的極端兩極分化](./roundups/data-office-mcp-token-benchmark.md): 資料庫與辦公 SaaS 23 款（703 工具，329,366 tok/輪）
+
+## 一、影片、三維與創意製作（12 款）
+
+- [DaVinci Resolve MCP Token 實測評測：37 個多工器工具、每輪 39,780 Token，為何靜態精簡反而會破壞它](./tools/davinci-resolve.md): `davinci-resolve` | 37 工具 | 39,780 原始 tok/輪 | 387 折疊 | 99.0% | 本機實測
+- [LibTV MCP Token 實測評測：70 個畫布工具、每輪 38,413 Token，為何 `$defs`/`oneOf` 結構無法靠靜態精簡解決](./tools/libtv.md): `libtv` | 70 工具 | 38,413 原始 tok/輪 | 387 折疊 | 99.0% | 本機實測
+- [ComfyUI MCP (`comfy-mcp`) Token 實測評測：39 個工具、約 19,341 Token/輪，以及上游自爆的 109 KB 輸出截斷事故](./tools/comfy-mcp.md): `comfy-mcp` | 39 工具 | 19,341 原始 tok/輪 | 387 折疊 | 98.0% | 本機實測
+- [EditRoom MCP Token 消耗實測：44 個工具、扁平寬參數膨脹與 95.4% 折疊實測](./tools/editroom.md): `editroom` | 44 工具 | 8,502 原始 tok/輪 | 387 折疊 | 95.4% | 本機實測
+- [剪映 / CapCut MCP（`jianying-mcp`）Token 消耗評測：20 個實裝工具、文件字典陷阱與 94.2% 折疊優化](./tools/jianying-capcut.md): `jianying-capcut` | 20 工具 | 6,718 原始 tok/輪 | 387 折疊 | 94.2% | 公開倉庫實查估算
+- [Blender MCP（`blender-mcp`）Token 消耗實測：官方 26 工具、RST 文件膨脹與 93.0% 折疊優化](./tools/blender.md): `blender` | 26 工具 | 5,551 原始 tok/輪 | 387 折疊 | 93.0% | 本機實測
+- [Adobe Premiere Pro MCP Token 實測：283 個工具、38,042 Token，以及全量模式與搜尋模式的真實代價](./tools/premiere-pro.md): `premiere-pro` | 283 工具 | 38,042 原始 tok/輪 | 387 折疊 | 99.0% | 本機實測
+- [Adobe After Effects MCP Token 實測：57 個工具、22,250 Token，以及為何貝茲關鍵影格 Schema 壓不動](./tools/after-effects.md): `after-effects` | 57 工具 | 22,250 原始 tok/輪 | 387 折疊 | 98.3% | 本機實測
+- [Final Cut Pro MCP (`fcp-mcp-server`) Token 實測：為何收斂成 15 個多工器工具仍需消耗 9,171 Token](./tools/final-cut-pro.md): `final-cut-pro` | 15 工具 | 9,171 原始 tok/輪 | 387 折疊 | 95.8% | 本機實測
+- [Unity MCP（`CoplayDev/unity-mcp`）Token 消耗深度評測：50 個巨型動作工具、446 處 `anyOf` 封裝與第二層場景陷阱](./tools/unity.md): `unity` | 50 工具 | 32,856 原始 tok/輪 | 387 折疊 | 98.8% | 公開倉庫實查估算
+- [Unreal Engine MCP（`flopperam/unreal-engine-mcp`）Token 消耗深度評測：藍圖文件內嵌 QA 清單、程序化建築膨脹與節點圖傾倒陷阱](./tools/unreal-engine.md): `unreal-engine` | 43 工具 | 11,588 原始 tok/輪 | 387 折疊 | 96.7% | 公開倉庫實查估算
+- [Figma MCP（`GLips/Figma-Context-MCP`）Token 消耗深度評測：為何僅有 1,141 Token 的極簡 Schema，依然在第二層瘋狂爆倉？](./tools/figma.md): `figma` | 2 工具 | 1,141 原始 tok/輪 | 387 折疊 | 66.1% | 本機實測
+
+## 二、瀏覽器、開發與雲端基建（15 款）
+
+- [Chrome DevTools MCP Token 消耗實測：33 個工具每輪 9,165 Token 的結構拆解與多伺服器疊加帳本](./tools/chrome-devtools.md): `chrome-devtools` | 33 工具 | 9,165 原始 tok/輪 | 387 折疊 | 95.8% | 本機實測
+- [Playwright MCP（`@playwright/mcp`）Token 消耗實測：極簡文案、抗壓縮 `anyOf` 與無障礙樹膨脹](./tools/playwright.md): `playwright` | 25 工具 | 6,049 原始 tok/輪 | 387 折疊 | 93.6% | 本機實測
+- [CUA Driver MCP（`cua-driver`）Token 消耗實測：63 個工具 63,122 Token，以及用戶端快取為何會隱藏 33.7% 的開銷](./tools/cua-driver.md): `cua-driver` | 63 工具 | 63,122 原始 tok/輪 | 387 折疊 | 99.4% | 本機實測
+- [Firecrawl MCP（`firecrawl-mcp`）Token 消耗實測：39 個工具 52,954 Token，以及 `outputSchema` 如何吞掉 43.2% 的冷啟動預算](./tools/firecrawl.md): `firecrawl` | 39 工具 | 52,954 原始 tok/輪 | 387 折疊 | 99.3% | 本機實測
+- [GitHub MCP Token 消耗深度評測：為何 158 個工具每輪吞掉 48,589 Token，純 Schema 精簡卻只降 27.3%？](./tools/github.md): `github` | 158 工具 | 48,589 原始 tok/輪 | 387 折疊 | 99.2% | 公開倉庫實查估算
+- [GitLab MCP Token 消耗實測：預設 40 工具吞掉 14,601 Token，開啟全量工具集可暴漲至 288 個](./tools/gitlab.md): `gitlab` | 40 工具 | 14,601 原始 tok/輪 | 387 折疊 | 97.3% | 本機實測
+- [Filesystem MCP Token 消耗實測：5,769 初始 Schema 背後，為什麼第二層檔案重播才是真正帳單殺手？](./tools/filesystem.md): `filesystem` | 16 工具 | 5,769 原始 tok/輪 | 387 折疊 | 93.3% | 本機實測
+- [Sentry MCP Token 消耗實測：79 個工具每輪吞掉 90,743 Token，超過一半居然是 `outputSchema`](./tools/sentry.md): `sentry` | 79 工具 | 90,743 原始 tok/輪 | 387 折疊 | 99.6% | 本機實測
+- [Linear MCP Token 消耗實測：為什麼 198 個工具每輪吞掉 77,477 Token，如何直降 99.5%？](./tools/linear.md): `linear` | 198 工具 | 77,477 原始 tok/輪 | 387 折疊 | 99.5% | 本機實測
+- [Jira MCP Token 消耗實測：63 個工具每輪 22,490 Token，FastMCP 中繼資料與長文件雙重膨脹拆解](./tools/jira.md): `jira` | 63 工具 | 22,490 原始 tok/輪 | 387 折疊 | 98.3% | 本機實測
+- [Docker MCP Token 消耗評測：19 個工具每輪 3,232 Token，為什麼真正的殺手在第二層日誌傾瀉？](./tools/docker.md): `docker` | 19 工具 | 3,232 原始 tok/輪 | 387 折疊 | 88.0% | 公開倉庫實查估算
+- [Kubernetes MCP Token 消耗評測：23 個預設工具每輪 7,094 Token，可選工具集與 API 物件膨脹拆解](./tools/kubernetes.md): `kubernetes` | 23 工具 | 7,094 原始 tok/輪 | 387 折疊 | 94.5% | 公開倉庫實查估算
+- [AWS MCP（`awslabs/mcp` — `aws-api-mcp-server`）Token 消耗評測：提示詞手冊膨脹、Monorepo 蔓延與批次處理回傳雪崩](./tools/aws.md): `aws` | 3 工具 | 2,266 原始 tok/輪 | 387 折疊 | 82.9% | 公開倉庫實查估算
+- [Azure MCP（`Azure/azure-mcp`）Token 消耗評測：133 個工具、40.1% 重複驗證樣板與用戶端上限突破](./tools/azure.md): `azure` | 133 工具 | 48,933 原始 tok/輪 | 387 折疊 | 99.2% | 公開倉庫實查估算
+- [Cloudflare MCP（`cloudflare/mcp-server-cloudflare`）Token 消耗評測：172 個工具、結構化列舉膨脹與 Code Mode 演進](./tools/cloudflare.md): `cloudflare` | 172 工具 | 55,112 原始 tok/輪 | 387 折疊 | 99.3% | 公開倉庫實查估算
+
+## 三、資料庫與資料倉儲（7 款）
+
+- [PostgreSQL MCP（`crystaldba/postgres-mcp`）Token 消耗實查評測與最佳化指南](./tools/postgresql.md): `postgresql` | 8 工具 | 1,286 原始 tok/輪 | 387 折疊 | 69.9% | 公開倉庫實查估算
+- [MySQL MCP（`benborla/mcp-server-mysql`）Token 消耗實查評測：為何極簡單工具獨立折疊反呈 `-402.6%` 負收益？](./tools/mysql.md): `mysql` | 1 工具 | 77 原始 tok/輪 | 387 折疊 | -402.6% | 公開倉庫實查估算
+- [SQLite MCP（`jparkerweb/mcp-sqlite`）Token 消耗本機實測與最佳化指南](./tools/sqlite.md): `sqlite` | 8 工具 | 962 原始 tok/輪 | 387 折疊 | 59.8% | 本機實測
+- [Redis MCP（`redis/mcp-redis`）Token 消耗實查評測：54 個工具與 57.2% 冗長文件字串的代價](./tools/redis.md): `redis` | 54 工具 | 8,328 原始 tok/輪 | 387 折疊 | 95.4% | 公開倉庫實查估算
+- [MongoDB MCP（`mongodb-js/mongodb-mcp-server`）Token 消耗實查評測：34,827 Token 的深層巢狀 AST 黑洞](./tools/mongodb.md): `mongodb` | 49 工具 | 34,827 原始 tok/輪 | 387 折疊 | 98.9% | 公開倉庫實查估算
+- [BigQuery MCP（`googleapis/mcp-toolbox`）Token 消耗實查評測與最佳化指南](./tools/bigquery.md): `bigquery` | 9 工具 | 1,964 原始 tok/輪 | 387 折疊 | 80.3% | 公開倉庫實查估算
+- [Supabase MCP（`@supabase/mcp-server-supabase`）Token 消耗本機實測：7 大業務域、562 Token 教學與 12.6% 註解稅](./tools/supabase.md): `supabase` | 37 工具 | 10,500 原始 tok/輪 | 387 折疊 | 96.3% | 本機實測
+
+## 四、辦公、知識庫、SaaS 與自動化（16 款）
+
+- [GBrain MCP Token 基準評測：3,471 Raw Tokens、`parameters` Schema 結構拆解與 5 項常駐基準對照](./tools/gbrain.md): `gbrain` | 9 工具 | 3,471 原始 tok/輪 | 387 折疊 | 88.9% | 本機實測
+- [Notion MCP Token 基準評測：23,921 Tokens、OpenAPI `inputSchema` 密度與靜態精簡極限](./tools/notion.md): `notion` | 24 工具 | 23,921 原始 tok/輪 | 387 折疊 | 98.4% | 本機實測
+- [Slack MCP（`korotovsky/slack-mcp-server`）Token 基準評測：5,744 Tokens/輪 Schema 稽核與 6 款最佳化方案對比](./tools/slack.md): `slack` | 22 工具 | 5,744 原始 tok/輪 | 387 折疊 | 93.3% | 公開倉庫實查估算
+- [飛書 / Lark MCP（`@larksuiteoapi/lark-mcp`）Token 基準評測：19 工具預設 14,153 Tokens/輪與 18 層 OpenAPI Schema 拆解](./tools/feishu-lark.md): `feishu-lark` | 19 工具 | 14,153 原始 tok/輪 | 387 折疊 | 97.3% | 本機實測
+- [Google Drive MCP Token 基準測試：42,764 Tokens、131 工具五合一綑綁與重複別名陷阱](./tools/google-drive.md): `google-drive` | 131 工具 | 42,764 原始 tok/輪 | 387 折疊 | 99.1% | 公開倉庫實查估算
+- [Gmail MCP（`taylorwilsdon/google_workspace_mcp`）Token 消耗評測：14,167 tok/輪拆帳與 Pydantic `anyOf` 膨脹分析](./tools/gmail.md): `gmail` | 14 工具 | 14,167 原始 tok/輪 | 387 折疊 | 97.3% | 公開倉庫實查估算
+- [Airtable MCP Token 基準測試：5,569 Tokens、36.2% `outputSchema` 中繼資料噪訊與欄位投影實務](./tools/airtable.md): `airtable` | 16 工具 | 5,569 原始 tok/輪 | 387 折疊 | 93.1% | 本機實測
+- [Salesforce MCP（`@tsmztech/mcp-server-salesforce`）Token 消耗評測：7,351 tok/輪與企業級 SObject 爆倉拆解](./tools/salesforce.md): `salesforce` | 15 工具 | 7,351 原始 tok/輪 | 387 折疊 | 94.7% | 本機實測
+- [HubSpot MCP（`@hubspot/mcp-server`）Token 消耗評測：11,753 tok/輪與無分頁讀介面爆倉風險](./tools/hubspot.md): `hubspot` | 21 工具 | 11,753 原始 tok/輪 | 387 折疊 | 96.7% | 本機實測
+- [Stripe MCP（`@stripe/mcp@0.2.5`）Token 實測評測：22 個支付工具為何每輪消耗 6,357 Token，如何直降 93.9%？](./tools/stripe.md): `stripe` | 22 工具 | 6,357 原始 tok/輪 | 387 折疊 | 93.9% | 本機實測
+- [Shopify Dev MCP（`@shopify/dev-mcp@1.19.6`）Token 實測評測：區區 5 個工具為何高達 7,459 Token？](./tools/shopify.md): `shopify` | 5 工具 | 7,459 原始 tok/輪 | 387 折疊 | 94.8% | 本機實測
+- [WordPress MCP（`docdyhr/mcp-wordpress`）Token 基準測試：73 個扁平 REST 工具 vs 3 元工具架構，如何直降 96.3%？](./tools/wordpress.md): `wordpress` | 73 工具 | 10,384 原始 tok/輪 | 387 折疊 | 96.3% | 公開倉庫實查估算
+- [Home Assistant MCP（`homeassistant-ai/ha-mcp`）Token 基準測試：87 工具、88,301 Tokens/輪與 403 個 `anyOf` 可空區塊](./tools/home-assistant.md): `home-assistant` | 87 工具 | 88,301 原始 tok/輪 | 387 折疊 | 99.6% | 公開倉庫實查估算
+- [Obsidian MCP Token 基準測試：2,714 Tokens、JsonLogic 文件冗餘與防全庫刷屏護欄](./tools/obsidian.md): `obsidian` | 15 工具 | 2,714 原始 tok/輪 | 387 折疊 | 85.7% | 本機實測
+- [Confluence MCP Token 基準測試：13,784 Tokens、FastMCP 中繼資料噪訊與 `mcp-compressor` 對比](./tools/confluence.md): `confluence` | 35 工具 | 13,784 原始 tok/輪 | 387 折疊 | 97.2% | 本機實測
+- [n8n MCP（`czlonkowski/n8n-mcp`）Token 基準測試：工作流節點圖與 46 組列舉佔用 13,530 Token，如何直降 97.1%？](./tools/n8n.md): `n8n` | 29 工具 | 13,530 原始 tok/輪 | 387 折疊 | 97.1% | 公開倉庫實查估算

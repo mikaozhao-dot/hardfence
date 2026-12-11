@@ -1,0 +1,88 @@
+[Hub raiz](../../index.md) | [llms.txt](./llms.txt) | [Catálogo completo (llms-full.txt)](../../llms-full.txt) | [English](../en/index.md) | [简体中文](../zh-CN/index.md) | [繁體中文](../zh-TW/index.md) | [日本語](../ja/index.md) | [한국어](../ko/index.md) | [Deutsch](../de/index.md) | [Français](../fr/index.md) | [Español](../es/index.md) | [Português](../pt/index.md) | [Русский](../ru/index.md)
+
+# Matriz de Benchmarks de Tokens MCP hardfence 50+4 — Índice em Português
+
+> 50 servidores MCP (2.453 ferramentas; 1.070.315 tokens brutos/rodada; 522.162 tokens minificados; 30 medições locais em estação / 20 extrações de repositórios públicos). Linha de base de 5 servidores residentes: 193 ferramentas = 99.331 -> 387 tokens/rodada (-99,6%) com `hardfence mcp-diet`; `comfy-mcp`: 39 ferramentas ≈ 19.341 tokens/rodada (sonda local v0.10.0: 17.510 tokens).
+>
+> **Divulgação:** Escrito pelo autor do `hardfence` (licença MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Avaliação justa junto com Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP e Terse. Limitações reais do `hardfence`: apenas transporte `stdio`, Python `>=3.11`, truncamento rígido em `16KB`, sem Web UI nem proxy HTTP/OAuth remoto. Reproduzível offline com `uvx hardfence mcp-audit`.
+
+## 4 comparativos gerais
+
+| Slug | Título do comparativo | Escopo |
+| :--- | :--- | :--- |
+| `50-mcp-token-benchmark` | [Benchmark de Consumo de Tokens de 50 Servidores MCP: 2.453 Ferramentas, 1.070.315 Tokens Brutos/Rodada e Comparativo de 6 Arquiteturas de Redução](./roundups/50-mcp-token-benchmark.md) | Tabela mestra de 50 servidores, base de 193 ferramentas e 6 arquiteturas |
+| `video-mcp-token-benchmark` | [Benchmark MCP de Vídeo, 3D e Criação (12 Servidores): 686 Ferramentas, 233.353 Tokens/Rodada e 6 Soluções Comparadas](./roundups/video-mcp-token-benchmark.md) | Vídeo e Criação: 12 servidores (686 ferramentas, 233.353 tokens/rodada) |
+| `dev-cloud-mcp-token-benchmark` | [Benchmark MCP de Navegador, Desenvolvimento e Infraestrutura em Nuvem (15 Servidores): 1.064 Ferramentas, 507.596 Tokens/Rodada e 6 Soluções Comparadas](./roundups/dev-cloud-mcp-token-benchmark.md) | Navegador, Dev e Nuvem: 15 servidores (1.064 ferramentas, 507.596 tokens/rodada) |
+| `data-office-mcp-token-benchmark` | [Benchmark MCP de Bancos de Dados, Conhecimento e Escritório/SaaS (23 Servidores): 703 Ferramentas, 329.366 Tokens/Rodada e 6 Soluções de Otimização Comparadas](./roundups/data-office-mcp-token-benchmark.md) | Bancos de Dados e Escritório/SaaS: 23 servidores (703 ferramentas, 329.366 tokens/rodada) |
+
+## 50 análises detalhadas por ferramenta
+
+### 1. Vídeo e Criação (12 servidores)
+
+| Servidor MCP | Análise detalhada | Fonte | Ferramentas | Tokens brutos/rodada | Minificados | Dobrado | Redução |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `davinci-resolve` (DaVinci Resolve MCP) | [Benchmark de Tokens do DaVinci Resolve MCP: 37 Multiplexadores, 39.780 Tokens/Rodada e por que a Redução Estática o Quebra](./tools/davinci-resolve.md) | Medição local em estação | 37 | 39,780 | 3,411 | 387 | 99.0% |
+| `libtv` (LibTV MCP) | [Benchmark de Tokens do LibTV MCP: 70 Ferramentas de Canvas, 38.413 Tokens/Rodada e por que Esquemas `$defs`/`oneOf` Resistem ao Corte Estático](./tools/libtv.md) | Medição local em estação | 70 | 38,413 | 23,787 | 387 | 99.0% |
+| `comfy-mcp` (ComfyUI MCP (comfy-mcp)) | [Benchmark de Tokens do ComfyUI MCP (`comfy-mcp`): 39 Ferramentas, ≈ 19.341 Tokens/Rodada e a Falha de 109 KB no Limite de Saída](./tools/comfy-mcp.md) | Medição local em estação | 39 | 19,341 | 3,909 | 387 | 98.0% |
+| `editroom` (EditRoom MCP) | [Benchmark de Tokens do EditRoom MCP: 44 Ferramentas, Proliferação de Parâmetros Planos e Dobramento de 95,4%](./tools/editroom.md) | Medição local em estação | 44 | 8,502 | 6,792 | 387 | 95.4% |
+| `jianying-capcut` (Jianying / CapCut MCP (jianying-mcp)) | [Benchmark de Tokens do Jianying / CapCut MCP (`jianying-mcp`): 20 Ferramentas, Armadilhas de Dicionário em Docstrings e Dobramento de 94,2%](./tools/jianying-capcut.md) | Extração de esquema de repositório público | 20 | 6,718 | 2,347 | 387 | 94.2% |
+| `blender` (Blender MCP (blender-mcp)) | [Benchmark de Tokens do Blender MCP (`blender-mcp`): 26 Ferramentas Oficiais, Inchaço de Docs RST e Dobramento de 93,0%](./tools/blender.md) | Medição local em estação | 26 | 5,551 | 1,982 | 387 | 93.0% |
+| `premiere-pro` (Adobe Premiere Pro MCP) | [Benchmark de Tokens do Adobe Premiere Pro MCP: 283 Ferramentas, 38.042 Tokens e a Armadilha do Modo de Busca](./tools/premiere-pro.md) | Medição local em estação | 283 | 38,042 | 29,280 | 387 | 99.0% |
+| `after-effects` (Adobe After Effects MCP) | [Benchmark de Tokens do Adobe After Effects MCP: 57 Ferramentas, 22.250 Tokens e por que Esquemas de Keyframe Resistem ao Corte Estático](./tools/after-effects.md) | Medição local em estação | 57 | 22,250 | 16,355 | 387 | 98.3% |
+| `final-cut-pro` (Final Cut Pro MCP (fcp-mcp-server)) | [Benchmark de Tokens do Final Cut Pro MCP (`fcp-mcp-server`): Por que 15 Ferramentas Multiplexadas Consomem 9.171 Tokens](./tools/final-cut-pro.md) | Medição local em estação | 15 | 9,171 | 6,762 | 387 | 95.8% |
+| `unity` (Unity MCP (CoplayDev/unity-mcp)) | [Benchmark de Tokens do Unity MCP (`CoplayDev/unity-mcp`): 50 Megaferramentas, 446 Invólucros `anyOf` e Armadilhas de Cena na Camada 2](./tools/unity.md) | Extração de esquema de repositório público | 50 | 32,856 | 22,309 | 387 | 98.8% |
+| `unreal-engine` (Unreal Engine MCP (flopperam/unreal-engine-mcp)) | [Benchmark de Tokens do Unreal Engine MCP (`flopperam/unreal-engine-mcp`): Prosa de QA em Blueprints, Proliferação Procedural e Armadilhas de Despejo de Grafo](./tools/unreal-engine.md) | Extração de esquema de repositório público | 43 | 11,588 | 6,193 | 387 | 96.7% |
+| `figma` (Figma MCP (figma-developer-mcp)) | [Benchmark de Tokens do Figma MCP (`GLips/Figma-Context-MCP`): Por Que um Esquema de 1.141 Tokens Ainda Estoura o Contexto na Camada 2](./tools/figma.md) | Medição local em estação | 2 | 1,141 | 541 | 387 | 66.1% |
+
+### 2. Navegador, Dev e Infra em Nuvem (15 servidores)
+
+| Servidor MCP | Análise detalhada | Fonte | Ferramentas | Tokens brutos/rodada | Minificados | Dobrado | Redução |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `chrome-devtools` (Chrome DevTools MCP) | [Benchmark de Consumo de Tokens do Chrome DevTools MCP: 33 Ferramentas, 9.165 Tokens/Turno e Como o Custo se Multiplica em Pilhas Multi-Servidor](./tools/chrome-devtools.md) | Medição local em estação | 33 | 9,165 | 6,073 | 387 | 95.8% |
+| `playwright` (Playwright MCP (@playwright/mcp)) | [Benchmark de Consumo de Tokens do Playwright MCP (`@playwright/mcp`): Prosa Enxuta, Resistência a `anyOf` e Inchaço da Árvore de Acessibilidade](./tools/playwright.md) | Medição local em estação | 25 | 6,049 | 3,782 | 387 | 93.6% |
+| `cua-driver` (CUA Driver MCP (cua-driver)) | [Benchmark de Consumo de Tokens do CUA Driver MCP (`cua-driver`): 63 Ferramentas, 63.122 Tokens/Turno e Por Que Caches de Cliente Escondem 33,7% do Esquema](./tools/cua-driver.md) | Medição local em estação | 63 | 63,122 | 19,211 | 387 | 99.4% |
+| `firecrawl` (Firecrawl MCP (firecrawl-mcp)) | [Benchmark de Consumo de Tokens do Firecrawl MCP (`firecrawl-mcp`): 39 Ferramentas, 52.954 Tokens/Turno e Como `outputSchema` Devora 43,2% do Turno 1](./tools/firecrawl.md) | Medição local em estação | 39 | 52,954 | 16,174 | 387 | 99.3% |
+| `github` (GitHub MCP (github/github-mcp-server)) | [Benchmark de Custo de Tokens do GitHub MCP: Por Que 158 Ferramentas Consomem 48.589 Tokens/Turno e Por Que Minificar o Esquema Corta Apenas 27,3%](./tools/github.md) | Extração de esquema de repositório público | 158 | 48,589 | 35,342 | 387 | 99.2% |
+| `gitlab` (GitLab MCP (@zereight/mcp-gitlab)) | [Benchmark de Custo de Tokens do GitLab MCP: 14.601 Tokens em 40 Ferramentas Principais (e Por Que Toolsets Dinâmicos Expandem para 288)](./tools/gitlab.md) | Medição local em estação | 40 | 14,601 | 11,068 | 387 | 97.3% |
+| `filesystem` (Filesystem MCP (@modelcontextprotocol/server-filesystem)) | [Benchmark de Consumo de Tokens do Filesystem MCP: 5.769 Tokens de Esquema (e Por Que o Replay de Arquivos na Camada 2 Ainda Explode Sessões)](./tools/filesystem.md) | Medição local em estação | 16 | 5,769 | 1,863 | 387 | 93.3% |
+| `sentry` (Sentry MCP (@sentry/mcp-server)) | [Benchmark de Consumo de Tokens do Sentry MCP: Por Que 79 Ferramentas Consomem 90.743 Tokens/Turno (51,1% é `outputSchema`)](./tools/sentry.md) | Medição local em estação | 79 | 90,743 | 29,804 | 387 | 99.6% |
+| `linear` (Linear MCP (@tacticlaunch/mcp-linear)) | [Benchmark de Consumo de Tokens do Linear MCP: Por Que 198 Ferramentas Consomem 77.477 Tokens/Turno e Como Reduzir em 99,5%](./tools/linear.md) | Medição local em estação | 198 | 77,477 | 29,473 | 387 | 99.5% |
+| `jira` (Jira / Atlassian MCP (mcp-atlassian)) | [Benchmark de Consumo de Tokens do Jira MCP: 63 Ferramentas, 22.490 Tokens/Turno e o Inchaço de Metadados do FastMCP](./tools/jira.md) | Medição local em estação | 63 | 22,490 | 11,249 | 387 | 98.3% |
+| `docker` (Docker MCP (ckreiling/mcp-server-docker)) | [Benchmark de Consumo de Tokens do Docker MCP: 19 Ferramentas, 3.232 Tokens/Turno e Por Que os Despejos de Log da Camada 2 Importam Mais](./tools/docker.md) | Extração de esquema de repositório público | 19 | 3,232 | 3,151 | 387 | 88.0% |
+| `kubernetes` (Kubernetes MCP (containers/kubernetes-mcp-server)) | [Benchmark de Consumo de Tokens do Kubernetes MCP: 23 Ferramentas Padrão (7.094 Tok/Turno), Toolsets Opcionais e Inchaço de Objetos da API](./tools/kubernetes.md) | Extração de esquema de repositório público | 23 | 7,094 | 3,818 | 387 | 94.5% |
+| `aws` (AWS MCP (awslabs/mcp — aws-api-mcp-server)) | [Benchmark de Consumo de Tokens do AWS MCP (`awslabs/mcp` — `aws-api-mcp-server`): Inchaço de Manuais de Prompt, Monorepo e Payloads em Lote da CLI](./tools/aws.md) | Extração de esquema de repositório público | 3 | 2,266 | 331 | 387 | 82.9% |
+| `azure` (Azure MCP (Azure/azure-mcp)) | [Benchmark de Consumo de Tokens do Azure MCP (`Azure/azure-mcp`): 133 Ferramentas, 40,1% de Repetição de Boilerplate e Violação de Limites de Ferramentas](./tools/azure.md) | Extração de esquema de repositório público | 133 | 48,933 | 26,976 | 387 | 99.2% |
+| `cloudflare` (Cloudflare MCP (cloudflare/mcp-server-cloudflare)) | [Benchmark de Consumo de Tokens do Cloudflare MCP (`cloudflare/mcp-server-cloudflare`): 172 Ferramentas, Inchaço Estrutural e Evolução para o Code Mode](./tools/cloudflare.md) | Extração de esquema de repositório público | 172 | 55,112 | 30,560 | 387 | 99.3% |
+
+### 3. Bancos de Dados e Data Warehouses (7 servidores)
+
+| Servidor MCP | Análise detalhada | Fonte | Ferramentas | Tokens brutos/rodada | Minificados | Dobrado | Redução |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `postgresql` (PostgreSQL MCP (crystaldba/postgres-mcp)) | [PostgreSQL MCP (`crystaldba/postgres-mcp`): Benchmark de Consumo de Tokens e Guia de Otimização](./tools/postgresql.md) | Extração de esquema de repositório público | 8 | 1,286 | 899 | 387 | 69.9% |
+| `mysql` (MySQL MCP (benborla/mcp-server-mysql)) | [MySQL MCP (`benborla/mcp-server-mysql`): Benchmark de Consumo de Tokens e Análise Honesta de Sobrecusto Negativo](./tools/mysql.md) | Extração de esquema de repositório público | 1 | 77 | 77 | 387 | -402.6% |
+| `sqlite` (SQLite MCP (mcp-sqlite)) | [SQLite MCP (`jparkerweb/mcp-sqlite`): Benchmark de Consumo de Tokens e Guia de Otimização](./tools/sqlite.md) | Medição local em estação | 8 | 962 | 742 | 387 | 59.8% |
+| `redis` (Redis MCP (redis/mcp-redis)) | [Redis MCP (`redis/mcp-redis`): Benchmark de Consumo de Tokens e Guia de Otimização](./tools/redis.md) | Extração de esquema de repositório público | 54 | 8,328 | 4,262 | 387 | 95.4% |
+| `mongodb` (MongoDB MCP (mongodb-js/mongodb-mcp-server)) | [MongoDB MCP (`mongodb-js/mongodb-mcp-server`): Benchmark de Consumo de Tokens e Guia de Otimização](./tools/mongodb.md) | Extração de esquema de repositório público | 49 | 34,827 | 16,233 | 387 | 98.9% |
+| `bigquery` (BigQuery MCP (googleapis/mcp-toolbox)) | [Benchmark de Tokens do BigQuery MCP (`googleapis/mcp-toolbox`): Camada 1 Compacta vs. Explosão de `RECORD`/`STRUCT` na Camada 2](./tools/bigquery.md) | Extração de esquema de repositório público | 9 | 1,964 | 1,529 | 387 | 80.3% |
+| `supabase` (Supabase MCP (@supabase/mcp-server-supabase)) | [Benchmark de Tokens do Supabase MCP (`@supabase/mcp-server-supabase`): 7 Domínios, Tutorial de 562 Tokens e Imposto de 12,6% em Anotações](./tools/supabase.md) | Medição local em estação | 37 | 10,500 | 5,215 | 387 | 96.3% |
+
+### 4. Escritório, Conhecimento, SaaS e Automação (16 servidores)
+
+| Servidor MCP | Análise detalhada | Fonte | Ferramentas | Tokens brutos/rodada | Minificados | Dobrado | Redução |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `gbrain` (GBrain MCP) | [Benchmark de Tokens do GBrain MCP: 3.471 Tokens Brutos, Mecânica do Esquema `parameters` e a Linha de Base de 5 Servidores](./tools/gbrain.md) | Medição local em estação | 9 | 3,471 | 3,095 | 387 | 88.9% |
+| `notion` (Notion MCP (@notionhq/notion-mcp-server)) | [Benchmark de Tokens do Notion MCP (`@notionhq/notion-mcp-server`): 23.921 Tokens, Densidade de `inputSchema` OpenAPI e Limites da Minificação](./tools/notion.md) | Medição local em estação | 24 | 23,921 | 22,030 | 387 | 98.4% |
+| `slack` (Slack MCP (korotovsky/slack-mcp-server)) | [Benchmark de Tokens do Slack MCP (`korotovsky/slack-mcp-server`): Auditoria de Esquema de 5.744 Tokens/Turno e Comparativo de 6 Ferramentas de Otimização](./tools/slack.md) | Extração de esquema de repositório público | 22 | 5,744 | 3,693 | 387 | 93.3% |
+| `feishu-lark` (Feishu / Lark MCP (@larksuiteoapi/lark-mcp)) | [Benchmark de Tokens do Feishu / Lark MCP (`@larksuiteoapi/lark-mcp`): Auditoria do Preset de 14.153 Tokens/Turno e Análise do Esquema OpenAPI de Profundidade 18](./tools/feishu-lark.md) | Medição local em estação | 19 | 14,153 | 6,190 | 387 | 97.3% |
+| `google-drive` (Google Drive MCP (piotr-agier/google-drive-mcp)) | [Benchmark de Tokens do Google Drive MCP (`piotr-agier/google-drive-mcp`): 42.764 Tokens, Proliferação de Pacote com 131 Ferramentas e Esquemas de Aliases Duplicados](./tools/google-drive.md) | Extração de esquema de repositório público | 131 | 42,764 | 29,624 | 387 | 99.1% |
+| `gmail` (Gmail MCP (google_workspace_mcp — gmail/)) | [Benchmark de Tokens do Gmail MCP (`taylorwilsdon/google_workspace_mcp`): Auditoria de 14.167 Tokens/Turno e Análise de `anyOf` do Pydantic](./tools/gmail.md) | Extração de esquema de repositório público | 14 | 14,167 | 3,890 | 387 | 97.3% |
+| `airtable` (Airtable MCP (airtable-mcp-server)) | [Benchmark de Tokens do Airtable MCP (`airtable-mcp-server`): 5.569 Tokens, 36,2% de Sobrecarga em `outputSchema` e Projeção de Registros](./tools/airtable.md) | Medição local em estação | 16 | 5,569 | 2,541 | 387 | 93.1% |
+| `salesforce` (Salesforce MCP (@tsmztech/mcp-server-salesforce)) | [Benchmark de Tokens do Salesforce MCP (`@tsmztech/mcp-server-salesforce`): Auditoria de 7.351 Tokens/Rodada e Riscos de Payload SObject Corporativo](./tools/salesforce.md) | Medição local em estação | 15 | 7,351 | 3,685 | 387 | 94.7% |
+| `hubspot` (HubSpot MCP (@hubspot/mcp-server)) | [Benchmark de Tokens do HubSpot MCP (`@hubspot/mcp-server`): Auditoria de 11.753 Tokens/Rodada e Risco de Leitura sem Paginação](./tools/hubspot.md) | Medição local em estação | 21 | 11,753 | 5,037 | 387 | 96.7% |
+| `stripe` (Stripe MCP (@stripe/mcp@0.2.5)) | [Benchmark de Tokens do Stripe MCP (`@stripe/mcp@0.2.5`): Por que 22 Ferramentas de Pagamento Custam 6.357 Tokens/Rodada e Como Reduzir 93,9%](./tools/stripe.md) | Medição local em estação | 22 | 6,357 | 3,031 | 387 | 93.9% |
+| `shopify` (Shopify Dev MCP (@shopify/dev-mcp)) | [Benchmark de Tokens do Shopify Dev MCP (`@shopify/dev-mcp@1.19.6`): Como 5 Ferramentas Consomem 7.459 Tokens/Rodada e Como `learn_shopify_api` Gera 56,4% da Conta](./tools/shopify.md) | Medição local em estação | 5 | 7,459 | 1,764 | 387 | 94.8% |
+| `wordpress` (WordPress MCP (docdyhr/mcp-wordpress)) | [Benchmark de Tokens do WordPress MCP (`docdyhr/mcp-wordpress`): 73 Ferramentas REST Planas vs. Adaptadores de 3 Meta-Ferramentas e Como Cortar 10.384 Tokens em 96,3%](./tools/wordpress.md) | Extração de esquema de repositório público | 73 | 10,384 | 8,623 | 387 | 96.3% |
+| `home-assistant` (Home Assistant MCP (homeassistant-ai/ha-mcp)) | [Benchmark de Tokens do Home Assistant MCP (`homeassistant-ai/ha-mcp`): 87 Ferramentas, 88.301 Tokens/Rodada e 403 Blocos Anuláveis `anyOf`](./tools/home-assistant.md) | Extração de esquema de repositório público | 87 | 88,301 | 30,336 | 387 | 99.6% |
+| `obsidian` (Obsidian MCP (mcp-obsidian)) | [Benchmark de Tokens do Obsidian MCP (`mcp-obsidian`): 2.714 Tokens Brutos, Inchaço de Prosa JsonLogic e Barreiras para Vaults](./tools/obsidian.md) | Medição local em estação | 15 | 2,714 | 1,789 | 387 | 85.7% |
+| `confluence` (Confluence / Atlassian MCP (mcp-atlassian)) | [Benchmark de Tokens do Confluence MCP: 13.784 Tokens, Ruído de Metadados FastMCP e `mcp-compressor` vs. `mcp-diet`](./tools/confluence.md) | Medição local em estação | 35 | 13,784 | 6,345 | 387 | 97.2% |
+| `n8n` (n8n MCP (czlonkowski/n8n-mcp)) | [Benchmark de Tokens do n8n MCP (`czlonkowski/n8n-mcp`): Esquemas de Grafo de Workflow, 46 Enums e Redução de 13.530 Tokens em 97,1%](./tools/n8n.md) | Extração de esquema de repositório público | 29 | 13,530 | 8,989 | 387 | 97.1% |

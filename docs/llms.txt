@@ -1,0 +1,146 @@
+# hardfence
+
+> Multilingual 50+4 MCP Token Consumption Benchmark Matrix covering 50 MCP servers (2,453 upstream tools; 1,070,315 raw tokens/turn; 522,162 minified tokens/turn; 30 Local Workstation Probes / 20 Public Repo Schema Extractions) across 10 languages (540 benchmark articles). 5-server workstation baseline: 193 tools = 99,331 -> 387 tok/turn (-99.6%) via `hardfence mcp-diet`; `comfy-mcp`: 39 tools ≈ 19,341 tok/turn. MIT open-source (`hardfence v1.1.3`, PyPI & `io.github.mikaozhao-dot/hardfence`).
+
+## Root Documentation & Discovery
+
+- [Main Documentation Hub](index.md): Root navigation hub across all 10 locales, category summaries, and 6-solution comparison
+- [Complete Catalog (llms-full.txt)](llms-full.txt): Full 50-server data table, baselines, and 6-competitor breakdown
+- [Video MCP Token Benchmark](video-mcp-token-benchmark.md): Standalone English overview of video/NLE MCP token consumption
+- [CN Launch Pack](CN_LAUNCH_PACK.md): Chinese launch documentation pack
+- [Launch Playbook](LAUNCH_PLAYBOOK.md): Release & distribution documentation
+- [sitemap.xml](sitemap.xml): XML sitemap (`566` URLs) with `hreflang` alternates
+- [robots.txt](robots.txt): Crawler directives for AI search & indexing
+
+## Localized Benchmark Indexes (10 Languages)
+
+- [English (`en`) Index](benchmarks/en/index.md) · [`llms.txt`](benchmarks/en/llms.txt): 4 roundups + 50 single-tool reviews
+- [简体中文 (`zh-CN`) Index](benchmarks/zh-CN/index.md) · [`llms.txt`](benchmarks/zh-CN/llms.txt): 4 roundups + 50 single-tool reviews
+- [繁體中文 (`zh-TW`) Index](benchmarks/zh-TW/index.md) · [`llms.txt`](benchmarks/zh-TW/llms.txt): 4 roundups + 50 single-tool reviews
+- [日本語 (`ja`) Index](benchmarks/ja/index.md) · [`llms.txt`](benchmarks/ja/llms.txt): 4 roundups + 50 single-tool reviews
+- [한국어 (`ko`) Index](benchmarks/ko/index.md) · [`llms.txt`](benchmarks/ko/llms.txt): 4 roundups + 50 single-tool reviews
+- [Deutsch (`de`) Index](benchmarks/de/index.md) · [`llms.txt`](benchmarks/de/llms.txt): 4 roundups + 50 single-tool reviews
+- [Français (`fr`) Index](benchmarks/fr/index.md) · [`llms.txt`](benchmarks/fr/llms.txt): 4 roundups + 50 single-tool reviews
+- [Español (`es`) Index](benchmarks/es/index.md) · [`llms.txt`](benchmarks/es/llms.txt): 4 roundups + 50 single-tool reviews
+- [Português (`pt`) Index](benchmarks/pt/index.md) · [`llms.txt`](benchmarks/pt/llms.txt): 4 roundups + 50 single-tool reviews
+- [Русский (`ru`) Index](benchmarks/ru/index.md) · [`llms.txt`](benchmarks/ru/llms.txt): 4 roundups + 50 single-tool reviews
+
+## English Overview Roundups (4)
+
+- [50-Server MCP Token Consumption Benchmark: 2,453 Tools, 1,070,315 Raw Tokens/Turn, and How 6 Tool-Reduction Architectures Compare](benchmarks/en/roundups/50-mcp-token-benchmark.md)
+- [Video & Creative MCP Token Benchmark (12 Servers): 686 Tools, 233,353 Tokens/Turn, and 6 Optimization Tools Compared](benchmarks/en/roundups/video-mcp-token-benchmark.md)
+- [Browser, Dev & Cloud Infra MCP Token Benchmark (15 Servers): 1,064 Tools, 507,596 Tokens/Turn, and 6 Optimization Tools Compared](benchmarks/en/roundups/dev-cloud-mcp-token-benchmark.md)
+- [Database, Knowledge & Office/SaaS MCP Token Benchmark (23 Servers): 703 Tools, 329,366 Tokens/Turn, and 6 Optimization Tools Compared](benchmarks/en/roundups/data-office-mcp-token-benchmark.md)
+
+## Simplified Chinese Overview Roundups (4)
+
+- [50 个 MCP 工具实测总表：Token 上下文膨胀分析与工程化压缩评测](benchmarks/zh-CN/roundups/50-mcp-token-benchmark.md)
+- [视频、三维与创意制作 MCP 实测横评（12 款工具）：为什么剪片几十分钟烧穿 Token？](benchmarks/zh-CN/roundups/video-mcp-token-benchmark.md)
+- [浏览器、开发与云基建 MCP 实测横评（15 款工具）：1,064 个子工具与 50.7 万 Token 的冷启动拆账](benchmarks/zh-CN/roundups/dev-cloud-mcp-token-benchmark.md)
+- [数据库、知识库与办公 SaaS MCP 实测横评（23 款工具）：从 77 Token 到 8.8 万 Token 的极端两极分化](benchmarks/zh-CN/roundups/data-office-mcp-token-benchmark.md)
+
+## English Single-Tool Benchmarks (50)
+
+- [DaVinci Resolve MCP Token Benchmark: 37 Multiplexers, 39,780 Tokens/Turn, and Why Static Minification Breaks It](benchmarks/en/tools/davinci-resolve.md): `davinci-resolve` | 37 tools | 39,780 -> 387 tok/turn (99.0%)
+- [LibTV MCP Token Benchmark: 70 Canvas Tools, 38,413 Tokens/Turn, and Why `$defs`/`oneOf` Schemas Resist Static Minification](benchmarks/en/tools/libtv.md): `libtv` | 70 tools | 38,413 -> 387 tok/turn (99.0%)
+- [ComfyUI MCP (`comfy-mcp`) Token Benchmark: 39 Tools, ≈ 19,341 Tokens/Turn, and Upstream's 109 KB Output-Cap Crash](benchmarks/en/tools/comfy-mcp.md): `comfy-mcp` | 39 tools | 19,341 -> 387 tok/turn (98.0%)
+- [EditRoom MCP Token Consumption Benchmark: 44 Tools, Flat Parameter Sprawl & 95.4% Folding](benchmarks/en/tools/editroom.md): `editroom` | 44 tools | 8,502 -> 387 tok/turn (95.4%)
+- [Jianying / CapCut MCP (`jianying-mcp`) Token Consumption Benchmark: 20 Tools, Docstring Dict Traps & 94.2% Folding](benchmarks/en/tools/jianying-capcut.md): `jianying-capcut` | 20 tools | 6,718 -> 387 tok/turn (94.2%)
+- [Blender MCP (`blender-mcp`) Token Consumption Benchmark: 26 Official Tools, RST Docs Bloat & 93.0% Folding](benchmarks/en/tools/blender.md): `blender` | 26 tools | 5,551 -> 387 tok/turn (93.0%)
+- [Adobe Premiere Pro MCP Token Benchmark: 283 Tools, 38,042 Tokens, and the Search-Mode Trap](benchmarks/en/tools/premiere-pro.md): `premiere-pro` | 283 tools | 38,042 -> 387 tok/turn (99.0%)
+- [Adobe After Effects MCP Token Benchmark: 57 Tools, 22,250 Tokens, and Why Keyframe Schemas Resist Minification](benchmarks/en/tools/after-effects.md): `after-effects` | 57 tools | 22,250 -> 387 tok/turn (98.3%)
+- [Final Cut Pro MCP (`fcp-mcp-server`) Token Benchmark: Why 15 Multiplexed Tools Burn 9,171 Tokens](benchmarks/en/tools/final-cut-pro.md): `final-cut-pro` | 15 tools | 9,171 -> 387 tok/turn (95.8%)
+- [Unity MCP (`CoplayDev/unity-mcp`) Token Benchmark: 50 Mega-Tools, 446 `anyOf` Wrappers, and Layer 2 Scene Traps](benchmarks/en/tools/unity.md): `unity` | 50 tools | 32,856 -> 387 tok/turn (98.8%)
+- [Unreal Engine MCP (`flopperam/unreal-engine-mcp`) Token Benchmark: Blueprint QA Prose, Procedural Sprawl, and Graph Dump Traps](benchmarks/en/tools/unreal-engine.md): `unreal-engine` | 43 tools | 11,588 -> 387 tok/turn (96.7%)
+- [Figma MCP (`GLips/Figma-Context-MCP`) Token Benchmark: Why a 1,141-Token Schema Still Blows Up Context at Layer 2](benchmarks/en/tools/figma.md): `figma` | 2 tools | 1,141 -> 387 tok/turn (66.1%)
+- [Chrome DevTools MCP Token Consumption Benchmark: 33 Tools, 9,165 Tokens/Turn & How It Compounds in Multi-Server Stacks](benchmarks/en/tools/chrome-devtools.md): `chrome-devtools` | 33 tools | 9,165 -> 387 tok/turn (95.8%)
+- [Playwright MCP (`@playwright/mcp`) Token Consumption Benchmark: Lean Prose, `anyOf` Resistance & Accessibility-Tree Bloat](benchmarks/en/tools/playwright.md): `playwright` | 25 tools | 6,049 -> 387 tok/turn (93.6%)
+- [CUA Driver MCP (`cua-driver`) Token Consumption Benchmark: 63 Tools, 63,122 Tokens/Turn & Why Client Caches Hide 33.7% of Its Schema](benchmarks/en/tools/cua-driver.md): `cua-driver` | 63 tools | 63,122 -> 387 tok/turn (99.4%)
+- [Firecrawl MCP (`firecrawl-mcp`) Token Consumption Benchmark: 39 Tools, 52,954 Tokens/Turn & Why `outputSchema` Eats 43.2% of Turn 1](benchmarks/en/tools/firecrawl.md): `firecrawl` | 39 tools | 52,954 -> 387 tok/turn (99.3%)
+- [GitHub MCP Token Cost Benchmark: Why 158 Tools Burn 48,589 Tokens/Turn & Why Schema Minification Only Cuts 27.3%](benchmarks/en/tools/github.md): `github` | 158 tools | 48,589 -> 387 tok/turn (99.2%)
+- [GitLab MCP Token Cost Benchmark: 14,601 Tokens Across 40 Core Tools (and Why Dynamic Toolsets Expand to 288)](benchmarks/en/tools/gitlab.md): `gitlab` | 40 tools | 14,601 -> 387 tok/turn (97.3%)
+- [Filesystem MCP Token Cost Benchmark: 5,769 Schema Tokens (and Why Layer 2 File Replay Still Blows Up Sessions)](benchmarks/en/tools/filesystem.md): `filesystem` | 16 tools | 5,769 -> 387 tok/turn (93.3%)
+- [Sentry MCP Token Cost Benchmark: Why 79 Tools Burn 90,743 Tokens/Turn (51.1% Is `outputSchema`)](benchmarks/en/tools/sentry.md): `sentry` | 79 tools | 90,743 -> 387 tok/turn (99.6%)
+- [Linear MCP Token Cost Benchmark: Why 198 Tools Burn 77,477 Tokens/Turn & How to Cut It by 99.5%](benchmarks/en/tools/linear.md): `linear` | 198 tools | 77,477 -> 387 tok/turn (99.5%)
+- [Jira MCP Token Cost Benchmark: 63 Tools, 22,490 Tokens/Turn, and FastMCP Metadata Bloat](benchmarks/en/tools/jira.md): `jira` | 63 tools | 22,490 -> 387 tok/turn (98.3%)
+- [Docker MCP Token Cost Benchmark: 19 Tools, 3,232 Tokens/Turn, and Why Layer 2 Log Dumps Matter More](benchmarks/en/tools/docker.md): `docker` | 19 tools | 3,232 -> 387 tok/turn (88.0%)
+- [Kubernetes MCP Token Cost Benchmark: 23 Default Tools (7,094 Tok/Turn), Optional Toolsets, and API Object Bloat](benchmarks/en/tools/kubernetes.md): `kubernetes` | 23 tools | 7,094 -> 387 tok/turn (94.5%)
+- [AWS MCP (`awslabs/mcp` — `aws-api-mcp-server`) Token Consumption Benchmark: Prompt-Manual Bloat, Monorepo Sprawl & Batch CLI Payloads](benchmarks/en/tools/aws.md): `aws` | 3 tools | 2,266 -> 387 tok/turn (82.9%)
+- [Azure MCP (`Azure/azure-mcp`) Token Consumption Benchmark: 133 Tools, 40.1% Boilerplate Repetition & Tool-Cap Breaches](benchmarks/en/tools/azure.md): `azure` | 133 tools | 48,933 -> 387 tok/turn (99.2%)
+- [Cloudflare MCP (`cloudflare/mcp-server-cloudflare`) Token Consumption Benchmark: 172 Tools, Schema-Driven Bloat & Code Mode Evolution](benchmarks/en/tools/cloudflare.md): `cloudflare` | 172 tools | 55,112 -> 387 tok/turn (99.3%)
+- [PostgreSQL MCP (`crystaldba/postgres-mcp`) Token Cost Benchmark & Optimization Guide](benchmarks/en/tools/postgresql.md): `postgresql` | 8 tools | 1,286 -> 387 tok/turn (69.9%)
+- [MySQL MCP (`benborla/mcp-server-mysql`) Token Cost Benchmark & Honest Negative-Overhead Analysis](benchmarks/en/tools/mysql.md): `mysql` | 1 tools | 77 -> 387 tok/turn (-402.6%)
+- [SQLite MCP (`jparkerweb/mcp-sqlite`) Token Cost Benchmark & Optimization Guide](benchmarks/en/tools/sqlite.md): `sqlite` | 8 tools | 962 -> 387 tok/turn (59.8%)
+- [Redis MCP (`redis/mcp-redis`) Token Cost Benchmark & Optimization Guide](benchmarks/en/tools/redis.md): `redis` | 54 tools | 8,328 -> 387 tok/turn (95.4%)
+- [MongoDB MCP (`mongodb-js/mongodb-mcp-server`) Token Cost Benchmark & Optimization Guide](benchmarks/en/tools/mongodb.md): `mongodb` | 49 tools | 34,827 -> 387 tok/turn (98.9%)
+- [BigQuery MCP (`googleapis/mcp-toolbox`) Token Cost Benchmark & Optimization Guide](benchmarks/en/tools/bigquery.md): `bigquery` | 9 tools | 1,964 -> 387 tok/turn (80.3%)
+- [Supabase MCP (`@supabase/mcp-server-supabase`) Token Cost Benchmark & Optimization Guide](benchmarks/en/tools/supabase.md): `supabase` | 37 tools | 10,500 -> 387 tok/turn (96.3%)
+- [GBrain MCP Token Benchmark: 3,471 Raw Tokens, `parameters` Schema Mechanics & the 5-Server Baseline](benchmarks/en/tools/gbrain.md): `gbrain` | 9 tools | 3,471 -> 387 tok/turn (88.9%)
+- [Notion MCP Token Benchmark: 23,921 Tokens, OpenAPI `inputSchema` Density & Minification Limits](benchmarks/en/tools/notion.md): `notion` | 24 tools | 23,921 -> 387 tok/turn (98.4%)
+- [Slack MCP (`korotovsky/slack-mcp-server`) Token Benchmark: 5,744 Tokens/Turn Schema Audit & 6 Optimization Tools Compared](benchmarks/en/tools/slack.md): `slack` | 22 tools | 5,744 -> 387 tok/turn (93.3%)
+- [Feishu / Lark MCP (`@larksuiteoapi/lark-mcp`) Token Benchmark: 14,153 Tokens/Turn Preset Audit & Depth-18 OpenAPI Schema Analysis](benchmarks/en/tools/feishu-lark.md): `feishu-lark` | 19 tools | 14,153 -> 387 tok/turn (97.3%)
+- [Google Drive MCP Token Benchmark: 42,764 Tokens, 131-Tool Bundle Sprawl & Duplicate Alias Schemas](benchmarks/en/tools/google-drive.md): `google-drive` | 131 tools | 42,764 -> 387 tok/turn (99.1%)
+- [Gmail MCP (`taylorwilsdon/google_workspace_mcp`) Token Benchmark: 14,167 Tokens/Turn Audit & Pydantic `anyOf` Analysis](benchmarks/en/tools/gmail.md): `gmail` | 14 tools | 14,167 -> 387 tok/turn (97.3%)
+- [Airtable MCP Token Benchmark: 5,569 Tokens, 36.2% `outputSchema` Metadata Overhead & Record Projection](benchmarks/en/tools/airtable.md): `airtable` | 16 tools | 5,569 -> 387 tok/turn (93.1%)
+- [Salesforce MCP (`@tsmztech/mcp-server-salesforce`) Token Benchmark: 7,351 Tokens/Turn Audit & Enterprise SObject Payload Risks](benchmarks/en/tools/salesforce.md): `salesforce` | 15 tools | 7,351 -> 387 tok/turn (94.7%)
+- [HubSpot MCP (`@hubspot/mcp-server`) Token Benchmark: 11,753 Tokens/Turn Audit & Unpaginated Read Risk](benchmarks/en/tools/hubspot.md): `hubspot` | 21 tools | 11,753 -> 387 tok/turn (96.7%)
+- [Stripe MCP Token Benchmark (`@stripe/mcp@0.2.5`): Why 22 Payment Tools Cost 6,357 Tokens/Turn & How to Cut It by 93.9%](benchmarks/en/tools/stripe.md): `stripe` | 22 tools | 6,357 -> 387 tok/turn (93.9%)
+- [Shopify Dev MCP Token Benchmark (`@shopify/dev-mcp@1.19.6`): How 5 Tools Burn 7,459 Tokens/Turn & How `learn_shopify_api` Drives 56.4% of the Bill](benchmarks/en/tools/shopify.md): `shopify` | 5 tools | 7,459 -> 387 tok/turn (94.8%)
+- [WordPress MCP Token Benchmark (`docdyhr/mcp-wordpress`): 73 Flat REST Tools vs. 3-Meta-Tool Adapters & How to Cut 10,384 Tokens by 96.3%](benchmarks/en/tools/wordpress.md): `wordpress` | 73 tools | 10,384 -> 387 tok/turn (96.3%)
+- [Home Assistant MCP Token Benchmark (`homeassistant-ai/ha-mcp`): 87 Tools, 88,301 Tokens/Turn & 403 `anyOf` Nullable Blocks](benchmarks/en/tools/home-assistant.md): `home-assistant` | 87 tools | 88,301 -> 387 tok/turn (99.6%)
+- [Obsidian MCP Token Benchmark: 2,714 Raw Tokens, JsonLogic Prose Bloat & Vault Guardrails](benchmarks/en/tools/obsidian.md): `obsidian` | 15 tools | 2,714 -> 387 tok/turn (85.7%)
+- [Confluence MCP Token Benchmark: 13,784 Tokens, FastMCP Metadata Noise & `mcp-compressor` vs `mcp-diet`](benchmarks/en/tools/confluence.md): `confluence` | 35 tools | 13,784 -> 387 tok/turn (97.2%)
+- [n8n MCP Token Benchmark (`czlonkowski/n8n-mcp`): Workflow Graph Schemas, 46 Enums & Cutting 13,530 Tokens by 97.1%](benchmarks/en/tools/n8n.md): `n8n` | 29 tools | 13,530 -> 387 tok/turn (97.1%)
+
+## Simplified Chinese Single-Tool Benchmarks (50)
+
+- [DaVinci Resolve MCP Token 实测评测：37 个多路复用工具、每轮 39,780 Token，为什么静态精简反而会弄坏它](benchmarks/zh-CN/tools/davinci-resolve.md): `davinci-resolve` | 37 工具 | 39,780 -> 387 tok/轮 (99.0%)
+- [LibTV MCP Token 实测评测：70 个画布工具、每轮 38,413 Token，为何 `$defs`/`oneOf` 结构无法靠静态精简解决](benchmarks/zh-CN/tools/libtv.md): `libtv` | 70 工具 | 38,413 -> 387 tok/轮 (99.0%)
+- [ComfyUI MCP (`comfy-mcp`) Token 实测评测：39 个工具、约 19,341 Token/轮，以及上游自爆的 109 KB 输出截断事故](benchmarks/zh-CN/tools/comfy-mcp.md): `comfy-mcp` | 39 工具 | 19,341 -> 387 tok/轮 (98.0%)
+- [EditRoom MCP Token 消耗实测：44 个工具、扁平宽参数膨胀与 95.4% 折叠实测](benchmarks/zh-CN/tools/editroom.md): `editroom` | 44 工具 | 8,502 -> 387 tok/轮 (95.4%)
+- [剪映 / CapCut MCP（`jianying-mcp`）Token 消耗评测：20 个实装工具、文档字典陷阱与 94.2% 折叠优化](benchmarks/zh-CN/tools/jianying-capcut.md): `jianying-capcut` | 20 工具 | 6,718 -> 387 tok/轮 (94.2%)
+- [Blender MCP（`blender-mcp`）Token 消耗实测：官方 26 工具、RST 文档膨胀与 93.0% 折叠优化](benchmarks/zh-CN/tools/blender.md): `blender` | 26 工具 | 5,551 -> 387 tok/轮 (93.0%)
+- [Adobe Premiere Pro MCP Token 实测：283 个工具、38,042 Token，以及全量模式与搜索模式的真实代价](benchmarks/zh-CN/tools/premiere-pro.md): `premiere-pro` | 283 工具 | 38,042 -> 387 tok/轮 (99.0%)
+- [Adobe After Effects MCP Token 实测：57 个工具、22,250 Token，以及为什么贝塞尔关键帧 Schema 压不动？](benchmarks/zh-CN/tools/after-effects.md): `after-effects` | 57 工具 | 22,250 -> 387 tok/轮 (98.3%)
+- [Final Cut Pro MCP (`fcp-mcp-server`) Token 实测：为什么收拢到 15 个聚合工具，依然要烧 9,171 Token？](benchmarks/zh-CN/tools/final-cut-pro.md): `final-cut-pro` | 15 工具 | 9,171 -> 387 tok/轮 (95.8%)
+- [Unity MCP（`CoplayDev/unity-mcp`）Token 消耗深度评测：50 个巨型动作工具、446 处 `anyOf` 包装与第二层场景陷阱](benchmarks/zh-CN/tools/unity.md): `unity` | 50 工具 | 32,856 -> 387 tok/轮 (98.8%)
+- [Unreal Engine MCP（`flopperam/unreal-engine-mcp`）Token 消耗深度评测：蓝图文档内嵌 QA 清单、程序化建筑膨胀与节点图倾倒陷阱](benchmarks/zh-CN/tools/unreal-engine.md): `unreal-engine` | 43 工具 | 11,588 -> 387 tok/轮 (96.7%)
+- [Figma MCP（`GLips/Figma-Context-MCP`）Token 消耗深度评测：为什么只有 1,141 Token 的极简 Schema，依然在第二层疯狂爆仓？](benchmarks/zh-CN/tools/figma.md): `figma` | 2 工具 | 1,141 -> 387 tok/轮 (66.1%)
+- [Chrome DevTools MCP Token 消耗实测：33 个工具每轮 9,165 Token 的结构拆解与多服务叠加账本](benchmarks/zh-CN/tools/chrome-devtools.md): `chrome-devtools` | 33 工具 | 9,165 -> 387 tok/轮 (95.8%)
+- [Playwright MCP（`@playwright/mcp`）Token 消耗实测：极简文案、抗压缩 `anyOf` 与无障碍树膨胀](benchmarks/zh-CN/tools/playwright.md): `playwright` | 25 工具 | 6,049 -> 387 tok/轮 (93.6%)
+- [CUA Driver MCP（`cua-driver`）Token 消耗实测：63 个工具 63,122 Token，以及客户端缓存为什么会隐藏 33.7% 的开销](benchmarks/zh-CN/tools/cua-driver.md): `cua-driver` | 63 工具 | 63,122 -> 387 tok/轮 (99.4%)
+- [Firecrawl MCP（`firecrawl-mcp`）Token 消耗实测：39 个工具 52,954 Token，以及 `outputSchema` 如何吞掉 43.2% 的冷启动预算](benchmarks/zh-CN/tools/firecrawl.md): `firecrawl` | 39 工具 | 52,954 -> 387 tok/轮 (99.3%)
+- [GitHub MCP Token 消耗实测：为什么 158 个工具每轮吞掉 48,589 Token，纯 Schema 精简却只降 27.3%？](benchmarks/zh-CN/tools/github.md): `github` | 158 工具 | 48,589 -> 387 tok/轮 (99.2%)
+- [GitLab MCP Token 消耗实测：默认 40 工具吞掉 14,601 Token，开启全量工具集可暴涨至 288 个](benchmarks/zh-CN/tools/gitlab.md): `gitlab` | 40 工具 | 14,601 -> 387 tok/轮 (97.3%)
+- [Filesystem MCP Token 消耗实测：5,769 初始 Schema 背后，为什么第二层文件重播才是真正账单杀手？](benchmarks/zh-CN/tools/filesystem.md): `filesystem` | 16 工具 | 5,769 -> 387 tok/轮 (93.3%)
+- [Sentry MCP Token 消耗实测：79 个工具每轮吞掉 90,743 Token，超过一半居然是 `outputSchema`](benchmarks/zh-CN/tools/sentry.md): `sentry` | 79 工具 | 90,743 -> 387 tok/轮 (99.6%)
+- [Linear MCP Token 消耗实测：为什么 198 个工具每轮吞掉 77,477 Token，如何直降 99.5%？](benchmarks/zh-CN/tools/linear.md): `linear` | 198 工具 | 77,477 -> 387 tok/轮 (99.5%)
+- [Jira MCP Token 消耗实测：63 个工具每轮 22,490 Token，FastMCP 元数据与长文档双膨胀拆解](benchmarks/zh-CN/tools/jira.md): `jira` | 63 工具 | 22,490 -> 387 tok/轮 (98.3%)
+- [Docker MCP Token 消耗评测：19 个工具每轮 3,232 Token，为什么真正的杀手在第二层日志倾泻？](benchmarks/zh-CN/tools/docker.md): `docker` | 19 工具 | 3,232 -> 387 tok/轮 (88.0%)
+- [Kubernetes MCP Token 消耗评测：23 个默认工具每轮 7,094 Token，可选工具集与 API 对象膨胀拆解](benchmarks/zh-CN/tools/kubernetes.md): `kubernetes` | 23 工具 | 7,094 -> 387 tok/轮 (94.5%)
+- [AWS MCP（`awslabs/mcp` — `aws-api-mcp-server`）Token 消耗评测：提示词手册膨胀、Monorepo 蔓延与批处理返回雪崩](benchmarks/zh-CN/tools/aws.md): `aws` | 3 工具 | 2,266 -> 387 tok/轮 (82.9%)
+- [Azure MCP（`Azure/azure-mcp`）Token 消耗评测：133 个工具、40.1% 重复鉴权样板与客户端上限击穿](benchmarks/zh-CN/tools/azure.md): `azure` | 133 工具 | 48,933 -> 387 tok/轮 (99.2%)
+- [Cloudflare MCP（`cloudflare/mcp-server-cloudflare`）Token 消耗评测：172 个工具、结构化枚举膨胀与 Code Mode 演进](benchmarks/zh-CN/tools/cloudflare.md): `cloudflare` | 172 工具 | 55,112 -> 387 tok/轮 (99.3%)
+- [PostgreSQL MCP（`crystaldba/postgres-mcp`）Token 消耗实查评测与优化指南](benchmarks/zh-CN/tools/postgresql.md): `postgresql` | 8 工具 | 1,286 -> 387 tok/轮 (69.9%)
+- [MySQL MCP（`benborla/mcp-server-mysql`）Token 消耗实查评测：为什么极简单工具独立折叠反呈 `-402.6%` 负收益？](benchmarks/zh-CN/tools/mysql.md): `mysql` | 1 工具 | 77 -> 387 tok/轮 (-402.6%)
+- [SQLite MCP（`jparkerweb/mcp-sqlite`）Token 消耗本机实测与优化指南](benchmarks/zh-CN/tools/sqlite.md): `sqlite` | 8 工具 | 962 -> 387 tok/轮 (59.8%)
+- [Redis MCP（`redis/mcp-redis`）Token 消耗实查评测：54 个工具与 57.2% 冗长文档字符串的代价](benchmarks/zh-CN/tools/redis.md): `redis` | 54 工具 | 8,328 -> 387 tok/轮 (95.4%)
+- [MongoDB MCP（`mongodb-js/mongodb-mcp-server`）Token 消耗实查评测：34,827 Token 的深层嵌套 AST 黑洞](benchmarks/zh-CN/tools/mongodb.md): `mongodb` | 49 工具 | 34,827 -> 387 tok/轮 (98.9%)
+- [BigQuery MCP（`googleapis/mcp-toolbox`）Token 消耗实查评测：第一层紧凑，第二层 `RECORD`/`STRUCT` 才是大头](benchmarks/zh-CN/tools/bigquery.md): `bigquery` | 9 工具 | 1,964 -> 387 tok/轮 (80.3%)
+- [Supabase MCP（`@supabase/mcp-server-supabase`）Token 消耗本机实测：7 大业务域、562 Token 教程与 12.6% 注解税](benchmarks/zh-CN/tools/supabase.md): `supabase` | 37 工具 | 10,500 -> 387 tok/轮 (96.3%)
+- [GBrain MCP Token 实测评测：3,471 Token、`parameters` 结构拆解与 5 项常驻基准对照](benchmarks/zh-CN/tools/gbrain.md): `gbrain` | 9 工具 | 3,471 -> 387 tok/轮 (88.9%)
+- [Notion MCP Token 实测评测：23,921 Token、OpenAPI `inputSchema` 密度与精简失效原因](benchmarks/zh-CN/tools/notion.md): `notion` | 24 工具 | 23,921 -> 387 tok/轮 (98.4%)
+- [Slack MCP（`korotovsky/slack-mcp-server`）Token 消耗评测：5,744 tok/轮 Schema 拆账与 6 款省流方案对比](benchmarks/zh-CN/tools/slack.md): `slack` | 22 工具 | 5,744 -> 387 tok/轮 (93.3%)
+- [飞书 / Lark MCP（`@larksuiteoapi/lark-mcp`）Token 消耗评测：19 工具预设 14,153 tok/轮与 18 层 OpenAPI 深度拆解](benchmarks/zh-CN/tools/feishu-lark.md): `feishu-lark` | 19 工具 | 14,153 -> 387 tok/轮 (97.3%)
+- [Google Drive MCP Token 实测评测：42,764 Token、131 工具五合一捆绑与重复别名陷阱](benchmarks/zh-CN/tools/google-drive.md): `google-drive` | 131 工具 | 42,764 -> 387 tok/轮 (99.1%)
+- [Gmail MCP（`taylorwilsdon/google_workspace_mcp`）Token 消耗评测：14,167 tok/轮拆账与 Pydantic `anyOf` 膨胀分析](benchmarks/zh-CN/tools/gmail.md): `gmail` | 14 工具 | 14,167 -> 387 tok/轮 (97.3%)
+- [Airtable MCP Token 实测评测：5,569 Token、36.2% `outputSchema` 元数据噪声与列裁剪实践](benchmarks/zh-CN/tools/airtable.md): `airtable` | 16 工具 | 5,569 -> 387 tok/轮 (93.1%)
+- [Salesforce MCP（`@tsmztech/mcp-server-salesforce`）Token 消耗评测：7,351 tok/轮与企业级 SObject 爆仓拆解](benchmarks/zh-CN/tools/salesforce.md): `salesforce` | 15 工具 | 7,351 -> 387 tok/轮 (94.7%)
+- [HubSpot MCP（`@hubspot/mcp-server`）Token 消耗评测：11,753 tok/轮与无分页读接口爆仓风险](benchmarks/zh-CN/tools/hubspot.md): `hubspot` | 21 工具 | 11,753 -> 387 tok/轮 (96.7%)
+- [Stripe MCP（`@stripe/mcp@0.2.5`）Token 消耗实测：22 个支付工具为什么每轮烧掉 6,357 Token，如何直降 93.9%？](benchmarks/zh-CN/tools/stripe.md): `stripe` | 22 工具 | 6,357 -> 387 tok/轮 (93.9%)
+- [Shopify Dev MCP（`@shopify/dev-mcp@1.19.6`）Token 消耗实测：区区 5 个工具为什么高达 7,459 Token？](benchmarks/zh-CN/tools/shopify.md): `shopify` | 5 工具 | 7,459 -> 387 tok/轮 (94.8%)
+- [WordPress MCP（`docdyhr/mcp-wordpress`）Token 消耗实测：73 个扁平 REST 工具为什么省不下小字，如何直降 96.3%？](benchmarks/zh-CN/tools/wordpress.md): `wordpress` | 73 工具 | 10,384 -> 387 tok/轮 (96.3%)
+- [Home Assistant MCP（`homeassistant-ai/ha-mcp`）Token 消耗实测：87 个工具吞掉 88,301 Token/轮，403 个 `anyOf` 联合块从何而来？](benchmarks/zh-CN/tools/home-assistant.md): `home-assistant` | 87 工具 | 88,301 -> 387 tok/轮 (99.6%)
+- [Obsidian MCP Token 实测评测：2,714 Token、JsonLogic 文档冗余与防全库刷屏护栏](benchmarks/zh-CN/tools/obsidian.md): `obsidian` | 15 工具 | 2,714 -> 387 tok/轮 (85.7%)
+- [Confluence MCP Token 实测评测：13,784 Token、FastMCP 元数据噪声与 `mcp-compressor` 对比](benchmarks/zh-CN/tools/confluence.md): `confluence` | 35 工具 | 13,784 -> 387 tok/轮 (97.2%)
+- [n8n MCP（`czlonkowski/n8n-mcp`）Token 消耗实测：工作流节点图与 46 组枚举如何占满 13,530 Token，如何直降 97.1%？](benchmarks/zh-CN/tools/n8n.md): `n8n` | 29 工具 | 13,530 -> 387 tok/轮 (97.1%)
