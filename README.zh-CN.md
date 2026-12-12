@@ -5,7 +5,7 @@
 **软提示词总被 AI 阳奉阴违。给你的 AI 编程 Agent 装上零 Token 消耗的确定性本地硬护栏。**
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
-[![Tests](https://img.shields.io/badge/tests-189%20tests-2ea44f?style=flat-square)](#运行测试与静态检查)
+[![Tests](https://img.shields.io/badge/tests-193%20tests-2ea44f?style=flat-square)](#运行测试与静态检查)
 [![Dependencies](https://img.shields.io/badge/外部依赖-0%20(纯%20Python%20标准库)-blue?style=flat-square)](#零信任与零遥测自证)
 [![Network](https://img.shields.io/badge/指定网络库显式导入-0-00b894?style=flat-square)](#零信任与零遥测自证)
 [![Tokens](https://img.shields.io/badge/消耗%20LLM%20Token-0-ff7675?style=flat-square)](#五大确定性硬护栏)
@@ -162,10 +162,10 @@ HARDFENCE_BYPASS=1 <你的命令>
 python3 arena/verify_all.py
 ```
 
-在 macOS 上用 Python 3.15 验证 1.1.5 时的摘要如下。不同平台可能跳过不适用的测试。
+在 macOS 上用 Python 3.15 验证 1.1.6 时的摘要如下。不同平台可能跳过不适用的测试。
 ```text
 [PASS] Explicit import audit: 0 forbidden network import(s)
-TOTAL: 189/189 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
+TOTAL: 193/193 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
 ```
 
 ---
