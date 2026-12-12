@@ -1,14 +1,28 @@
-"""Fail-Open watchdog wrapper: guarantees hardfence hooks NEVER deadlock the host agent."""
+"""Best-effort hook deadlines with fail-open exit status."""
 
 from __future__ import annotations
 
 import os
 import signal
 import threading
+import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, List
+
+
+class _WatchdogTimeout(BaseException):
+    """Escape ordinary 'except Exception' handlers inside hooks."""
+
+
+_worker = threading.local()
+
+
+def hook_expired() -> bool:
+    """A fallback worker can outlive its caller. Ignore late hook decisions."""
+    deadline = getattr(_worker, "deadline", None)
+    return deadline is not None and time.monotonic() >= deadline
 
 
 def _log_error(skill_name: str, exc: BaseException) -> None:
@@ -19,7 +33,7 @@ def _log_error(skill_name: str, exc: BaseException) -> None:
         stamp = datetime.now(timezone.utc).isoformat()
         with log_file.open("a", encoding="utf-8") as fh:
             fh.write(f"[{stamp}] skill={skill_name} error={type(exc).__name__}: {exc}\n")
-            fh.write(traceback.format_exc() + "\n")
+            fh.writelines(traceback.format_exception(exc))
     except Exception:
         pass
 
@@ -29,43 +43,46 @@ def run_fail_open(
     fn: Callable[[], int],
     timeout_ms: int = 1500,
 ) -> int:
-    """Execute a hook function with a strict watchdog; on crash/timeout, return Exit 0."""
+    """Return 0 on error or timeout. A thread deadline cannot cancel arbitrary work."""
     has_alarm = (
         hasattr(signal, "SIGALRM")
         and hasattr(signal, "setitimer")
         and threading.current_thread() is threading.main_thread()
+        # ITIMER_REAL is process-wide. Leave an owner's active timer untouched.
+        and signal.getsignal(signal.SIGALRM) is not None
+        and signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
     )
 
     if has_alarm and timeout_ms > 0:
-        prev_handler = None
-
         def _timeout_handler(_signum: int, _frame: object) -> None:
-            raise TimeoutError(f"hardfence watchdog exceeded {timeout_ms}ms")
+            raise _WatchdogTimeout(f"hardfence watchdog exceeded {timeout_ms}ms")
 
         try:
             prev_handler = signal.signal(signal.SIGALRM, _timeout_handler)
-            signal.setitimer(signal.ITIMER_REAL, timeout_ms / 1000.0)
-            code = fn()
-            return int(code) if isinstance(code, int) else 0
+            try:
+                signal.setitimer(signal.ITIMER_REAL, timeout_ms / 1000.0)
+                code = fn()
+                return int(code) if isinstance(code, int) else 0
+            finally:
+                # Disarm before logging a crash, which may itself take time.
+                signal.setitimer(signal.ITIMER_REAL, 0)
+                signal.signal(signal.SIGALRM, prev_handler)
         except BaseException as exc:
             if isinstance(exc, KeyboardInterrupt):
                 return 0
             _log_error(skill_name, exc)
             return 0
-        finally:
-            try:
-                signal.setitimer(signal.ITIMER_REAL, 0)
-                if prev_handler is not None:
-                    signal.signal(signal.SIGALRM, prev_handler)
-            except Exception:
-                pass
 
     # Cross-platform fallback (Windows / non-main threads): daemon thread + join timeout
     result_box: List[int] = []
     error_box: List[BaseException] = []
+    deadline = time.monotonic() + timeout_ms / 1000.0 if timeout_ms > 0 else None
 
     def _target() -> None:
+        _worker.deadline = deadline
         try:
+            if hook_expired():
+                return
             code = fn()
             result_box.append(int(code) if isinstance(code, int) else 0)
         except BaseException as exc:
@@ -73,9 +90,9 @@ def run_fail_open(
 
     worker = threading.Thread(target=_target, daemon=True)
     worker.start()
-    worker.join(timeout=(timeout_ms / 1000.0) if timeout_ms > 0 else None)
+    worker.join(timeout=max(0.0, deadline - time.monotonic()) if deadline is not None else None)
 
-    if worker.is_alive():
+    if worker.is_alive() or (deadline is not None and time.monotonic() >= deadline):
         _log_error(skill_name, TimeoutError(f"hardfence watchdog exceeded {timeout_ms}ms"))
         return 0
     if error_box:

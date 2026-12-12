@@ -42,23 +42,17 @@ from schema_minifier import estimate_tokens, minify_tool_schema  # noqa: E402
 DEFAULT_MAX_RESPONSE_BYTES = 16 * 1024  # 16KB
 
 
-def _truncate_utf8(text: str, max_bytes: int) -> str:
-    """Truncate string cleanly on a UTF-8 character boundary within max_bytes."""
-    raw = text.encode("utf-8", errors="replace")
-    if len(raw) <= max_bytes:
-        return text
-    if max_bytes <= 0:
-        return ""
-    return raw[:max_bytes].decode("utf-8", errors="ignore")
+def _compact(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
 def truncate_tool_result(
     result: Dict[str, Any],
     max_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
 ) -> Dict[str, Any]:
-    """Protect host agent context by capping oversized upstream tool responses at max_bytes."""
-    serialized = json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    orig_bytes = len(serialized)
+    """Cap compact UTF-8 result JSON, excluding the host's JSON-RPC envelope."""
+    serialized = _compact(result)
+    orig_bytes = len(serialized.encode("utf-8"))
     if orig_bytes <= max_bytes:
         return result
 
@@ -67,54 +61,9 @@ def truncate_tool_result(
         f"(> {max_bytes:,}B limit). Narrow your query or pass pagination arguments "
         f"(e.g. limit, page, cursor, offset) to retrieve smaller slices.]"
     )
-    notice_bytes = len(notice.encode("utf-8"))
-    # Reserve space for JSON envelope + notice + metadata
-    text_budget = max(256, max_bytes - notice_bytes - 320)
-
-    content = result.get("content")
-    new_content: List[Dict[str, Any]] = []
-    remaining = text_budget
-
-    if isinstance(content, list) and content:
-        for item in content:
-            if not isinstance(item, dict):
-                continue
-            item_type = item.get("type", "text")
-            if item_type == "text" and isinstance(item.get("text"), str):
-                chunk = item["text"]
-                chunk_bytes = len(chunk.encode("utf-8", errors="replace"))
-                if chunk_bytes <= remaining:
-                    new_content.append({"type": "text", "text": chunk})
-                    remaining -= chunk_bytes
-                else:
-                    clipped = _truncate_utf8(chunk, max(0, remaining))
-                    new_content.append({"type": "text", "text": clipped + notice})
-                    remaining = 0
-                    break
-            else:
-                compact = json.dumps(item, ensure_ascii=False, separators=(",", ":"))
-                compact_bytes = len(compact.encode("utf-8", errors="replace"))
-                if compact_bytes <= remaining:
-                    new_content.append(item)
-                    remaining -= compact_bytes
-                else:
-                    clipped = _truncate_utf8(compact, max(0, remaining))
-                    new_content.append({"type": "text", "text": clipped + notice})
-                    remaining = 0
-                    break
-        if remaining > 0:
-            # Envelope overhead pushed it over limit; append notice to last text entry
-            if new_content and new_content[-1].get("type") == "text":
-                new_content[-1]["text"] = str(new_content[-1].get("text", "")) + notice
-            else:
-                new_content.append({"type": "text", "text": notice.strip()})
-    else:
-        raw_text = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
-        clipped = _truncate_utf8(raw_text, text_budget)
-        new_content = [{"type": "text", "text": clipped + notice}]
-
-    capped: Dict[str, Any] = {
-        "content": new_content,
+    tail = {"type": "text", "text": notice}
+    capped = {
+        "content": [tail],
         "isError": bool(result.get("isError", False)),
         "_mcp_diet": {
             "truncated": True,
@@ -122,6 +71,43 @@ def truncate_tool_result(
             "max_bytes": max_bytes,
         },
     }
+    # Reserve the entire envelope and a final text item before adding any data.
+    remaining = max_bytes - len(_compact(capped).encode("utf-8"))
+    if remaining < 0:  # Direct helper calls only; proxy enforces at least 1024.
+        tail["text"] = "[TRUNCATED]"
+        if len(_compact(capped).encode("utf-8")) > max_bytes:
+            raise ValueError("max_bytes too small for truncation metadata")
+        return capped
+
+    content = result.get("content")
+    prefix = []
+    fragment = ""
+    if isinstance(content, list) and content:
+        for item in content:
+            if not isinstance(item, dict):
+                continue
+            compact = _compact(item)
+            size = len(compact.encode("utf-8")) + 1  # comma before the tail
+            if size > remaining:
+                text = item.get("text")
+                fragment = text if item.get("type") == "text" and isinstance(text, str) else compact
+                break
+            prefix.append(item)
+            remaining -= size
+    else:
+        fragment = serialized
+
+    # Each code point costs at least one byte. Count escaping inside a JSON
+    # string (excluding its two quotes), including for embedded structured data.
+    lo, hi = 0, min(len(fragment), remaining)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if len(_compact(fragment[:mid]).encode("utf-8")) - 2 <= remaining:
+            lo = mid
+        else:
+            hi = mid - 1
+    tail["text"] = fragment[:lo] + notice
+    capped["content"] = prefix + [tail]
     return capped
 
 
@@ -143,8 +129,11 @@ class UpstreamPool:
     def get_or_spawn(self, server_name: str) -> StdioJsonRpcClient:
         with self._lock:
             existing = self._clients.get(server_name)
-            if existing is not None and existing.is_alive():
-                return existing
+            if existing is not None:
+                if existing.is_alive():
+                    return existing
+                del self._clients[server_name]
+                existing.close()
 
             if server_name not in self._servers_map:
                 known = ", ".join(sorted(self._servers_map.keys())) or "(none)"
@@ -177,13 +166,14 @@ class UpstreamPool:
         client = self.get_or_spawn(server_name)
         try:
             return client.call_tool(tool_name, arguments=arguments, timeout=self._timeout)
-        except RuntimeError:
-            # If the upstream died between turns, respawn once transparently.
+        except (RuntimeError, OSError):
+            # A lost reply can follow a committed mutation. Only a future,
+            # explicit call may spawn a replacement and issue another request.
             if not client.is_alive():
                 with self._lock:
-                    self._clients.pop(server_name, None)
-                client = self.get_or_spawn(server_name)
-                return client.call_tool(tool_name, arguments=arguments, timeout=self._timeout)
+                    if self._clients.get(server_name) is client:
+                        del self._clients[server_name]
+                        client.close()
             raise
 
     def active_servers(self) -> Dict[str, Optional[int]]:
@@ -357,11 +347,14 @@ class StdioDietProxy:
         try:
             upstream_result = self.pool.call_tool(server_name, tool_name, tool_args)
         except Exception as exc:
-            return {
+            upstream_result = {
                 "content": [
                     {
                         "type": "text",
-                        "text": f"Error invoking '{tool_id}': {exc}",
+                        "text": (
+                            "Invocation failed. Outcome may be unknown. Verify before retrying. "
+                            f"Error invoking '{tool_id}': {exc}"
+                        ),
                     }
                 ],
                 "isError": True,

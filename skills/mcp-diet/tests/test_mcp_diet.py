@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import io
 import json
 import os
 import subprocess
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = SKILL_DIR / "scripts"
@@ -394,6 +396,71 @@ class TestStdioDietProxyE2E(unittest.TestCase):
             self.assertIn("Unknown upstream MCP server", r_unknown["content"][0]["text"])
         finally:
             client.close()
+
+
+class TestProxyEdgeCases(unittest.TestCase):
+    def test_lost_reply_does_not_repeat_a_committed_change(self) -> None:
+        changes = []
+        first, replacement = Mock(), Mock()
+
+        def append_then_exit(name, arguments, timeout):
+            changes.append(arguments["value"])
+            first.is_alive.return_value = False
+            raise RuntimeError("upstream exited before responding")
+
+        def append_and_reply(name, arguments, timeout):
+            changes.append(arguments["value"])
+            return {"content": []}
+
+        first.call_tool.side_effect = append_then_exit
+        replacement.call_tool.side_effect = append_and_reply
+        proxy = stdio_diet_proxy.StdioDietProxy(FIXTURES_DIR / "demo_mcp_config.json")
+        with patch.object(stdio_diet_proxy, "StdioJsonRpcClient", side_effect=[first, replacement]):
+            try:
+                result = proxy.handle_invoke({"tool_id": "github.append", "arguments": {"value": 1}})
+                self.assertEqual(changes, [1])
+                self.assertTrue(result["isError"])
+                next_result = proxy.handle_invoke({"tool_id": "github.append", "arguments": {"value": 2}})
+                self.assertFalse(next_result.get("isError", False))
+                self.assertEqual(changes, [1, 2])
+            finally:
+                proxy.pool.close_all()
+
+    def test_cap_counts_escaped_bytes_and_content_envelopes(self) -> None:
+        cases = {
+            "escapes and unicode": [{"type": "text", "text": '\0\n"\\界🙂' * 1800}],
+            "many small blocks": [{"type": "text", "text": ""}] * 900,
+            "non-text blocks": [{"type": "image", "data": '"' * 5000, "mimeType": "image/png"}],
+        }
+        for name, content in cases.items():
+            with self.subTest(name=name):
+                original = {"content": content, "isError": True}
+                result = stdio_diet_proxy.truncate_tool_result(original, max_bytes=1024)
+                wire = io.BytesIO()
+                mcp_probe.write_framed_message(wire, result)
+                self.assertLessEqual(len(wire.getvalue()) - 1, 1024)
+                self.assertTrue(result["isError"])
+                self.assertTrue(result["_mcp_diet"]["truncated"])
+                self.assertIn("pagination", result["content"][-1]["text"])
+
+    def test_exact_cap_preserves_original_result(self) -> None:
+        result = {"content": [{"type": "text", "text": "界" * 600}], "extra": [1, 2]}
+        wire = io.BytesIO()
+        mcp_probe.write_framed_message(wire, result)
+        self.assertIs(stdio_diet_proxy.truncate_tool_result(result, len(wire.getvalue()) - 1), result)
+
+    def test_content_length_body_can_arrive_in_short_reads(self) -> None:
+        class FragmentedPipe(io.BytesIO):
+            def read(self, size=-1):
+                return super().read(min(size, 3))
+
+        stream = FragmentedPipe()
+        for number in (1, 2):
+            mcp_probe.write_framed_message(stream, {"id": number, "result": "界"}, "content-length")
+        stream.seek(0)
+        for number in (1, 2):
+            self.assertEqual(mcp_probe.read_framed_message(stream),
+                             ({"id": number, "result": "界"}, "content-length"))
 
 
 class TestCliEnableRestoreDemoAndHook(unittest.TestCase):

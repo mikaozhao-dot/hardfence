@@ -69,10 +69,10 @@ def _cmd_stats(rest: List[str]) -> int:
 
 def print_help() -> None:
     print(
-        """hardfence v1.1.3 — Soft prompts get ignored. Deterministic zero-token guardrails.
+        """hardfence v1.1.4 — Soft prompts get ignored. Deterministic zero-token guardrails.
 
 Usage:
-  hardfence stats [--days 30|--all] [--json] [--reset]  (Show real cumulative tokens & USD saved)
+  hardfence stats [--days 30|--all] [--json] [--reset]  (Show estimated tokens & USD saved)
   hardfence autopsy [--days 7] [--fix] [--full-path] [--json]
   hardfence mcp-audit [--config <mcp.json>] [--json]
   hardfence mcp-diet <enable|restore|proxy> [--config <mcp.json>]
@@ -85,11 +85,11 @@ Usage:
   hardfence demo [skill|all] [--json]
   hardfence add <all|skill...> [--client auto|claude,cursor,codex,antigravity] [--scope user|project]
   hardfence remove <all|skill...> [--client auto|claude,cursor,codex,antigravity] [--scope user|project]
-  hardfence verify                           (Run full test suite + benchmark arena + zero-network audit)
+  hardfence verify                           (Run full test suite + benchmark arena + explicit import audit)
 
 Skills:
   1. token-autopsy      Autopsy local AI logs & block >32KB context vampires
-  2. mcp-diet           Fold 99k+ tokens of MCP schemas into 387 tokens (-99.6%)
+  2. mcp-diet           Expose two entry points and discover upstream tools on demand
   3. egress-shield      Decode hidden Unicode stego & block silent PII/secret leaks
   4. atomic-edit-guard  0ms SHA-256 CAS file locks & git-free instant undo ring
   5. slop-gate          0-token AST anti-cheat gate & .mdc/CLAUDE.md hard compiler
@@ -103,7 +103,7 @@ def main(argv: List[str] | None = None) -> int:
         print_help()
         return 0
     if args[0] in {"-v", "--version", "version"}:
-        print("hardfence 1.1.3")
+        print("hardfence 1.1.4")
         return 0
 
     cmd, rest = args[0], args[1:]

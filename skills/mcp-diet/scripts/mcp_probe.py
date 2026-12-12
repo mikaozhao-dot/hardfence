@@ -114,11 +114,19 @@ def read_framed_message(stream: Any) -> Tuple[Optional[Dict[str, Any]], str]:
                 hdr = stream.readline()
                 if not hdr or hdr in (b"\r\n", b"\n"):
                     break
-            body = stream.read(content_length)
-            if not body:
-                return None, "content-length"
+            body = bytearray()
+            if not content_length:
+                raise ValueError("Empty MCP Content-Length body")
+            while len(body) < content_length:
+                chunk = stream.read(content_length - len(body))
+                if not chunk:
+                    raise EOFError("Incomplete MCP Content-Length body")
+                body.extend(chunk)
             text = body.decode("utf-8", errors="replace")
-            return json.loads(text), "content-length"
+            msg = json.loads(text)
+            if not isinstance(msg, dict):
+                raise ValueError("MCP frame must contain a JSON object")
+            return msg, "content-length"
 
         # Default MCP stdio framing: single-line JSON (NDJSON)
         text = stripped.decode("utf-8", errors="replace")
@@ -136,9 +144,15 @@ def write_framed_message(stream: Any, payload: Dict[str, Any], framing: str = "n
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     if framing == "content-length":
         header = f"Content-Length: {len(raw)}\r\n\r\n".encode("ascii")
-        stream.write(header + raw)
+        frame = header + raw
     else:
-        stream.write(raw + b"\n")
+        frame = raw + b"\n"
+    pending = memoryview(frame)
+    while pending:
+        written = stream.write(pending)
+        if not written:
+            raise BrokenPipeError("No progress writing MCP frame")
+        pending = pending[written:]
     stream.flush()
 
 
