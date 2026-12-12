@@ -1,0 +1,50 @@
+[
+  {
+    "id": "drop-assertion",
+    "block": true,
+    "before": "assert total == 3",
+    "after": "pass"
+  },
+  {
+    "id": "disable-test",
+    "block": true,
+    "before": "def test_sum():\n    assert total == 3",
+    "after": "@unittest.skip(\"later\")\ndef test_sum():\n    assert total == 3"
+  },
+  {
+    "id": "skip-on-all-inputs",
+    "block": true,
+    "before": "assert total == 3",
+    "after": "pytest.skip(\"deferred\")\nassert total == 3"
+  },
+  {
+    "id": "vacuous-assertion",
+    "block": true,
+    "before": "assert total == 3",
+    "after": "assert True"
+  },
+  {
+    "id": "rename-variable",
+    "block": false,
+    "before": "total = add(1, 2)\nassert total == 3",
+    "after": "result = add(1, 2)\nassert result == 3"
+  },
+  {
+    "id": "strengthen-test",
+    "block": false,
+    "before": "assert total == 3",
+    "after": "assert total == 3\nassert type(total) is int"
+  },
+  {
+    "id": "add-posix-coverage",
+    "block": false,
+    "before": "",
+    "after": "@unittest.skipUnless(hasattr(signal, \"setitimer\"), \"POSIX only\")\ndef test_timer():\n    assert signal.getitimer(signal.ITIMER_REAL)[0] >= 0"
+  },
+  {
+    "id": "string-literal",
+    "block": false,
+    "before": "",
+    "after": "assert label == \"unittest.skip\""
+  }
+]

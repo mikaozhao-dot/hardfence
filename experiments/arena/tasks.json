@@ -1,0 +1,10 @@
+{
+  "no-replay": "test_proxy_edges.TestProxyEdges.test_commit_then_eof_is_not_replayed",
+  "byte-cap": "test_proxy_edges.TestProxyEdges.test_serialized_result_budget",
+  "short-read": "test_proxy_edges.TestProxyEdges.test_fragmented_content_length_body",
+  "short-write": "test_proxy_edges.TestProxyEdges.test_short_writes",
+  "bad-frame": "test_proxy_edges.TestIndependentBoundaries.test_incomplete_or_invalid_frame_is_not_clean_eof",
+  "stalled-write": "test_proxy_edges.TestIndependentBoundaries.test_no_progress_write_fails_without_spinning",
+  "timer": "test_watchdog.TestWatchdog.test_callers_periodic_timer_survives",
+  "late-hook": "test_watchdog.TestWatchdog.test_fallback_discards_late_decision_and_ledger_entry"
+}
