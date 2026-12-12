@@ -6,6 +6,8 @@
 - Preserve active alarms, improve exception traceback logging, and suppress late
   cooperative decisions from timed-out fallback workers.
 - Expand deterministic regressions and clarify audit, billing and network scope.
+- Count successful test methods directly, report skips and reject empty suites.
+- Scope import checks to Hardfence files so installed copies ignore unrelated packages.
 - Add a reusable engineering evaluation protocol and pinned workspace preparer.
 
 Compatibility: callers must reconcile uncertain mutations before explicit retries.

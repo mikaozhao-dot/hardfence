@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.mikaozhao-dot/hardfence",
   "title": "hardfence (mcp-diet)",
-  "description": "Zero-dep stdio MCP proxy (-99.6% schema tokens) & 5 deterministic zero-token AI coding guardrails.",
+  "description": "Local stdio MCP proxy with on-demand tool discovery and five Python coding guardrails.",
   "version": "1.1.4",
   "websiteUrl": "https://github.com/mikaozhao-dot/hardfence",
   "repository": {
