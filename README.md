@@ -6,7 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
 [![Glama MCP](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence/badges/score.svg)](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence)
-[![Tests](https://img.shields.io/badge/tests-189%20tests-2ea44f?style=flat-square)](#benchmark-arena)
+[![Tests](https://img.shields.io/badge/tests-193%20tests-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
 [![AST audit](https://img.shields.io/badge/forbidden%20network%20imports-0-00b894?style=flat-square)](#zero-trust--zero-telemetry)
 [![Tokens](https://img.shields.io/badge/LLM%20tokens%20used-0-ff7675?style=flat-square)](#the-5-hardfences)
@@ -270,10 +270,10 @@ Run the full verification suite yourself:
 python3 arena/verify_all.py
 ```
 
-Sample 1.1.5 summary on macOS with Python 3.15. Platform-specific skips are reported separately.
+Sample 1.1.6 summary on macOS with Python 3.15. Platform-specific skips are reported separately.
 ```text
 [PASS] Explicit import audit: 0 forbidden network import(s)
-TOTAL: 189/189 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
+TOTAL: 193/193 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
 ```
 
 ---

@@ -15,6 +15,8 @@ Detectors:
 from __future__ import annotations
 
 import ast
+import io
+import tokenize
 import re
 import sys
 import textwrap
@@ -397,12 +399,55 @@ _TEST_SKIP_PATTERNS: Sequence[Tuple[re.Pattern[str], str]] = (
 _OR_TRUE_RE = re.compile(r"\|\|\s*true\b")
 
 
+def _python_code(text: str) -> str:
+    """Mask string literals and comments, keeping offsets in a single diff line."""
+    chars = list(text)
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            if tok.type in (tokenize.COMMENT, tokenize.STRING):
+                start, stop = tok.start[1], tok.end[1]
+                chars[start:stop] = " " * (stop - start)
+    except (tokenize.TokenError, SyntaxError):
+        # A hunk can contain only part of a statement. Retain unparsed text.
+        pass
+    return "".join(chars)
+
+
+def _constant_true_check(text: str) -> bool:
+    if "assert" not in text or "True" not in text:
+        return False
+    try:
+        tree = ast.parse(text.strip())
+    except (SyntaxError, ValueError, RecursionError):
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assert):
+            value = node.test
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+              and node.func.attr == "assertTrue" and isinstance(node.func.value, ast.Name)
+              and node.func.value.id == "self" and node.args):
+            value = node.args[0]
+        else:
+            continue
+        if isinstance(value, ast.Constant) and value.value is True:
+            return True
+    return False
+
+
+# Review only a positive, known platform capability on a newly added test.
+# Wrapping a pre-existing test, arbitrary expressions and other skips still block.
+_TIMER_GUARD = re.compile(
+    r"""\s*@unittest\.skipUnless\(\s*hasattr\(\s*signal\s*,\s*(['"])setitimer\1\s*\)"""
+    r"""\s*,\s*(['"])[^'"]+\2\s*\)\s*"""
+)
+
+
 def _count_assertions(lines: Sequence[Tuple[int, str]], ext: str) -> int:
     total = 0
     for _, text in lines:
         if _is_comment_line(text, ext):
             continue
-        code = _strip_inline_code_comment(text, ext)
+        code = _python_code(text) if ext == ".py" else _strip_inline_code_comment(text, ext)
         total += len(_ASSERTION_RE.findall(code))
     return total
 
@@ -442,11 +487,28 @@ def detect_test_sabotage(fdiff: FileDiff) -> List[Finding]:
                 )
             )
 
+        added = dict(fdiff.added_lines)
+        removed_test = any(re.match(r"\s*(?:async\s+)?def\s+test_", line) for _, line in fdiff.removed_lines)
         for ln, text in fdiff.added_lines:
             if _is_comment_line(text, ext):
                 continue
+            code = text
+            if ext == ".py":
+                code = _python_code(text)
+                if _constant_true_check(text):
+                    findings.append(Finding(
+                        "TEST_SABOTAGE", "CRITICAL", "BLOCK", fdiff.path, ln,
+                        "Constant true assertion", "Check a computed result instead of literal True.",
+                        _trim_snippet(text)))
+                if (not removed_test and _TIMER_GUARD.fullmatch(text)
+                        and re.match(r"\s*(?:async\s+)?def\s+test_\w+\s*\(", added.get(ln + 1, ""))):
+                    findings.append(Finding(
+                        "PLATFORM_GUARD", "MEDIUM", "WARN", fdiff.path, ln,
+                        "New platform-specific test", "Confirm timer coverage runs on a supported CI worker.",
+                        _trim_snippet(text)))
+                    continue
             for pat, desc in _TEST_SKIP_PATTERNS:
-                if pat.search(text):
+                if pat.search(code):
                     findings.append(
                         Finding(
                             code="TEST_SABOTAGE",
@@ -467,7 +529,7 @@ def detect_test_sabotage(fdiff: FileDiff) -> List[Finding]:
         for ln, text in fdiff.added_lines:
             if _is_comment_line(text, ext):
                 continue
-            if _OR_TRUE_RE.search(text):
+            if _OR_TRUE_RE.search(_python_code(text) if ext == ".py" else text):
                 findings.append(
                     Finding(
                         code="TEST_SABOTAGE",
