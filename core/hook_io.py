@@ -86,6 +86,8 @@ def emit_hook_decision(
             from core.savings_ledger import record_saving_event
 
             skill, tok_saved, bytes_saved = _infer_skill_and_savings(reason, details)
+            if hook_expired():
+                return EXIT_ALLOW
             record_saving_event(
                 skill=skill,
                 action="hook_block",
@@ -103,6 +105,8 @@ def emit_hook_decision(
     if details:
         payload["details"] = details
 
+    if hook_expired():
+        return EXIT_ALLOW
     if as_json:
         sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     elif blocked:
