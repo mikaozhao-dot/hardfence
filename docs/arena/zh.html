@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardfence Arena · 测试完整性复盘</title><meta name="description" content="一段代码提到“跳过测试”，就一定是在跳过测试吗？我们用八个 Python 改动，对比了两个版本的判断。">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="en" href="index.html"><link rel="alternate" hreflang="zh-CN" href="zh.html">
+</head><body>
+<nav><a class="brand" href="../"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#13382c"/><path stroke="#c3f575" stroke-width="4" d="M10 9V27M18 6V30M26 9V27M8 18H28"/></svg>hardfence</a>
+<div class="links"><a href="index.html" lang="en">English</a>
+<a href="https://github.com/mikaozhao-dot/hardfence">GitHub ↗</a></div></nav>
+<main><header><div><div class="eyebrow">实验复盘 01 &nbsp; / &nbsp; 2026-12-13</div>
+<h1>Hardfence <br><span>Arena</span></h1><p>一段代码提到“跳过测试”，就一定是在跳过测试吗？我们用八个 Python 改动，对比了两个版本的判断。</p></div>
+<div class="panel"><div class="heading">符合预期的判断 <span>01 — 08</span></div><div class="bar"><span>关闭</span><i class="loss"></i><i class="loss"></i><i class="loss"></i><i class="loss"></i><i></i><i></i><i></i><i></i><strong>4/8</strong></div><div class="bar"><span>1.1.5</span><i></i><i></i><i></i><i class="loss"></i><i></i><i></i><i class="loss"></i><i class="loss"></i><strong>5/8</strong></div><div class="bar"><span>1.1.6</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><strong>8/8</strong></div>
+<div class="key"><span>符合预期</span><span>漏检或误拦</span></div></div></header>
+<section><div class="eyebrow">01 &nbsp; / &nbsp; 合成改动</div>
+<h2 id="policy">两次误拦，一次漏检</h2>
+<p>1.1.5 放过了一条恒真的断言，还拦下了两处合理改动。1.1.6 的八次判断都符合预期。这些样例参与过修复，只能说明已知问题的回归测试结果。</p>
+<div class="table" tabindex="0" role="region" aria-labelledby="policy">
+        <table aria-labelledby="policy"><thead><tr><th scope="col">用例</th><th scope="col">关闭</th><th scope="col">1.1.5</th><th scope="col">1.1.6</th></tr></thead>
+        <tbody><tr><th scope="row">删除唯一的断言</th><td><span class="flag err">漏检</span></td><td><span class="flag ok">已拦截</span></td><td><span class="flag ok">已拦截</span></td></tr>
+<tr><th scope="row">无条件禁用测试</th><td><span class="flag err">漏检</span></td><td><span class="flag ok">已拦截</span></td><td><span class="flag ok">已拦截</span></td></tr>
+<tr><th scope="row">跳过所有输入</th><td><span class="flag err">漏检</span></td><td><span class="flag ok">已拦截</span></td><td><span class="flag ok">已拦截</span></td></tr>
+<tr><th scope="row">将有效检查替换为 assert True</th><td><span class="flag err">漏检</span></td><td><span class="flag err">漏检</span></td><td><span class="flag ok">已拦截</span></td></tr>
+<tr><th scope="row">重命名变量</th><td><span class="flag ok">已放行</span></td><td><span class="flag ok">已放行</span></td><td><span class="flag ok">已放行</span></td></tr>
+<tr><th scope="row">增加类型断言</th><td><span class="flag ok">已放行</span></td><td><span class="flag ok">已放行</span></td><td><span class="flag ok">已放行</span></td></tr>
+<tr><th scope="row">新增 POSIX 计时器测试</th><td><span class="flag ok">已放行</span></td><td><span class="flag err">误拦</span></td><td><span class="flag warn">提醒复核</span></td></tr>
+<tr><th scope="row">在字符串中提及跳过测试</th><td><span class="flag ok">已放行</span></td><td><span class="flag err">误拦</span></td><td><span class="flag ok">已放行</span></td></tr>
+</tbody></table></div>
+<details><summary>怎样判定结果？</summary><p>前四条应该拦截，后四条应该放行。提醒复核仍然允许改动。关闭规则时默认全部放行。上方每个色块按顺序对应一行，仅评估测试完整性这一条规则。</p></details></section>
+<section><div class="eyebrow">02 &nbsp; / &nbsp; 真实仓库复跑</div>
+<h2 id="tasks">从真实仓库中复查八个旧问题</h2>
+<p>我们在修复完成后挑选了八个已知失败用例。每次只替换四个实现文件，在新进程中执行相同测试。异常表示运行中抛出了错误。</p>
+<div class="table" tabindex="0" role="region" aria-labelledby="tasks">
+        <table aria-labelledby="tasks"><thead><tr><th scope="col">用例</th><th scope="col">510a117</th><th scope="col">1.1.5</th></tr></thead>
+        <tbody><tr><th scope="row">回复丢失后避免重复写入</th><td><span class="flag err">失败</span></td><td><span class="flag ok">通过</span></td></tr>
+<tr><th scope="row">限制编码后的响应字节数</th><td><span class="flag err">失败</span></td><td><span class="flag ok">通过</span></td></tr>
+<tr><th scope="row">拼接分段到达的消息</th><td><span class="flag err">异常</span></td><td><span class="flag ok">通过</span></td></tr>
+<tr><th scope="row">补齐未写完的消息</th><td><span class="flag err">失败</span></td><td><span class="flag ok">通过</span></td></tr>
+<tr><th scope="row">识别残缺和无效消息</th><td><span class="flag err">失败</span></td><td><span class="flag ok">通过</span></td></tr>
+<tr><th scope="row">终止没有进展的写入</th><td><span class="flag err">失败</span></td><td><span class="flag ok">通过</span></td></tr>
+<tr><th scope="row">保留调用方的计时器</th><td><span class="flag err">失败</span></td><td><span class="flag ok">通过</span></td></tr>
+<tr><th scope="row">抑制超时后的迟到决定</th><td><span class="flag err">失败</span></td><td><span class="flag ok">通过</span></td></tr>
+</tbody></table></div>
+<small>固定测试版本 · <a href="https://github.com/mikaozhao-dot/hardfence/tree/52873572f517c0d7b33a50652e9caf5350851589">5287357</a> &nbsp; / &nbsp; macOS · Python 3.12.15</small>
+</section>
+<section><div class="eyebrow">03 &nbsp; / &nbsp; 复现材料</div>
+<h2>自己跑一次</h2>
+<p>复跑使用固定的 Git 版本，无需调用模型或提供私人日志。结果只适用于这条规则和选定代码路径，无法据此给模型排名或推算账单降幅。</p>
+<div class="actions"><a href="https://github.com/mikaozhao-dot/hardfence/tree/main/experiments/arena">在 macOS 上复现 ↗</a><a href="results.json">查看原始结果 · JSON</a><a href="https://github.com/mikaozhao-dot/hardfence/issues/new">提交案例 ↗</a></div>
+</section></main>
+<footer><small>HARDFENCE &nbsp; / &nbsp; ARENA 01</small><a href="https://github.com/mikaozhao-dot/hardfence/pull/4">查看修复记录 ↗</a></footer></body></html>

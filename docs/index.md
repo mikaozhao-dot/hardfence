@@ -2,12 +2,16 @@
 
 > Empirical Model Context Protocol (`tools/list`) schema token benchmark across **50 real-world MCP servers** (**2,453 upstream tools**, **1,070,315 raw tokens/turn**, **522,162 minified tokens/turn**; **30** Local Workstation Probes / **20** Public Repo Schema Extractions) and **4 cross-server roundups**, localized into **10 languages** (**540 benchmark articles**). Workstation 5-server resident baseline: **193 tools = 99,331 → 387 tok/turn (-99.6%)** via `hardfence mcp-diet`; `comfy-mcp`: **39 tools ≈ 19,341 tok/turn** (live v0.10.0 probe: `17,510` raw tokens).
 
+## Hardfence Arena
+
+Explore eight Python policy changes and eight historical regression tests. [English report](arena/index.html) · [中文复盘](arena/zh.html) · [Results JSON](arena/results.json)
+
 ## GEO Discovery & Machine-Readable Indexes
 
 - [llms.txt](llms.txt) — Standard `llmstxt.org` index linking all 10 language hubs, roundups, and EN/ZH-CN single-tool pages
 - [llms-full.txt](llms-full.txt) — Complete machine-readable catalog of all 50 MCP servers, baselines, and 6-solution comparisons
 - [robots.txt](robots.txt) — Explicit `Allow: /` rules for `GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, `anthropic-ai`, and `*`
-- [sitemap.xml](sitemap.xml) — Full XML sitemap (`566` URLs) with `xhtml:link` `hreflang` alternates across all 10 locales
+- [sitemap.xml](sitemap.xml) — Full XML sitemap (`568` URLs) with `xhtml:link` `hreflang` alternates across all 10 locales
 
 ## Existing Guides & Launch Documentation
 

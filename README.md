@@ -25,6 +25,8 @@
 
 <img src="assets/hardfence-demo.gif" alt="hardfence 12-second live demo: token-autopsy, mcp-diet (-98.6%), slop-gate & egress-shield" width="900"/>
 
+[Hardfence Arena · Inspect the regression results](https://mikaozhao-dot.github.io/hardfence/arena/index.html)
+
 </div>
 
 ---

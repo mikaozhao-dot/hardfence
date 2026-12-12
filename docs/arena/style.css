@@ -1,0 +1,57 @@
+:root{--ink:#122720;--soft:#50655c;--paper:#f6f7f2;--line:#d4dbd3;--green:#126348;--lime:#c3f575;--bad:#a43920;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+a{color:inherit;text-underline-offset:4px}
+a:hover{color:var(--green)}
+a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #168965;outline-offset:4px}
+main,nav,footer{width:min(1100px,91%);margin:auto}
+nav,footer,.heading,.brand,.links{display:flex;align-items:center;justify-content:space-between;gap:20px}
+nav{padding:22px 0;border-bottom:1px solid var(--line)}
+nav a{text-decoration:none;font-size:14px;font-weight:600}
+.brand{font-weight:740;font-size:20px;letter-spacing:-.8px;gap:10px}
+.brand svg{width:33px}
+header{display:grid;grid-template-columns:1fr .92fr;gap:6%;align-items:center;padding:58px 0 52px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(50px,6.3vw,82px);line-height:1.01;letter-spacing:-.068em;font-weight:710;margin:19px 0 22px}
+h1 span{color:var(--green)}
+p{color:var(--soft);max-width:67ch}
+header p{font-size:18px;max-width:46ch}
+.eyebrow,.flag,small,.version,code{font:600 12px/1.5 var(--mono);letter-spacing:.045em}
+.eyebrow{color:var(--green);text-transform:uppercase}
+.panel{background:#102f27;color:#fcfff7;border-radius:18px;padding:30px;box-shadow:0 6px 0 #d9e2d2}
+.panel .heading{color:#d4e4db;letter-spacing:.04em;font:13px var(--mono)}
+.panel .flag{color:var(--lime)}
+.bar{display:grid;grid-template-columns:75px repeat(8,1fr) 38px;gap:5px;align-items:center;font:600 14px var(--mono);margin-top:23px}
+.bar i{display:block;height:26px;border-radius:3px;background:var(--lime)}
+.bar .loss{background:repeating-linear-gradient(135deg,#733c31 0 4px,#f8a086 4px 6px)}
+.bar strong{text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:22px;color:#d4e4db;font-size:13px;margin:26px 0 0;border-top:1px solid #39574d;padding-top:16px}
+.key span:before{content:"";display:inline-block;width:9px;height:9px;background:var(--lime);margin-right:7px;border-radius:2px}
+.key span+span:before{background:#f8a086}
+section{border-top:1px solid var(--line);padding:42px 0 50px}
+h2{font-size:clamp(25px,3vw,38px);line-height:1.2;letter-spacing:-.04em;margin:9px 0 14px}
+:lang(zh-CN) h2{letter-spacing:0}
+.table{margin:23px 0 16px;border:1px solid var(--line);border-radius:13px;overflow:auto;background:#fff}
+table{border-spacing:0;width:100%;font-size:15px;text-align:left}
+td,th{border-bottom:1px solid #e2e7e0;padding:12px 18px}
+thead{color:var(--soft);background:#edf1e9;font-size:13px}
+tbody th{font-weight:560;min-width:185px}
+td,th:not(:first-child){width:17%;white-space:nowrap;text-align:center}
+tr:last-child>*{border-bottom:none}
+thead tr:last-child>*{border-bottom:1px solid var(--line)}
+tbody tr:hover{background:#fafbf6}
+.flag{display:inline-block;border-radius:5px;padding:4px 9px}
+.ok{color:#0b6240;background:#e4f4e9}
+.err{color:var(--bad);background:#fcedea}
+.warn{color:#765101;background:#fff1bf}
+summary{cursor:pointer;font-weight:590;color:var(--green)}
+details p{margin:12px 0}
+small{color:var(--soft)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.actions a{display:inline-block;border-radius:8px;padding:10px 16px;background:var(--ink);color:white;text-decoration:none;font-size:14px;font-weight:600}
+.actions a+ a{background:transparent;color:var(--ink);border:1px solid #97a99e}
+.actions a:hover{background:var(--lime);color:var(--ink)}
+footer{padding:23px 0 34px;border-top:1px solid var(--line);font-size:14px}
+@media(max-width:800px){header{grid-template-columns:1fr;gap:28px;padding:35px 0}h1{font-size:54px}h1 br{display:none}header p{font-size:16px}section{padding:30px 0}nav{padding:15px 0}.links{gap:14px}.brand{font-size:18px}.panel{padding:21px}.bar{grid-template-columns:58px repeat(8,1fr) 34px;gap:4px;font-size:12px}.bar i{height:20px}th,td{padding:11px 6px;font-size:13px}tbody th{min-width:105px}.flag{font-size:11px;letter-spacing:0;padding:3px 5px}.key{gap:10px;font-size:12px}footer{flex-wrap:wrap;gap:10px}}
+@media(max-width:410px){h1{font-size:46px}.panel{padding:16px}.bar{gap:3px}.brand svg{width:27px}.links{gap:10px}nav a{font-size:13px}.table{margin-inline:-5px}}
+@media(max-width:365px){tbody th{min-width:80px;overflow-wrap:anywhere}td,th{padding:10px 4px}.flag{padding:3px 4px;white-space:normal}}

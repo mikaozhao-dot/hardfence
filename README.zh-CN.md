@@ -24,6 +24,8 @@
 
 <img src="assets/hardfence-demo.gif" alt="hardfence 12 秒核心护栏实景演示：账单尸检、MCP 瘦身 98.6%、反屎山与隐写查杀" width="900"/>
 
+[Hardfence Arena · 查看测试复盘和逐项结果](https://mikaozhao-dot.github.io/hardfence/arena/zh.html)
+
 </div>
 
 ---

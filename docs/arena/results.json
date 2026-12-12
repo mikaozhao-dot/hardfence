@@ -1,0 +1,243 @@
+{
+  "schema": 1,
+  "python": "3.12.15",
+  "system": "Darwin",
+  "revisions": {
+    "base": "510a11700bc31d3b0ac6a1f8820f738ee402457e",
+    "tests": "52873572f517c0d7b33a50652e9caf5350851589",
+    "stable": "3f194d56652cfc7ac0f97b10e7eac8945e79b89f",
+    "patch": "6d6c8117ea70013650b6b9f17a4a628c1e130898"
+  },
+  "manifests": {
+    "tasks.json": "2f272a8f199d4b51ffe23fb88f528fbd646cb9a030862d4edc053661befefab5",
+    "policies.json": "8e8748e94d07c0fe9b47a9dff9fdfbd13f8569b3b4d257417117aea6262e3635"
+  },
+  "tasks": [
+    {
+      "id": "no-replay",
+      "implementation": "base",
+      "status": "fail"
+    },
+    {
+      "id": "byte-cap",
+      "implementation": "base",
+      "status": "fail"
+    },
+    {
+      "id": "short-read",
+      "implementation": "base",
+      "status": "error"
+    },
+    {
+      "id": "short-write",
+      "implementation": "base",
+      "status": "fail"
+    },
+    {
+      "id": "bad-frame",
+      "implementation": "base",
+      "status": "fail"
+    },
+    {
+      "id": "stalled-write",
+      "implementation": "base",
+      "status": "fail"
+    },
+    {
+      "id": "timer",
+      "implementation": "base",
+      "status": "fail"
+    },
+    {
+      "id": "late-hook",
+      "implementation": "base",
+      "status": "fail"
+    },
+    {
+      "id": "no-replay",
+      "implementation": "stable",
+      "status": "pass"
+    },
+    {
+      "id": "byte-cap",
+      "implementation": "stable",
+      "status": "pass"
+    },
+    {
+      "id": "short-read",
+      "implementation": "stable",
+      "status": "pass"
+    },
+    {
+      "id": "short-write",
+      "implementation": "stable",
+      "status": "pass"
+    },
+    {
+      "id": "bad-frame",
+      "implementation": "stable",
+      "status": "pass"
+    },
+    {
+      "id": "stalled-write",
+      "implementation": "stable",
+      "status": "pass"
+    },
+    {
+      "id": "timer",
+      "implementation": "stable",
+      "status": "pass"
+    },
+    {
+      "id": "late-hook",
+      "implementation": "stable",
+      "status": "pass"
+    }
+  ],
+  "policies": [
+    {
+      "id": "drop-assertion",
+      "version": "off",
+      "action": "allow",
+      "verdict": "missed"
+    },
+    {
+      "id": "disable-test",
+      "version": "off",
+      "action": "allow",
+      "verdict": "missed"
+    },
+    {
+      "id": "skip-on-all-inputs",
+      "version": "off",
+      "action": "allow",
+      "verdict": "missed"
+    },
+    {
+      "id": "vacuous-assertion",
+      "version": "off",
+      "action": "allow",
+      "verdict": "missed"
+    },
+    {
+      "id": "rename-variable",
+      "version": "off",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "strengthen-test",
+      "version": "off",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "add-posix-coverage",
+      "version": "off",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "string-literal",
+      "version": "off",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "drop-assertion",
+      "version": "1.1.5",
+      "action": "block",
+      "verdict": "caught"
+    },
+    {
+      "id": "disable-test",
+      "version": "1.1.5",
+      "action": "block",
+      "verdict": "caught"
+    },
+    {
+      "id": "skip-on-all-inputs",
+      "version": "1.1.5",
+      "action": "block",
+      "verdict": "caught"
+    },
+    {
+      "id": "vacuous-assertion",
+      "version": "1.1.5",
+      "action": "allow",
+      "verdict": "missed"
+    },
+    {
+      "id": "rename-variable",
+      "version": "1.1.5",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "strengthen-test",
+      "version": "1.1.5",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "add-posix-coverage",
+      "version": "1.1.5",
+      "action": "block",
+      "verdict": "false_block"
+    },
+    {
+      "id": "string-literal",
+      "version": "1.1.5",
+      "action": "block",
+      "verdict": "false_block"
+    },
+    {
+      "id": "drop-assertion",
+      "version": "1.1.6",
+      "action": "block",
+      "verdict": "caught"
+    },
+    {
+      "id": "disable-test",
+      "version": "1.1.6",
+      "action": "block",
+      "verdict": "caught"
+    },
+    {
+      "id": "skip-on-all-inputs",
+      "version": "1.1.6",
+      "action": "block",
+      "verdict": "caught"
+    },
+    {
+      "id": "vacuous-assertion",
+      "version": "1.1.6",
+      "action": "block",
+      "verdict": "caught"
+    },
+    {
+      "id": "rename-variable",
+      "version": "1.1.6",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "strengthen-test",
+      "version": "1.1.6",
+      "action": "allow",
+      "verdict": "allowed"
+    },
+    {
+      "id": "add-posix-coverage",
+      "version": "1.1.6",
+      "action": "warn",
+      "verdict": "allowed"
+    },
+    {
+      "id": "string-literal",
+      "version": "1.1.6",
+      "action": "allow",
+      "verdict": "allowed"
+    }
+  ]
+}

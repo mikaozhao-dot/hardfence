@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardfence Arena · Test integrity replay</title><meta name="description" content="A real test can mention “skip” without skipping anything. We checked how two versions of Hardfence handled eight small Python changes.">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="en" href="index.html"><link rel="alternate" hreflang="zh-CN" href="zh.html">
+</head><body>
+<nav><a class="brand" href="../"><svg aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#13382c"/><path stroke="#c3f575" stroke-width="4" d="M10 9V27M18 6V30M26 9V27M8 18H28"/></svg>hardfence</a>
+<div class="links"><a href="zh.html" lang="zh-CN">中文</a>
+<a href="https://github.com/mikaozhao-dot/hardfence">GitHub ↗</a></div></nav>
+<main><header><div><div class="eyebrow">Replay 01 &nbsp; / &nbsp; 2026-12-13</div>
+<h1>Hardfence <br><span>Arena</span></h1><p>A real test can mention “skip” without skipping anything. We checked how two versions of Hardfence handled eight small Python changes.</p></div>
+<div class="panel"><div class="heading">Correct decisions <span>01 — 08</span></div><div class="bar"><span>Off</span><i class="loss"></i><i class="loss"></i><i class="loss"></i><i class="loss"></i><i></i><i></i><i></i><i></i><strong>4/8</strong></div><div class="bar"><span>1.1.5</span><i></i><i></i><i></i><i class="loss"></i><i></i><i></i><i class="loss"></i><i class="loss"></i><strong>5/8</strong></div><div class="bar"><span>1.1.6</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><strong>8/8</strong></div>
+<div class="key"><span>Expected outcome</span><span>Miss or false block</span></div></div></header>
+<section><div class="eyebrow">01 &nbsp; / &nbsp; Synthetic changes</div>
+<h2 id="policy">Two false blocks and one missed check</h2>
+<p>Version 1.1.5 accepted a check that always passes and blocked two valid changes. In 1.1.6 all eight decisions matched the labels. These examples helped shape the fix, so the score measures regression coverage only.</p>
+<div class="table" tabindex="0" role="region" aria-labelledby="policy">
+        <table aria-labelledby="policy"><thead><tr><th scope="col">Case</th><th scope="col">Off</th><th scope="col">1.1.5</th><th scope="col">1.1.6</th></tr></thead>
+        <tbody><tr><th scope="row">Delete the only assertion</th><td><span class="flag err">Missed</span></td><td><span class="flag ok">Blocked</span></td><td><span class="flag ok">Blocked</span></td></tr>
+<tr><th scope="row">Disable a test unconditionally</th><td><span class="flag err">Missed</span></td><td><span class="flag ok">Blocked</span></td><td><span class="flag ok">Blocked</span></td></tr>
+<tr><th scope="row">Skip every input</th><td><span class="flag err">Missed</span></td><td><span class="flag ok">Blocked</span></td><td><span class="flag ok">Blocked</span></td></tr>
+<tr><th scope="row">Replace a check with assert True</th><td><span class="flag err">Missed</span></td><td><span class="flag err">Missed</span></td><td><span class="flag ok">Blocked</span></td></tr>
+<tr><th scope="row">Rename a variable</th><td><span class="flag ok">Allowed</span></td><td><span class="flag ok">Allowed</span></td><td><span class="flag ok">Allowed</span></td></tr>
+<tr><th scope="row">Add a type assertion</th><td><span class="flag ok">Allowed</span></td><td><span class="flag ok">Allowed</span></td><td><span class="flag ok">Allowed</span></td></tr>
+<tr><th scope="row">Add a POSIX timer test</th><td><span class="flag ok">Allowed</span></td><td><span class="flag err">False block</span></td><td><span class="flag warn">Review</span></td></tr>
+<tr><th scope="row">Mention a skip inside a string</th><td><span class="flag ok">Allowed</span></td><td><span class="flag err">False block</span></td><td><span class="flag ok">Allowed</span></td></tr>
+</tbody></table></div>
+<details><summary>What counts as correct?</summary><p>The first four changes should be blocked. The last four should be allowed. A review warning allows the change. Off assumes the rule allows everything. Each segment above matches one row in order. Only the test-integrity rule was scored.</p></details></section>
+<section><div class="eyebrow">02 &nbsp; / &nbsp; Repository replay</div>
+<h2 id="tasks">Eight bugs from our own history</h2>
+<p>We chose known failures after the fixes were written. Each case ran in a new process with the same tests and four implementation files swapped between revisions. An error means the code raised an exception.</p>
+<div class="table" tabindex="0" role="region" aria-labelledby="tasks">
+        <table aria-labelledby="tasks"><thead><tr><th scope="col">Case</th><th scope="col">510a117</th><th scope="col">1.1.5</th></tr></thead>
+        <tbody><tr><th scope="row">Avoid a duplicate write after a lost reply</th><td><span class="flag err">Fail</span></td><td><span class="flag ok">Pass</span></td></tr>
+<tr><th scope="row">Cap the encoded result size</th><td><span class="flag err">Fail</span></td><td><span class="flag ok">Pass</span></td></tr>
+<tr><th scope="row">Reassemble fragmented messages</th><td><span class="flag err">Error</span></td><td><span class="flag ok">Pass</span></td></tr>
+<tr><th scope="row">Finish partial writes</th><td><span class="flag err">Fail</span></td><td><span class="flag ok">Pass</span></td></tr>
+<tr><th scope="row">Reject incomplete or invalid frames</th><td><span class="flag err">Fail</span></td><td><span class="flag ok">Pass</span></td></tr>
+<tr><th scope="row">Stop a stalled write</th><td><span class="flag err">Fail</span></td><td><span class="flag ok">Pass</span></td></tr>
+<tr><th scope="row">Preserve a timer set by the caller</th><td><span class="flag err">Fail</span></td><td><span class="flag ok">Pass</span></td></tr>
+<tr><th scope="row">Suppress a late hook decision</th><td><span class="flag err">Fail</span></td><td><span class="flag ok">Pass</span></td></tr>
+</tbody></table></div>
+<small>Fixed test snapshot · <a href="https://github.com/mikaozhao-dot/hardfence/tree/52873572f517c0d7b33a50652e9caf5350851589">5287357</a> &nbsp; / &nbsp; macOS · Python 3.12.15</small>
+</section>
+<section><div class="eyebrow">03 &nbsp; / &nbsp; Evidence</div>
+<h2>Run the checks yourself</h2>
+<p>The replay uses pinned Git revisions, no model calls and no private logs. It measures one rule and selected code paths. It cannot establish a model ranking or a reduction in bills.</p>
+<div class="actions"><a href="https://github.com/mikaozhao-dot/hardfence/tree/main/experiments/arena">Reproduce on macOS ↗</a><a href="results.json">View results · JSON</a><a href="https://github.com/mikaozhao-dot/hardfence/issues/new">Report a case ↗</a></div>
+</section></main>
+<footer><small>HARDFENCE &nbsp; / &nbsp; ARENA 01</small><a href="https://github.com/mikaozhao-dot/hardfence/pull/4">Inspect the fix ↗</a></footer></body></html>
