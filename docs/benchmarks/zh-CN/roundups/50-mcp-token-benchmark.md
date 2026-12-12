@@ -2,7 +2,7 @@
 
 # 50 个 MCP 工具实测总表：Token 上下文膨胀分析与工程化压缩评测
 
-> **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 开源协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。为确保评测客观可信，下文对所有对比方案均如实列出其架构优势、适用边界与一手仓库/文档链接，对 `hardfence` 自身的短板（目前仅支持本地 `stdio`、无 Web GUI、无远程 HTTP/OAuth 代理、硬性要求 Python `>=3.11`、仅做 `16KB` 硬截断而不做无损 JSON 重编码）也同样如实披露；所有本机实测数据均可通过 `uvx hardfence mcp-audit` 在零联网环境下离线复现。
+> **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 开源协议；历史评测基线 `v1.1.3`，2026-12-13 核实当前 PyPI / GitHub Release 版本为 `v1.1.6`；npm 注册表未发布，仅提供 GitHub 安装包；Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。为确保评测客观可信，下文对所有对比方案均如实列出其架构优势、适用边界与一手仓库/文档链接，对 `hardfence` 自身的短板（目前仅支持本地 `stdio`、无 Web GUI、无远程 HTTP/OAuth 代理、硬性要求 Python `>=3.11`、默认 `16 KiB` 仅约束序列化调用结果而非全传输上限）也同样如实披露。安装后离线演示请用 `hardfence demo all`（`uvx` 首次运行可能下载；`mcp-audit` 会按配置启动上游 `stdio` 服务，请仅审计可信配置，上游进程可能联网或产生费用）。
 
 当 AI 编码与自动化助手（Claude Code、Cursor、Codex CLI、Antigravity）从“只读几个本地文件”走向“同时挂载视频剪辑、云原生运维、缺陷追踪、数据库与办公 SaaS”时，MCP（Model Context Protocol）带来的上下文账单膨胀会迅速从隐性成本变成生产瓶颈。许多团队在排查为什么 200k 上下文窗口几十分钟就触顶、或者为什么开启了 Prompt Caching 依然产生高额账单时，往往只盯着对话正文，却忽略了每一轮请求前端静默注入的 **`tools/list` JSON Schema 基础税**。
 
@@ -59,7 +59,7 @@
 | `gbrain` | 个人/团队知识库与记忆检索 | 本机实测 | 9 | **3,471** | 386 | 3,095 | 387 | -88.9% | [gbrain](../tools/gbrain.md) |
 | **5 项常驻合计** | **标准默认工作站配置** | **本机实测** | **193** | **99,331** | **515** | **43,158** | **387** | **-99.6%** | — |
 
-如果在此基础上把本地动态素材生成用的 [`comfy-mcp`](../tools/comfy-mcp.md)（**39 工具 ≈ 19,341 tok/轮**；注：本地 `comfy_mcp` v0.10.0 实时探针测得 `39` 工具 = `17,510` raw tokens）一并打开，**6 个服务合计 232 个工具 = 118,672 tok/轮（>118,000 tok/轮）**——这意味着在用户尚未发出任何任务指令前，超过半个 200k 上下文窗口已经被静态工具定义占满。而将这组本地 `stdio` 服务统一收口到单个 `hardfence mcp-diet` 微内核后，常驻 5 项合计的 Schema 固定税直接从 **99,331 tok/轮** 降至 **387 tok/轮（`-99.6%`）**。
+如果在此基础上把本地动态素材生成用的 [`comfy-mcp`](../tools/comfy-mcp.md)（**39 工具 ≈ 19,341 tok/轮**；注：本地 `comfy_mcp` v0.10.0 实时探针测得 `39` 工具 = `17,510` raw tokens）一并打开，**6 个服务合计 232 个工具 = 118,672 tok/轮（>118,000 tok/轮）**——这意味着在用户尚未发出任何任务指令前，超过半个 200k 上下文窗口已经被静态工具定义占满。而将这组本地 `stdio` 服务统一收口到单个 `hardfence mcp-diet` 微内核后，常驻 5 项合计的 Schema 估算体积从 **99,331 tok/轮** 降至 **387 tok/轮（`-99.6%`）**。*（口径说明：`99,331 → 387` 仅指该特定工作站 193 个工具与代理入口的 Schema 估算体积差，不等于每轮固定计费、实际省钱 99.6% 或性能提升；实际节省取决于前缀缓存、模型定价、检索与调用流量及重试情况。）*
 
 ---
 
@@ -156,7 +156,7 @@
 | **[`mcpproxy-go`](https://github.com/smart-mcp-proxy/mcpproxy-go)** | 第一层 + 安全隔离 | Go 本地守护进程 + BM25 检索（`retrieve_tools`、`describe_tool`、`call_tool_read/write/destructive`）+ TPA 工具投毒隔离 + SARIF 扫描 | MIT / Go | BM25 Top-K 按需发现（绕过 Cursor 40 工具 / OpenAI 128 函数上限） | 安全护栏最强（工具投毒隔离 + Snyk/Semgrep/Trivy 集成）；同时聚合 `stdio` 与 HTTP/SSE 并自带 Web UI | 需要常驻守护进程与隔离审批流程，个人轻量栈运维偏重；不做第二层无损 JSON 结构压缩 |
 | **[MetaMCP](https://github.com/metatool-ai/metamcp)** | 第一层：工作区物理隔离 | 可视化网关，按 Namespace / Workspace 分组暴露统一端点（`ServerName__toolName`），支持单工具开关与描述覆盖 | MIT / TypeScript | 取决于人工拆分 Workspace 的粒度 | Web UI 治理体验极佳，支持基于权限的跨团队共享与精细单工具禁用 | 需部署 Docker Compose + Node.js + 数据库；**激活同一 Workspace 内部不做每轮 BM25 自动折叠**；上游 README 已提示维护节奏放缓（社区分支活跃） |
 | **[Terse](https://github.com/inth3shadows/terse)** (`terse-mcp==0.52.2`) | **第二层：返回体** | 透明 `stdio` 代理，用无损结构编码（`__terse_dict__` + `__terse_table__`）消除重复 JSON 键/值与跨调用增量 | MIT / Python | GitHub API 返回省 **59.1%**；冗余 JSON 省 **40%–80%+**（MCP 返回体成本降低 **22.6%**，折合完整会话总账单省 **0.71%**） | **100% 无损结构化往返校验**，可无缝串联叠加在任意第一层折叠代理之下 | **完全不压缩初始 `tools/list` Schema**，单独使用无法消除冷启动基础税；存在一次性格式引导词开销 |
-| **[`hardfence`](https://github.com/mikaozhao-dot/hardfence)** (`mcp-diet` + `token-autopsy`) *(作者项目)* | 第一层 + 硬截断 + 事后审计 | 纯标准库 `stdio` 代理（`mcp_discover` + `mcp_invoke` = `387` tok/轮），`<0.2ms` Okapi BM25，超 `16KB` 分页截断 + `token-autopsy` 账单尸检 | MIT / Python `>=3.11`（`hardfence v1.1.3`） | 5 服务工作站 **99,331 → 387（-99.6%）**；93 工具演示 **28,050 → 387（-98.62%）** | **0 外部依赖**、AST 验证 0 联网，覆盖“事前审计 + 事中折叠 + 事后缓存雪崩排查”全闭环 | **仅支持本地 `stdio`**（无 Web UI、无远程 HTTP/OAuth 代理）；硬性要求 Python `>=3.11`；对 `>16KB` 返回仅做硬截断提示，不做 Terse 式无损重编码 |
+| **[`hardfence`](https://github.com/mikaozhao-dot/hardfence)** (`mcp-diet` + `token-autopsy`) *(作者项目)* | 第一层 + `16 KiB` 调用结果上限 + 审计 | 纯标准库 `stdio` 代理（`mcp_discover` + `mcp_invoke` = `387` tok/轮），`<0.2ms` Okapi BM25，默认 `16 KiB` 约束序列化调用结果 + `token-autopsy` 账单分析 | MIT / Python `>=3.11`（评测基线 `v1.1.3`，2026-12-13 核实当前 `v1.1.6`；npm 未发布） | 5 服务工作站 Schema 估算体积差 **99,331 → 387（-99.6%）**；93 工具合成演示 **28,050 → 387（-98.62%）** | **0 外部依赖**、AST 检查指定显式导入不含网络模块，覆盖“账单分析 + 折叠 + 护栏” | **仅支持本地 `stdio`**（无 Web UI、无远程 HTTP/OAuth 代理）；要求 Python `>=3.11`；默认 `16 KiB` 约束序列化调用结果而非全传输上限；AST 不拦截运行时子进程流量 |
 
 ### 关于折叠盈亏平衡点的坦诚注脚（以 `mysql` `-402.6%` 为例）
 任何代理微内核自身都有固定开销：`hardfence mcp-diet` 的 `mcp_discover` + `mcp_invoke` 两个入口固定占用 **387 tok/轮**。因此，如果像 [`mysql`](../tools/mysql.md)（`benborla/mcp-server-mysql`）这样本身只有 1 个 `mysql_query` 工具、仅占 **77 raw tokens**，或者像 [`postgresql`](../tools/postgresql.md) 的 Anthropic 归档单工具版（仅 **42 raw tokens**）那样极其轻量，**单独为它套一层代理不仅不省钱，反而会产生 `-402.6%` 的净增税**。工程上的经验盈亏线是：单服务超过 **1,000～1,500 tok/轮**、或将多个中小型服务合并收口进同一个代理微内核时，折叠才产生稳定正向收益。
@@ -165,7 +165,7 @@
 
 ## 七、60 秒本地自检与场景选型决策矩阵
 
-与其凭感觉猜测哪款工具最耗额度，不如先花 60 秒用零联网 CLI 跑一次本地账单扫描：
+与其凭感觉猜测哪款工具最耗额度，不如先用 CLI 检查本地配置（`uvx` 首次运行可能下载；安装后离线演示请用 `hardfence demo all`；`mcp-audit` 会按配置启动上游 `stdio` 服务，请仅审可信配置，上游进程可能联网或产生费用）：
 
 ```bash
 # 1. 离线扫描当前工作站所有已配置 MCP Server 的 Schema 占用（0 联网、不上传配置）
@@ -205,7 +205,7 @@ uvx hardfence autopsy --days 7
 **实测表明，在工具总数超过 30 个时，收敛候选集反而能降低模型选错参数和幻觉率。** 折叠代理的检索耗时通常在亚毫秒级（`hardfence mcp-diet` 内存 Okapi BM25 实测 `<0.2ms`），代价仅仅是在首次使用陌生工具时多一次轻量的“检索→调用”交互步；相比每轮背负 10 万 Token 的干扰噪音，模型在精准 Top-K Schema 下传参反而更稳。
 
 ### Q5：如何确认这篇总表里的数字不是编造的？
-**所有 50 项数据均可通过两个路径独立核验：** 30 个标记为“本机实测”的工具可直接使用 `uvx hardfence mcp-audit` 在本地连接对应 MCP Server 后零联网重测；20 个标记为“公开仓库实查估算”的工具均已锁定精确 GitHub 仓库与 Commit SHA，可直接检出对应源码文件并使用相同的 `estimate_tokens()` 公式（`math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`）完整复算。
+**所有 50 项数据均可通过两个路径核验：** 30 个标记为“本机实测”的工具可使用 `uvx hardfence mcp-audit` 在本地连接对应 `stdio` MCP Server 重测（`uvx` 首次可能下载；`mcp-audit` 会按配置启动上游进程，只审可信配置，可能联网或产生费用；安装后离线演示请用 `hardfence demo all`）；20 个标记为“公开仓库实查估算”的工具均已锁定精确 GitHub 仓库与 Commit SHA，可直接检出对应源码文件并使用相同的 `estimate_tokens()` 公式（`math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`）完整复算。另可参考独立的 [Hardfence Arena 回归报告](https://mikaozhao-dot.github.io/hardfence/arena/zh.html)（两组各 8 条：规则样例从关闭 `4/8`、`1.1.5` 的 `5/8` 到 `1.1.6` 的 `8/8` 参与修复，另一组为挑选的历史缺陷复跑，未盲测新模型、无成本收益数据，不能作为模型排名或泛化准确率）。
 
 ---
 

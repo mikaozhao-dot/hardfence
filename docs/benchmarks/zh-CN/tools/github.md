@@ -2,7 +2,7 @@
 
 # GitHub MCP Token 消耗实测：为什么 158 个工具每轮吞掉 48,589 Token，纯 Schema 精简却只降 27.3%？
 
-> **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文对所有同类方案均如实列出优势、适用边界与开源链接，对 `hardfence` 自身局限亦不做回避；所有本地实测数据均可使用 `uvx hardfence mcp-audit` 离线复现。
+> **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 协议；历史评测基线 `v1.1.3`，2026-12-13 核实当前 PyPI / GitHub Release 版本为 `v1.1.6`；npm 注册表未发布，仅提供 GitHub 安装包；Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文对所有同类方案均如实列出优势、适用边界与开源链接，对 `hardfence` 自身局限亦不做回避；安装后离线演示请用 `hardfence demo all`（`uvx` 首次运行可能下载；`mcp-audit` 会按配置启动上游 `stdio` 服务，请仅审计可信配置，上游进程可能联网或产生费用）。
 
 把 GitHub 接入 Claude Code、Cursor、Codex CLI 或 Antigravity，通常是研发团队配置 MCP（Model Context Protocol）的第一步：不用切出编辑器，AI 就能直接查看 Pull Request 差异、拉取 GitHub Actions 失败日志、管理 Issue 与项目看板、检查代码安全告警。
 
@@ -27,7 +27,7 @@
 | **首轮 Schema 总降幅（`reduction_pct`）** | **-99.2%** | 从 `48,589` 降至 `387` tok/轮 |
 | **膨胀诊断标签（`bloat_tags`）** | `Deep schemas`, `Redundant enums`, `Metadata noise` | `inputSchema` 占 `80.2%`，另有 32 项事件枚举等结构冗余 |
 
-放到工作站多服务基准下对比：我们日常常驻的 5 个 MCP Server（`davinci-resolve` 37 工具 / 39,780 tok、`libtv` 70 / 38,413、`chrome-devtools` 33 / 9,165、`editroom` 44 / 8,502、`gbrain` 9 / 3,471）**合计 193 个工具 = 99,331 tok/轮**（折叠后 `387` tok/轮，`-99.6%`）。仅挂载一个全量 GitHub MCP，就吃掉了整套五服务工作站近一半（`48.9%`）的预算，更是单独实测 `comfy-mcp`（`39` 个工具 ≈ `19,341` tok/轮）的 **`2.51` 倍**。
+放到工作站多服务基准下对比：我们日常常驻的 5 个 MCP Server（`davinci-resolve` 37 工具 / 39,780 tok、`libtv` 70 / 38,413、`chrome-devtools` 33 / 9,165、`editroom` 44 / 8,502、`gbrain` 9 / 3,471）**合计 193 个工具 = 99,331 tok/轮**（折叠后 `387` tok/轮，`-99.6%`；仅指该特定工作站 193 个工具与代理入口的 Schema 估算体积差，不等于每轮固定计费或实际省钱 99.6%）。仅挂载一个全量 GitHub MCP，就吃掉了整套五服务工作站近一半（`48.9%`）的预算，更是单独实测 `comfy-mcp`（`39` 个工具 ≈ `19,341` tok/轮）的 **`2.51` 倍**。
 
 ---
 
@@ -73,7 +73,7 @@
 | **`mcpproxy-go`** | 第一层：Schema + 安全 | MIT（[`smart-mcp-proxy/mcpproxy-go`](https://github.com/smart-mcp-proxy/mcpproxy-go)） | 编译型 Go 单二进制（+ 内嵌 Web UI）；`stdio`, `streamable-http`, `sse` | 本地 BM25（`retrieve_tools`, `describe_tool`, `call_tool_*`）+ TPA 投毒隔离与 SARIF 扫描 | BM25 大幅降维，绕过 `40`/`128` 上限 | 常驻 Go 守护进程与审批流较重；不做 Layer 2 无损 JSON 结构压缩 |
 | **MetaMCP** | 第一层：工作区隔离 | MIT（[`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp)） | Node.js + Docker Compose + 数据库 + Web GUI；`stdio`, `streamable-http`, `sse` | 按 Namespace / Workspace 物理隔离与单工具开关 | 取决于人工拆分粒度 | 依赖 Docker/数据库栈；**工作区内不做单轮自动 BM25 折叠**；上游 README 提示维护节奏放缓 |
 | **Terse** | **第二层：返回体** | MIT（[`inth3shadows/terse`](https://github.com/inth3shadows/terse)） | Python（`terse-mcp==0.52.2`）透明 `stdio` 代理 | 无损结构化序列化（`__terse_dict__` + `__terse_table__`，往返校验）+ 增量编码 | GitHub API 实测省 **59.1%**；冗长 JSON 省 **40%–80%+** | **不折叠第一层 Schema**——单独用时 `158` 个工具与 `48,589` Token 仍会全量加载 |
-| **`hardfence`**（`mcp-diet` + `token-autopsy`）*(作者项目)* | 第一层 + `16KB` 截断 + 审计 | MIT（[`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)） | 纯 Python `>=3.11` 标准库（`0` 外部依赖，AST 审计 `0` 联网）；`stdio` | `mcp_discover` + `mcp_invoke`（固定 `387` tok/轮），`<0.2ms` BM25 + `minify_tool_schema()` + `16KB` 截断护栏 + `token-autopsy` | GitHub 降 **-99.2%**（`48,589 -> 387`）；5 服务工作站 **-99.6%**（`99,331 -> 387`） | **仅支持 `stdio`**（无法代理远程 HTTP/OAuth GitHub MCP 端点）；强制 **Python >=3.11**；超 `16KB`（`16,384 B`）硬截断而非 Terse 无损编码 |
+| **`hardfence`**（`mcp-diet` + `token-autopsy`）*(作者项目)* | 第一层 + `16 KiB` 上限 + 审计 | MIT（[`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)） | 纯 Python `>=3.11` 标准库（`0` 外部依赖，AST 检查指定显式导入不含网络模块）；`stdio` | `mcp_discover` + `mcp_invoke`（固定 `387` tok/轮），`<0.2ms` BM25 + `minify_tool_schema()` + `16 KiB` 序列化调用结果上限 + `token-autopsy` | GitHub Schema 体积差 **-99.2%**（`48,589 -> 387`）；5 服务工作站 **-99.6%**（`99,331 -> 387`） | **仅支持 `stdio`**（无法代理远程 HTTP/OAuth GitHub MCP 端点）；强制 **Python >=3.11**；默认 **`16 KiB`（`16,384 B`）约束序列化调用结果**（非全传输上限），不做 Terse 无损编码；AST 不拦截子进程运行时流量 |
 
 ### 上游 `--toolsets` 裁剪 vs. 折叠代理 vs. 叠加 `Terse`
 
@@ -85,10 +85,10 @@
 
 ## 60 秒本地自测与选型落地建议
 
-先用离线只读命令核查你的 GitHub MCP 真实配置开销：
+先用命令核查你的 GitHub MCP 真实配置开销（`uvx` 首次运行可能下载；安装后离线演示请用 `hardfence demo all`；`mcp-audit` 会按配置启动上游 `stdio` 服务，请仅审可信配置，上游进程可能联网或产生费用）：
 
 ```bash
-# 1. 只读扫描本地 stdio MCP 的 tools/list 开销（0 联网）
+# 1. 只读扫描本地 stdio MCP 的 tools/list 开销（仅审可信配置）
 uvx hardfence mcp-audit
 
 # 2. 复盘过去 7 天会话账单中“冷启动 Schema vs 返回体重播 vs 缓存击穿”的真实占比

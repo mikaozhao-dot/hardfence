@@ -2,7 +2,7 @@
 
 # GitHub MCP Token Cost Benchmark: Why 158 Tools Burn 48,589 Tokens/Turn & Why Schema Minification Only Cuts 27.3%
 
-> **Disclosure:** I am the author of [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT open-source, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Every alternative below is evaluated fairly with its real strengths, tradeoffs, and repository links, and all local benchmark numbers can be reproduced offline via `uvx hardfence mcp-audit`.
+> **Disclosure:** I am the author of [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT open-source; historical benchmark baseline `v1.1.3`, current verified release `v1.1.6` on PyPI & GitHub Releases as of 2026-12-13; not published on the npm registry—GitHub package install only; Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Every alternative below is evaluated fairly with its real strengths, tradeoffs, and repository links. For an offline demonstration after installation, run `hardfence demo all` (`uvx` may download on first run; `mcp-audit` starts configured `stdio` upstream servers, so audit trusted configs only as they may access the network or incur charges).
 
 GitHub is usually the very first Model Context Protocol (MCP) server an engineering team wires into Claude Code, Cursor, Codex CLI, or Antigravity. Giving a coding agent direct access to pull requests, code reviews, Actions workflow logs, issues, repository rulesets, and Dependabot alerts turns multi-window context switching into a single conversational loop.
 
@@ -27,7 +27,7 @@ Then you inspect the raw `tools/list` payload of [`github/github-mcp-server`](ht
 | **Total Turn-1 Reduction (`reduction_pct`)** | **-99.2%** | `48,589 -> 387` tokens/turn |
 | **Bloat Diagnosis Tags (`bloat_tags`)** | `Deep schemas`, `Redundant enums`, `Metadata noise` | `80.2%` (`38,972` tok) sits in `inputSchema` parameters |
 
-For workstation context, our reference 5-server baseline (`davinci-resolve` `37` tools / `39,780` tok, `libtv` `70` / `38,413`, `chrome-devtools` `33` / `9,165`, `editroom` `44` / `8,502`, `gbrain` `9` / `3,471`) totals **193 tools = 99,331 tok/turn** (`387` tok/turn folded, `-99.6%`). GitHub MCP alone consumes nearly half (`48.9%`) of that entire five-server budget—and `2.5x` the footprint of a standalone `comfy-mcp` server (`39` tools ≈ `19,341` tok/turn).
+For workstation context, our reference 5-server baseline (`davinci-resolve` `37` tools / `39,780` tok, `libtv` `70` / `38,413`, `chrome-devtools` `33` / `9,165`, `editroom` `44` / `8,502`, `gbrain` `9` / `3,471`) totals **193 tools = 99,331 tok/turn** (`387` tok/turn folded, `-99.6%`—referring strictly to the estimated schema size difference on that workstation, not fixed per-turn billing or guaranteed cost savings). GitHub MCP alone consumes nearly half (`48.9%`) of that entire five-server budget—and `2.5x` the footprint of a standalone `comfy-mcp` server (`39` tools ≈ `19,341` tok/turn).
 
 ---
 
@@ -73,7 +73,7 @@ Once the agent invokes a tool, **Layer 2 (Response Bloat)** compounds the burn. 
 | **`mcpproxy-go`** | Layer 1: Schemas + Security | MIT ([`smart-mcp-proxy/mcpproxy-go`](https://github.com/smart-mcp-proxy/mcpproxy-go)) | Compiled Go single binary (+ Web UI / macOS tray); `stdio`, `streamable-http`, `sse` | Local BM25 (`retrieve_tools`, `describe_tool`, `call_tool_*`) + TPA quarantine & SARIF | High BM25 reduction (bypasses 40/128 caps) | Persistent daemon + quarantine approval adds setup overhead; no Layer 2 lossless JSON compression |
 | **MetaMCP** | Layer 1: Isolation | MIT ([`metatool-ai/metamcp`](https://github.com/metatool-ai/metamcp)) | Node.js + Docker Compose + DB + Web GUI; `stdio`, `streamable-http`, `sse` | Namespaces/Workspaces with per-tool toggles & unified endpoints | Depends on manual toggle/split | Requires Docker/Node.js + DB; no automatic per-turn BM25 folding inside an active workspace; maintenance delays noted |
 | **Terse** | Layer 2: Responses | MIT ([`inth3shadows/terse`](https://github.com/inth3shadows/terse)) | Python (`terse-mcp==0.52.2`) transparent `stdio` proxy | Lossless structural serialization (`__terse_dict__` + `__terse_table__`, round-trip verified) + deltas | **59.1%** on GitHub API payloads; **40%–80%+** on verbose JSON | **Does not fold Layer 1 schemas**—all 158 tools (`48,589` tok) still load upfront unless stacked with a Layer 1 folder |
-| **`hardfence`** (`mcp-diet` + `token-autopsy`) *(author)* | Layer 1 + `16KB` Cap + Audit | MIT ([`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)) | Pure Python `>=3.11` stdlib (`0` external deps, `0` network imports); `stdio` | `mcp_discover` + `mcp_invoke` (`387` tok/turn) via `<0.2ms` BM25 + `minify_tool_schema()` + `16KB` cap + `token-autopsy` | **99.2%** on GitHub (`48,589 -> 387`); **99.6%** on 5-server workstation (`99,331 -> 387`) | **`stdio`-only** (cannot proxy remote HTTP/OAuth GitHub Copilot MCP endpoints); requires **Python >=3.11**; hard **`16KB` (`16,384 B`) truncation** rather than lossless Terse encoding |
+| **`hardfence`** (`mcp-diet` + `token-autopsy`) *(author)* | Layer 1 + `16 KiB` Cap + Audit | MIT ([`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)) | Pure Python `>=3.11` stdlib (`0` external deps, AST checks listed explicit imports); `stdio` | `mcp_discover` + `mcp_invoke` (`387` tok/turn) via `<0.2ms` BM25 + `minify_tool_schema()` + `16 KiB` serialized call-result cap + `token-autopsy` | **99.2%** schema size diff on GitHub (`48,589 -> 387`); **99.6%** on 5-server workstation (`99,331 -> 387`) | **`stdio`-only** (cannot proxy remote HTTP/OAuth GitHub Copilot MCP endpoints); requires **Python >=3.11**; default **`16 KiB` (`16,384 B`) serialized call-result cap** (not a full-transport limit) rather than lossless Terse encoding; AST does not block child-process runtime traffic |
 
 ### Upstream `--toolsets` vs. Folding Proxy vs. Stacking `Terse`
 
@@ -85,10 +85,10 @@ For local `stdio` setups (`docker run -i ghcr.io/github/github-mcp-server` or bi
 
 ## 60-Second CLI Self-Audit & Decision Matrix
 
-Measure your active GitHub MCP footprint offline before rewriting configs:
+Measure your active GitHub MCP footprint (`uvx` may download on first run; for an offline demo after installation, run `hardfence demo all`; `mcp-audit` starts configured `stdio` upstream servers—only audit trusted configs, as upstream processes may access the network or incur charges):
 
 ```bash
-# 1. Read-only audit of configured local stdio MCP servers (0 network calls)
+# 1. Read-only audit of configured local stdio MCP servers (trusted configs only)
 uvx hardfence mcp-audit
 
 # 2. Attribute the last 7 days of session burn (Layer 1 schemas vs. Layer 2 payloads vs. cache cliffs)
