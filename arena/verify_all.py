@@ -145,7 +145,7 @@ def main() -> int:
     print(
         f"TOTAL: {passed}/{total_run} TESTS PASSED | "
         f"Demos OK: {len(SKILLS) - demo_failures}/{len(SKILLS)} | "
-        f"LLM Tokens Consumed: 0 | Network Calls: 0"
+        f"Runtime network / provider usage: not measured"
     )
     print("=" * 76)
 

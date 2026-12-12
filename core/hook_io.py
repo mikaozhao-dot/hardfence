@@ -7,6 +7,8 @@ import os
 import sys
 from typing import Any, Dict, Optional
 
+from core.safe_runner import hook_expired
+
 EXIT_ALLOW = 0
 EXIT_BLOCK = 2
 
@@ -72,6 +74,9 @@ def emit_hook_decision(
     as_json: bool = False,
 ) -> int:
     """Emit structured feedback for AI coding agent hooks and return Unix exit code."""
+    if hook_expired():
+        return EXIT_ALLOW
+
     if blocked and is_bypassed():
         blocked = False
         reason = f"[HARDFENCE_BYPASS=1] Bypassed block: {reason}"

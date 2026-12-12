@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from core.ansi_ui import progress_bar, render_box, visible_len
 from core.hook_io import EXIT_ALLOW, EXIT_BLOCK, emit_hook_decision, read_hook_payload
@@ -69,6 +72,67 @@ class TestCoreUtilities(unittest.TestCase):
             return 2
 
         self.assertEqual(run_fail_open("test-skill", slow, timeout_ms=80), 0)
+
+
+class TestWatchdogEdgeCases(unittest.TestCase):
+    def test_worker_failure_records_originating_traceback(self) -> None:
+        def hook():
+            raise ValueError("synthetic worker failure")
+
+        with tempfile.TemporaryDirectory() as td, patch.dict(os.environ, {"HARDFENCE_HOME": td}):
+            decisions = []
+            caller = threading.Thread(target=lambda: decisions.append(run_fail_open("fixture", hook)))
+            caller.start()
+            caller.join(timeout=2)
+            self.assertEqual(decisions, [0])
+            log = (Path(td) / "logs" / "fail_open.log").read_text(encoding="utf-8")
+            self.assertIn("in hook", log)
+
+    @unittest.skipUnless(hasattr(signal, "setitimer"), "requires POSIX timers")
+    def test_timeout_survives_hook_io_error_handling(self) -> None:
+        def hook():
+            try:
+                signal.raise_signal(signal.SIGALRM)
+            except OSError:
+                return 2
+            return 2
+
+        self.assertEqual(run_fail_open("fixture", hook, timeout_ms=1000), 0)
+
+    @unittest.skipUnless(hasattr(signal, "setitimer"), "requires POSIX timers")
+    def test_active_caller_timer_keeps_running(self) -> None:
+        previous = signal.setitimer(signal.ITIMER_REAL, 60, 5)
+        try:
+            self.assertEqual(run_fail_open("fixture", lambda: 2, timeout_ms=500), 2)
+            delay, interval = signal.getitimer(signal.ITIMER_REAL)
+            self.assertGreater(delay, 0)
+            self.assertEqual(interval, 5)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, *previous)
+
+    def test_thread_fallback_returns_while_callback_is_waiting(self) -> None:
+        release = threading.Event()
+        finished = threading.Event()
+        decisions = []
+
+        def hook():
+            release.wait()
+            finished.set()
+            return 2
+
+        caller = threading.Thread(
+            target=lambda: decisions.append(run_fail_open("fixture", hook, timeout_ms=25)),
+            daemon=True,
+        )
+        caller.start()
+        try:
+            caller.join(timeout=2)
+            self.assertEqual(decisions, [0])
+            self.assertFalse(finished.is_set())
+        finally:
+            release.set()
+            caller.join(timeout=2)
+        self.assertTrue(finished.wait(timeout=2))
 
 
 class TestNonDestructiveInstaller(unittest.TestCase):

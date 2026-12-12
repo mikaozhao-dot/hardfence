@@ -5,7 +5,7 @@
 **软提示词总被 AI 阳奉阴违。给你的 AI 编程 Agent 装上零 Token 消耗的确定性本地硬护栏。**
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
-[![Tests](https://img.shields.io/badge/tests-164%2F164%20passed-2ea44f?style=flat-square)](#一键跑分与零外联自证)
+[![Tests](https://img.shields.io/badge/tests-185%2F185%20passed-2ea44f?style=flat-square)](#一键跑分与零外联自证)
 [![Dependencies](https://img.shields.io/badge/外部依赖-0%20(纯%20Python%20标准库)-blue?style=flat-square)](#零信任与零遥测自证)
 [![Network](https://img.shields.io/badge/外网请求-0%20(AST%20静态审计通过)-00b894?style=flat-square)](#零信任与零遥测自证)
 [![Tokens](https://img.shields.io/badge/消耗%20LLM%20Token-0-ff7675?style=flat-square)](#五大确定性硬护栏)
@@ -38,7 +38,7 @@
 4. **多 Agent 并发静默丢代码**：两个子代理同时修改同一文件，两头都返回 `OK`，但后落盘的悄悄抹掉了先写好的关键修复；传统靠 `git stash` 做快照一遇脏树就死锁。
 5. **AI 讨好型作弊 & `.mdc` 规则失忆**：明明在 `.cursor/rules/*.mdc` 或 `CLAUDE.md` 里三令五申禁止 `any` 和裸 `fetch`，一到复杂任务 AI 就阳奉阴违，甚至为了跑绿单测**偷偷删断言、加 `it.skip`、写裸 `except: pass`**。
 
-**`hardfence` 的核心哲学：把门禁搬出大模型外部。** 100% Python 3.11+ 纯标准库、`<50ms` 本地确定性执行、**消耗 0 个 LLM Token**、**0 网络外联**、真 Unix **`Exit Code 2`** 硬阻断（外加 Fail-Open 看门狗保护，绝不死锁宿主编辑器）。
+**`hardfence` 的核心哲学：把门禁搬出大模型外部。** 100% Python 3.11+ 纯标准库、`<50ms` 本地确定性执行、**消耗 0 个 LLM Token**、**本地守卫逻辑（不包括上游进程）**、真 Unix **`Exit Code 2`** 硬阻断（外加尽力而为的 Fail-Open 看门狗）。
 
 ---
 
@@ -148,11 +148,13 @@ HARDFENCE_BYPASS=1 <你的命令>
 凭什么相信一个会扫描你本地日志和 `.env` 的工具不会偷数据？**别信口头承诺，直接用 AST 审计全仓代码：**
 
 1. **0 第三方依赖**：纯 Python 3.11+ 标准库（`package.json` 也为 0 `dependencies`），断网环境照常 100% 运行。
-2. **全仓 0 网络库导入**：`arena/verify_all.py` 内置全仓 Python AST 静态审计，强制证明全仓库无任何 `urllib` / `socket` / `http` / `requests` / `ssl` 导入。
+2. **全仓 0 网络库导入**：`arena/verify_all.py` 内置全仓 Python AST 静态审计，检查扫描范围内显式导入是否包含 `urllib` / `socket` / `http` / `requests` / `ssl` 导入。
 3. **默认隐私脱敏**：输出截图前自动掩码私有目录、邮箱与密钥片段，保护你的公司内网隐私。
-4. **Fail-Open 永不死锁**：`core/safe_runner.py` 强制看门狗超时保护，遇到极端畸形输入自动记日志并放行 `Exit 0`，绝不卡死开发流。
+4. **Fail-Open 看门狗**：`core/safe_runner.py` 遇到受控异常或超时会放行 Exit 0；线程回退可抑制迟到的协作式决策，但不能取消任意副作用，也不保证硬实时期限。
 
 ---
+
+静态 AST 检查并非运行时网络测量。用户配置的 MCP 上游子进程可以联网、继承环境变量并产生费用；发现工具不是授权边界。Schema Token 降幅不等于实际账单节省。详见 [英文工程审计报告](docs/ENGINEERING_AUDIT_2026-12-13.md)。
 
 ## 一键跑分与零外联自证
 
@@ -160,7 +162,7 @@ HARDFENCE_BYPASS=1 <你的命令>
 python3 arena/verify_all.py
 ```
 
-本机实测输出：
+历史版本输出（仅作示例；旧版固定打印的用量字段不是实测计数）：
 ```text
 ============================================================================
 HARDFENCE DETERMINISTIC BENCHMARK ARENA (Python 3.15.0 | 0 External Deps)

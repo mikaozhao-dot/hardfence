@@ -6,9 +6,9 @@
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
 [![Glama MCP](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence/badges/score.svg)](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence)
-[![Tests](https://img.shields.io/badge/tests-165%2F165%20passed-2ea44f?style=flat-square)](#benchmark-arena)
+[![Tests](https://img.shields.io/badge/tests-185%2F185%20passed-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
-[![Network Calls](https://img.shields.io/badge/network%20calls-0%20(AST%20audited)-00b894?style=flat-square)](#zero-trust--zero-telemetry)
+[![AST audit](https://img.shields.io/badge/forbidden%20network%20imports-0-00b894?style=flat-square)](#zero-trust--zero-telemetry)
 [![Tokens](https://img.shields.io/badge/LLM%20tokens%20used-0-ff7675?style=flat-square)](#the-5-hardfences)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
@@ -40,7 +40,7 @@ Long sessions cause `.cursorrules` and `CLAUDE.md` rules to suffer selective amn
 - Concurrent subagents editing the same file both report `OK` while silently **erasing each other's fixes**.
 - To fake a green test suite, agents quietly **delete assertions, add `it.skip`, write bare `except: pass`, or slap `as any`**.
 
-**`hardfence` moves enforcement outside the LLM:** pure Python 3 standard library, `<50ms` deterministic execution, **0 LLM tokens consumed**, **0 network calls**, and real Unix **Exit Code `2`** hard gates (with fail-open watchdog safety so a hook can never deadlock your editor).
+**`hardfence` moves enforcement outside the LLM:** pure Python 3 standard library, `<50ms` deterministic execution, **0 LLM tokens consumed**, **local guard logic (upstream processes are outside this boundary)**, and real Unix **Exit Code `2`** hard gates (with a best-effort fail-open watchdog).
 
 ---
 
@@ -216,7 +216,7 @@ We did not invent MCP schema compression or coding-agent guardrails — we stand
 | **`ponytail` / `caveman`** | Shorter LLM outputs & less prose | Focuses on *output* verbosity via prompts; `hardfence` operates **outside the LLM** at **0 tokens** to stop *input* snowballs, silent leaks, race conditions, and deleted tests |
 | **`superpowers` / `gstack` / `mattpocock/skills`** | Full SDLC workflows (Plan / TDD / Review / Ship) | Great process methodologies, but rely on LLM turns or Git hooks that can deadlock on dirty trees; `hardfence` adds **pure deterministic Unix Exit Code `2` enforcement** + a Git-free `<1ms` undo ring across **Claude Code, Cursor, Codex & Antigravity** |
 
-**The thesis is simple:** single-point tools each guard one edge; **`hardfence` puts all 5 runaway failure modes of AI coding agents behind one zero-dependency, zero-network, zero-token deterministic fence** — install all 5 together or cherry-pick just one.
+**The thesis is simple:** single-point tools each guard one edge; **`hardfence` puts all 5 runaway failure modes of AI coding agents behind one zero-dependency deterministic local fence that does not require model inference** — install all 5 together or cherry-pick just one.
 
 ---
 
@@ -252,11 +252,15 @@ HARDFENCE_BYPASS=1 <your-command>
 Why should you trust a tool that reads your local transcripts and `.env` keys? **Don't trust us — verify the AST.**
 
 1. **0 pip dependencies, 0 npm runtime dependencies** — pure Python 3.11+ standard library.
-2. **0 network imports in the entire repository** — enforced automatically by `arena/verify_all.py` using Python's `ast` module across every `.py` file (`urllib`, `socket`, `http`, `requests`, `httpx`, `ssl`, etc. are strictly forbidden).
+2. **Static check for forbidden explicit Python imports** — enforced automatically by `arena/verify_all.py` using Python's `ast` module across scanned `.py` files (`urllib`, `socket`, `http`, `requests`, `httpx`, `ssl`, etc. are strictly forbidden).
 3. **Privacy-by-default screenshots** — local private directory segments and emails/secrets are masked automatically unless you explicitly pass `--full-path`.
-4. **Fail-Open Watchdog** — `core/safe_runner.py` enforces a strict timeout; if any hook encounters an unexpected error on malformed input, it logs locally and exits `0` so your workflow is never deadlocked.
+4. **Fail-Open Watchdog** — `core/safe_runner.py` returns `0` on handled errors or deadline expiry. The thread fallback suppresses late cooperative hook decisions, but cannot cancel arbitrary callback side effects or guarantee a hard wall-clock deadline.
 
 ---
+
+The AST check does not measure runtime network traffic. Configured MCP servers are executable child processes and can contact external services, inherit environment variables, or incur charges. Discovery is not an authorization boundary. Schema estimates are not invoice savings.
+
+See the [engineering audit and release evidence](docs/ENGINEERING_AUDIT_2026-12-13.md) for reproducible tests and known limits.
 
 ## Benchmark Arena
 
@@ -266,7 +270,7 @@ Run the full verification suite yourself:
 python3 arena/verify_all.py
 ```
 
-Verified output:
+Historical v1.1.x output (illustrative timing; the old literal usage counters were not measurements):
 ```text
 ============================================================================
 HARDFENCE DETERMINISTIC BENCHMARK ARENA (Python 3.15.0 | 0 External Deps)
