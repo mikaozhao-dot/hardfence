@@ -21,6 +21,9 @@ _worker = threading.local()
 
 def hook_expired() -> bool:
     """A fallback worker can outlive its caller. Ignore late hook decisions."""
+    expired = getattr(_worker, "expired", None)
+    if expired is not None and expired.is_set():
+        return True
     deadline = getattr(_worker, "deadline", None)
     return deadline is not None and time.monotonic() >= deadline
 
@@ -78,7 +81,12 @@ def run_fail_open(
     error_box: List[BaseException] = []
     deadline = time.monotonic() + timeout_ms / 1000.0 if timeout_ms > 0 else None
 
+    # Timed joins and the monotonic clock may have different resolution.
+    # A timeout observed by the caller must also invalidate the worker.
+    expired = threading.Event()
+
     def _target() -> None:
+        _worker.expired = expired
         _worker.deadline = deadline
         try:
             if hook_expired():
@@ -93,6 +101,7 @@ def run_fail_open(
     worker.join(timeout=max(0.0, deadline - time.monotonic()) if deadline is not None else None)
 
     if worker.is_alive() or (deadline is not None and time.monotonic() >= deadline):
+        expired.set()
         _log_error(skill_name, TimeoutError(f"hardfence watchdog exceeded {timeout_ms}ms"))
         return 0
     if error_box:

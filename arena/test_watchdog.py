@@ -48,6 +48,16 @@ class TestWatchdog(unittest.TestCase):
             signal.setitimer(signal.ITIMER_REAL, *previous)
 
     def test_fallback_discards_late_decision_and_ledger_entry(self):
+        self._check_late_decision()
+
+    def test_expired_join_before_clock_tick(self):
+        # A timed join can return before the next monotonic clock tick.
+        # Mock only the watchdog clock. Thread waits still use real time.
+        with patch("core.safe_runner.time") as clock:
+            clock.monotonic.return_value = 100.0
+            self._check_late_decision()
+
+    def _check_late_decision(self):
         release = threading.Event()
         finished = threading.Event()
         out = io.StringIO()

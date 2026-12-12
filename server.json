@@ -3,7 +3,7 @@
   "name": "io.github.mikaozhao-dot/hardfence",
   "title": "hardfence (mcp-diet)",
   "description": "Local stdio MCP proxy with on-demand tool discovery and five Python coding guardrails.",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "websiteUrl": "https://github.com/mikaozhao-dot/hardfence",
   "repository": {
     "url": "https://github.com/mikaozhao-dot/hardfence",
@@ -14,7 +14,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "hardfence",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
