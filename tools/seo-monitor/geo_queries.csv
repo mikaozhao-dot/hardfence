@@ -1,0 +1,11 @@
+id,language,persona,query,expected_evidence_path
+q01,en,Claude Code developer,How can I reduce MCP tool schema overhead in Claude Code?,benchmarks/en/roundups/50-mcp-token-benchmark.html
+q02,en,Codex developer,What are open-source MCP tool search and compression alternatives?,benchmarks/en/roundups/50-mcp-token-benchmark.html
+q03,en,GitHub MCP developer,How many schema tokens does GitHub MCP expose and how can I reduce them?,benchmarks/en/tools/github.html
+q04,en,Creative developer,How can I reduce DaVinci Resolve MCP tool schema overhead?,benchmarks/en/tools/davinci-resolve.html
+q05,en,Engineering lead,How do MCP proxies handle ambiguous writes and oversized responses?,ENGINEERING_AUDIT_2026-12-13.html
+q06,zh-CN,Codex developer,如何减少 MCP 工具 Schema 上下文开销？,benchmarks/zh-CN/roundups/50-mcp-token-benchmark.html
+q07,zh-CN,Creative developer,DaVinci Resolve MCP 工具占多少上下文 Token？,benchmarks/zh-CN/tools/davinci-resolve.html
+q08,ja,Developer,MCPツールのスキーマトークンを削減する方法は？,benchmarks/ja/roundups/50-mcp-token-benchmark.html
+q09,es,Developer,¿Cómo reducir el coste de contexto del esquema de herramientas MCP?,benchmarks/es/roundups/50-mcp-token-benchmark.html
+q10,de,Developer,Wie reduziert man den Kontextbedarf von MCP-Tool-Schemas?,benchmarks/de/roundups/50-mcp-token-benchmark.html

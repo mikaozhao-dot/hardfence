@@ -1,0 +1,32 @@
+name: Weekly SEO and GEO evidence
+on:
+  schedule:
+    - cron: '15 1 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Record public acquisition signals
+        run: python3 tools/seo_monitor.py --output seo-evidence/public-metrics.json
+      - name: Download deployed canonical manifest and sitemap
+        run: |
+          mkdir -p seo-evidence
+          curl -fsS --max-time 30 https://mikaozhao-dot.github.io/hardfence/sitemap.xml -o seo-evidence/sitemap.xml
+          curl -fsS --max-time 30 https://mikaozhao-dot.github.io/hardfence/seo-manifest.json -o seo-evidence/manifest.json
+      - name: Audit deployed site
+        run: python3 tools/seo_audit.py --sitemap seo-evidence/sitemap.xml --legacy-urls tools/seo_legacy_urls.txt --manifest seo-evidence/manifest.json --output seo-evidence/live-audit.json --workers 6 --strict
+      - name: Retain weekly evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-weekly-${{ github.run_id }}
+          path: seo-evidence/
+          retention-days: 90
