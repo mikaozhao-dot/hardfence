@@ -2,6 +2,9 @@
 
 # Adobe Premiere Pro MCP Token 实测：283 个工具、38,042 Token，以及全量模式与搜索模式的真实代价
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 `hardfence` 的作者（MIT 开源协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`，[GitHub](https://github.com/mikaozhao-dot/hardfence)）。下文所有基准数字均来自可本地复现的 `tools/list` 实测抓包；文章对 `hardfence` 的短板（目前仅支持 `stdio`、要求 Python >=3.11、无 Web UI 与远程 HTTP/OAuth 代理、对超长返回体采用 `16KB` 硬截断而非无损 JSON 压缩）及所有同类方案的优缺点均如实披露。
 
 通过 MCP（Model Context Protocol）让 AI 编码或剪辑助手直接操控 **Adobe Premiere Pro**，可以把粗剪拼接、音频闪避（Ducking）和 `.mogrt` 图形模板字幕叠加上传为确定性的自动化流水线。但当团队把 `hetpatel-11/Adobe_Premiere_Pro_MCP` 切换到完整工具集模式并挂入日常后期工作站时，第一轮冷启动上下文就会在几秒内失控。

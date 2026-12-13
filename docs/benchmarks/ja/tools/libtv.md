@@ -2,6 +2,9 @@
 
 # LibTV MCP トークン実測ベンチマーク：70個のキャンバスツール、1ターンあたり38,413トークン、`$defs`/`oneOf` スキーマが静的最小化に耐える理由
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 AI エージェントを LibTV に接続すると、脚本作成、音声合成、絵コンテのノード配線、動画生成、タイムライン書き出しに至るマルチショット映像制作が、単一のプログラマブルなキャンバスへ統合されます。しかし、実際のクリエイティブワークステーション上では、**`libtv` 単体で 70 個の独立したツールを公開しており、1 ターン目のたびに 38,413 入力トークンを消費します**（ツールあたり平均 `549` トークン）。
 
 `davinci-resolve`（生トークン `39,780`）とアーキテクチャ上大きく異なるのは、**`libtv` では静的スキーマ最小化がほとんど効かない**という点です。`davinci-resolve` が docstring 除去で `91.4%` 縮小するのに対し、**`libtv` は最小化後でも 23,787 トークンと極めて重いまま（わずか `-38.1%` 削減）で、`hardfence` の `387` トークン折り畳みマイクロカーネルの `61` 倍ものサイズが残ります**。この肥大化は構造的なものであり、Pydantic が生成する厳格な `$defs` ブロック、`oneOf` 操作判別子、`sha256` リビジョン正規表現、複数選択肢フォーム契約が JSON Schema 内部へ直接埋め込まれているためです。

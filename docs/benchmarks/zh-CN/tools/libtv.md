@@ -2,6 +2,9 @@
 
 # LibTV MCP Token 实测评测：70 个画布工具、每轮 38,413 Token，为何 `$defs`/`oneOf` 结构无法靠静态精简解决
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 将 AI 智能体接入 LibTV 后，分镜撰写、音色设计、画布节点编排、视频生成与成片导出都能在一个节点画布里自动完成。但在真实创作工作站上，**仅 `libtv` 一个服务就注册了 70 个工具，第 1 轮冷启动固定消耗 38,413 输入 Token**（平均每个工具 `549` Token）。
 
 更关键的是，`libtv` 与达芬奇（`davinci-resolve`，`39,780` Token）暴露出截然不同的工程特征：**静态 Schema 精简在 `libtv` 上几乎失效**。达芬奇靠截断长文本描述就能把体积压掉 `91.4%`，而 **`libtv` 经过静态精简后仍然高达 23,787 Token——仅节省 `-38.1%`，体积依然是 `hardfence` 387 Token 折叠微内核的 61 倍**。原因在于 `libtv` 把大量业务校验写进了结构化的 JSON Schema `$defs`、`oneOf` 分支判别器、长度限制和 `sha256` 版本哈希正则里，删不掉也压不动。

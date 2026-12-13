@@ -50,6 +50,28 @@ def alternates(rel, all_pages):
     if rel in ("arena/index.html", "arena/zh.html"):
         return {"en":absolute("arena/index.html"),"zh-CN":absolute("arena/zh.html"),"x-default":absolute("arena/index.html")}
     return {}
+SUMMARY = {
+    "en": ("{name} MCP benchmark: estimated tool-schema size, optimization tradeoffs and reproducible source evidence.", "MCP benchmark index: 50 servers, estimated schema sizes, methodology and source evidence.", "{name}: MCP tool-schema estimates, optimization tradeoffs and source evidence."),
+    "zh-CN": ("{name} MCP 测评：工具 Schema 大小估算、优化取舍与可复现来源。", "50 个 MCP Server 测评索引：Schema 估算、方法与来源。", "{name}：MCP Schema 估算、优化取舍与来源。"),
+    "zh-TW": ("{name} MCP 評測：工具 Schema 大小估算、最佳化取捨與可重現來源。", "50 個 MCP Server 評測索引：Schema 估算、方法與來源。", "{name}：MCP Schema 估算、最佳化取捨與來源。"),
+    "ja": ("{name} MCP ベンチマーク：ツールスキーマの推定サイズ、最適化と検証可能な資料。", "50 MCP サーバーのスキーマ推定値、方法と資料。", "{name}：MCP スキーマ推定値、最適化と資料。"),
+    "ko": ("{name} MCP 벤치마크: 도구 스키마 추정 크기, 최적화 및 검증 자료.", "50개 MCP 서버 스키마 추정치, 방법 및 자료.", "{name}: MCP 스키마 추정치, 최적화 및 자료."),
+    "de": ("{name} MCP-Benchmark: geschätzte Tool-Schema-Größe, Optimierung und überprüfbare Quellen.", "50 MCP-Server: Schema-Schätzwerte, Methodik und Quellen.", "{name}: MCP-Schema-Schätzwerte, Optimierung und Quellen."),
+    "fr": ("Benchmark MCP {name} : taille estimée des schémas, optimisation et sources vérifiables.", "50 serveurs MCP : estimations de schéma, méthode et sources.", "{name} : estimations de schéma MCP, optimisation et sources."),
+    "es": ("Benchmark MCP de {name}: tamaño estimado del esquema, optimización y fuentes verificables.", "50 servidores MCP: estimaciones de esquema, método y fuentes.", "{name}: estimaciones de esquema MCP, optimización y fuentes."),
+    "pt": ("Benchmark MCP de {name}: tamanho estimado do esquema, otimização e fontes verificáveis.", "50 servidores MCP: estimativas de esquema, método e fontes.", "{name}: estimativas de esquema MCP, otimização e fontes."),
+    "ru": ("Бенчмарк MCP {name}: оценка размера схемы, оптимизация и проверяемые источники.", "50 серверов MCP: оценки схем, методика и источники.", "{name}: оценки схем MCP, оптимизация и источники."),
+}
+def page_description(rel):
+    locale = lang_for(rel)
+    name = Path(rel).stem.replace("-", " ")
+    a, b, c = SUMMARY[locale]
+    if rel.startswith("benchmarks/"):
+        return b if name == "index" else (a if "/tools/" in rel else c).format(name=name)
+    if rel == "index.html":
+        return "Hardfence benchmark hub: 50 MCP servers, ten languages, estimated schema sizes and reproducible methodology."
+    return "Video and creative MCP benchmark: estimated tool-schema sizes, optimization tradeoffs and evidence."
+
 def links_for(rel, cluster, md_exists):
     raw = rel[:-5]+".md"
     loc = lang_for(rel)
@@ -82,11 +104,13 @@ def dataset(src, out, rev, version):
         p=src/f"benchmarks/en/tools/{slug}.md"
         body=p.read_text()
         ev=next((line.strip() for line in body.splitlines() if "Evidence Reference" in line), None)
+        upstream_commit = re.search(r"\b[0-9a-f]{40}\b", ev or "")
+        upstream_url = re.search(r"https?://[^\s`)>]+", ev or "")
         n,r,mn,f=nums
-        rows.append({"slug":slug,"source_tier":source.strip(),"tool_count":n,"estimated_raw_schema_tokens":r,"estimated_minified_schema_tokens":mn,"estimated_folded_schema_tokens":f,"calculated_folded_reduction_pct":round((1-f/r)*100,4),"reported_reduction":reported.strip(),"evidence_reference_text":ev,"source_sha256":sha(p),"canonical_url":absolute(f"benchmarks/en/tools/{slug}.html"),"raw_markdown_url":BASE+f"benchmarks/en/tools/{slug}.md"})
+        rows.append({"slug":slug,"source_tier":source.strip(),"tool_count":n,"estimated_raw_schema_tokens":r,"estimated_minified_schema_tokens":mn,"estimated_folded_schema_tokens":f,"calculated_folded_reduction_pct":round((1-f/r)*100,4),"reported_reduction":reported.strip(),"evidence_reference_text":ev,"upstream_commit":upstream_commit.group(0) if upstream_commit else None,"upstream_evidence_url":upstream_url.group(0) if upstream_url else None,"source_sha256":sha(p),"canonical_url":absolute(f"benchmarks/en/tools/{slug}.html"),"raw_markdown_url":BASE+f"benchmarks/en/tools/{slug}.md"})
     if len(rows)!=50 or len({r["slug"] for r in rows})!=50:
         raise ValueError(f"expected 50 unique benchmark rows; got {len(rows)}")
-    result={"schema_version":1,"dataset_revision":rev,"deployed_hardfence_version":version,"historical_benchmark_version":"1.1.3 (original published matrix; not a v1.1.6 remeasurement)","metric":"schema token estimate, not invoice or guaranteed per-turn usage","estimator":"ceil(utf8_bytes / 3.7 + punct_count * 0.16); source-specific aggregation as documented","source_index":absolute("benchmarks/en/index.html"),"methodology":absolute("methodology.html"),"workstation_reference":{"tool_count":193,"estimated_raw_schema_tokens":99331,"estimated_folded_schema_tokens":387,"measurement_type":"historical workstation schema estimate, not paired billing"},"synthetic_reference":{"tool_count":93,"estimated_raw_schema_tokens":28050,"estimated_folded_schema_tokens":387,"measurement_type":"synthetic fixture"},"actual_invoice_savings":None,"upstream_network_activity":None,"rows":rows}
+    result={"schema_version":1,"dataset_revision":rev,"deployed_hardfence_version":version,"historical_benchmark_version":"1.1.3","historical_benchmark_note":"Original published matrix; not a remeasurement of the deployed release","metric":"schema token estimate, not invoice or guaranteed per-turn usage","estimator":"ceil(utf8_bytes / 3.7 + punct_count * 0.16); source-specific aggregation as documented","source_index":absolute("benchmarks/en/index.html"),"methodology":absolute("methodology.html"),"workstation_reference":{"tool_count":193,"estimated_raw_schema_tokens":99331,"estimated_folded_schema_tokens":387,"measurement_type":"historical workstation schema estimate, not paired billing"},"synthetic_reference":{"tool_count":93,"estimated_raw_schema_tokens":28050,"estimated_folded_schema_tokens":387,"measurement_type":"synthetic fixture"},"actual_invoice_savings":None,"upstream_network_activity":None,"rows":rows}
     (out/"benchmark-data.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n")
     arena=out/"arena/results.json"
     if arena.exists():
@@ -122,11 +146,12 @@ def main():
             block=f'<aside class="evidence-boundary" style="border:1px solid #888;padding:1rem;margin:1rem 0"><strong>Evidence / methodology</strong><p>{html.escape(notice)} <a href="{BASE}methodology.html">Methodology</a> · <a href="{BASE}benchmark-data.json">JSON data</a></p></aside>'
             data=data.replace("<main>","<main>"+block,1)
             # Avoid extracting historical per-turn claims into a search snippet.
-            desc=html.escape(notice[:158],quote=True)
+            desc=html.escape(page_description(rel),quote=True)
             data=re.sub(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{desc}">',data,count=1)
             if raw.exists():
                 s=raw.read_text()
-                raw.write_text(f"> {notice} [Methodology]({BASE}methodology.html) · [JSON data]({BASE}benchmark-data.json)\n\n"+s)
+                if notice not in s:
+                    raw.write_text(f"> {notice} [Methodology]({BASE}methodology.html) · [JSON data]({BASE}benchmark-data.json)\n\n"+s)
         if rel.startswith("arena/"):
             data=data.replace("</main>",f'<p><a href="{BASE}arena/results.json">Machine-readable replay data</a> · <a href="{BASE}ENGINEERING_AUDIT_2026-12-13.html">Engineering audit</a></p></main>',1)
         p.write_text(data)

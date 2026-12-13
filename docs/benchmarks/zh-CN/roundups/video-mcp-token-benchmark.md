@@ -2,6 +2,9 @@
 
 # 视频、三维与创意制作 MCP 实测横评（12 款工具）：为什么剪片几十分钟烧穿 Token？
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 开源协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。为了确保这份评测真正帮到视频后期、三维引擎与 AI 工程团队，下文对所有对比方案均如实列出优势、一手仓库链接与适用边界，对 `hardfence` 自身的短板（目前仅支持本地 `stdio`、无 Web GUI、无远程 HTTP/OAuth 代理、硬性要求 Python `>=3.11`、仅做 `16KB` 硬截断而不做无损 JSON 重编码）也同样如实披露；所有本机实测数据均可通过 `uvx hardfence mcp-audit` 在零联网环境下离线复现。
 
 用 Claude Code、Cursor、Codex CLI 或 Antigravity 通过 MCP（Model Context Protocol）直接驱动 **达芬奇（DaVinci Resolve）、Adobe Premiere Pro（PR）、After Effects（AE）、Final Cut Pro、ComfyUI、Unity、Unreal Engine 与 Blender**，正在成为自动化影视与动效管线的标配：一句话批量粗剪时间轴、自动套用调色节点、编写 AE 表达式与三维蓝图节点，再联动 ComfyUI 生成分镜素材。

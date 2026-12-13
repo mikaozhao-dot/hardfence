@@ -2,6 +2,9 @@
 
 # Figma MCP（`GLips/Figma-Context-MCP`）トークン消費詳細ベンチマーク：わずか 1,141 トークンの極小スキーマでも第2層でコンテキストが爆発する理由
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`、GitHub：[`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）の開発者です。絶対的な客観性を保つため、以下では6つのソリューションすべてについて実際のメリットと限界を公平に評価するとともに、「Figma MCP だけを単体で使う場合は `hardfence` の第1層折り畳みの投資対効果（ROI）が低い」という事実も率直に明記しています（`hardfence` 自体の制約である `stdio` 専用、Python `>=3.11` 必須、Web UI・HTTP・OAuth 非対応、`16KB` 切り詰め仕様も含みます）。ローカルプローブによる全計測値は `uvx hardfence mcp-audit` でオフライン再現可能です。
 
 Turn 1 のスキーマ重量だけを見るならば、[`GLips/Figma-Context-MCP`](https://github.com/GLips/Figma-Context-MCP)（`figma-developer-mcp`）は全50ツールのベンチマーク中で最も簡潔なクリエイティブ系 MCP サーバーに見えます。ローカル `stdio` での実機プローブでは、公開ツール数はわずか **2個**、合計でも **1,141 raw tokens/ターン**（ツールあたり平均 **570 トークン**）に過ぎません。

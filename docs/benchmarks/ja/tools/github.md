@@ -1,12 +1,15 @@
 [English](../../en/tools/github.md) | [簡体字中国語](../../zh-CN/tools/github.md) | [日本語ベンチマーク一覧](../index.md)
 
-# GitHub MCP トークン消費詳細ベンチマーク：なぜ 158ツールが毎ターン 48,589 トークンを消費し、スキーマ圧縮では 27.3% しか減らないのか
+# GitHub MCP ベンチマーク：ツールスキーマの推定サイズ、最適化と検証可能な資料
+
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
 
 > **利害関係の開示**：私はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。以下の各代替案については、実際の強み、トレードオフ（`hardfence` 自身の `stdio` 専用、Python `>=3.11` 必須、Web UI・HTTP・OAuth 非対応、`16KB` ハード切り詰めを含む）、およびリポジトリリンクを公平に評価しています。すべてのローカルベンチマーク数値は `uvx hardfence mcp-audit` によりオフラインで再現可能です。
 
 エンジニアリングチームが Claude Code、Cursor、Codex CLI、または Antigravity に最初に接続する MCP（Model Context Protocol）サーバーは、多くの場合 GitHub です。Pull Request の差分確認、コードレビュー、GitHub Actions の実行ログ取得、Issue 管理、リポジトリルールセットや Dependabot アラートの照会を単一の会話ループに統合できるためです。
 
-しかし、公式 [`github/github-mcp-server`](https://github.com/github/github-mcp-server) の生の `tools/list` ペイロードを確認すると実態が浮かび上がります。公式ツールスナップショットから抽出した **`158` 個のユニークツール** により、GitHub MCP はエージェントが1行もコードを読まないうちから **毎ターン `48,589` トークン**（200k コンテキストウィンドウの約4分の1）を注入します。さらに驚くべきことに、`minify_tool_schema()` による厳格な JSON Schema 圧縮をかけても **27.3% しか減らず（`35,342` トークンが残存）**、その理由は GitHub MCP の重量の **`80.2%` が説明文や `outputSchema` ではなく、深くネストされた `inputSchema` パラメータと巨大な enum 群に集中している** ためです。
+公式 GitHub MCP のスナップショットには158種類のツールがある。本文の式による tools/list の推定スキーマサイズは48,589トークン、圧縮後は35,342（27.3%減）。推定値の約80.2%は inputSchema に由来する。実際の各ターンの消費量や請求額ではない。 [Upstream snapshots](https://github.com/github/github-mcp-server/tree/4a307cb0dcac677c66d1df04b346a3745bcceefb/pkg/github/__toolsnaps__)
 
 ---
 

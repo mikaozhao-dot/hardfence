@@ -2,6 +2,9 @@
 
 # Adobe After Effects MCP Token 實測：57 個工具、22,250 Token，以及為何貝茲關鍵影格 Schema 壓不動
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 `hardfence` 的作者（MIT 開源授權，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`，[GitHub](https://github.com/mikaozhao-dot/hardfence)）。下文所有數字均來自可本機複現的 `tools/list` 實測抓包；文中明確揭露 `hardfence` 的真實短板（僅支援本機 `stdio`、需要 Python `>=3.11`、無 Web UI 與遠端 HTTP/OAuth 代理、超過 `16KB` 採硬截斷而非無損 JSON 序列化），並公平評比全部 6 款替代方案。
 
 透過 MCP（Model Context Protocol）自動化控制 **Adobe After Effects**，能讓 AI 代理建立合成、繫結資料驅動範本、調整貝茲緩動曲線，並啟動無頭 `aerender` 算圖任務。然而 After Effects 暴露了創意工具中最緻密的結構化 Schema 之一：涵蓋 57 個工具的 `after-effects-mcp@1.13.0` 每輪就會燒掉 **22,250 Token**——而且單純剝除文字描述幾乎縮減不了體積。

@@ -2,6 +2,9 @@
 
 # CUA Driver MCP（`cua-driver`）トークン消費実測ベンチマーク：63ツール・毎ターン 63,122 トークンと、クライアントキャッシュが 33.7% のスキーマ負荷を隠す理由
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`、GitHub：[`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）の開発者です。以下の各代替案——Anthropic Tool Search（`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP、および Terse——については、それぞれの実際のアーキテクチャ、強み、トレードオフを公平に評価しています。同時に `hardfence` 自身の制約（現在は `stdio` 専用、Python `>=3.11` 必須、Web UI・HTTP・OAuth 非対応、`16KB` / `16,384` バイトのハードレスポンス切り詰め）も隠さず開示しています。すべてのスキーマ計測値は `uvx hardfence mcp-audit` でオフライン再現可能です。
 
 > **データソース境界 — 実機ワークステーション実測（`local_measured`）**：本記事のすべての数値は、`cua-driver mcp` をローカル `stdio` 上で直接実行して取得した **実機ワークステーション実測** 値です（ライブ `63` ツール = `63,122` raw tokens；比較のため Antigravity ワークステーションの正規化キャッシュスナップショット `41,836` トークンとの差異も明示しています）。算出式は `hardfence` 共通の `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)` です。

@@ -2,6 +2,9 @@
 
 # Benchmark de Custo de Tokens do GitLab MCP: 14.601 Tokens em 40 Ferramentas Principais (e Por Que Toolsets Dinâmicos Expandem para 288)
 
+> Limite da evidência: tokens de esquema são estimativas do catálogo, não faturas medidas nem uso garantido por turno. Cache, descoberta, respostas, turnos adicionais e preços afetam o custo. As proteções locais não requerem inferência; processos MCP a montante podem acessar a rede ou gerar cobranças. Descoberta não é autorização. O limite de 16 KiB aplica-se ao JSON do resultado de invocação. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgação**: Sou o autor do [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (código aberto sob licença MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Toda alternativa abaixo é avaliada com justiça quanto a pontos fortes reais, limitações e links de repositório, sem omitir as restrições do próprio `hardfence` (somente `stdio`, Python `>=3.11`, sem Web GUI/HTTP/OAuth e teto de `16KB`), e todos os números locais podem ser reproduzidos offline via `uvx hardfence mcp-audit`.
 
 Os fluxos de trabalho no GitLab abrangem revisões de código em merge requests, threads de diff inline, depuração de pipelines CI/CD, triagem de issues, releases e wikis internos. Na superfície, o popular servidor MCP [`@zereight/mcp-gitlab`](https://github.com/zereight/mcp-gitlab) parece muito mais disciplinado do que integrações gigantes de 150 ferramentas: em sua configuração padrão, ele expõe **`40` ferramentas principais somando `14.601` tokens por turno** — exatamente no limite do teto de 40 ferramentas do Cursor.

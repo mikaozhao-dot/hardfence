@@ -2,6 +2,9 @@
 
 # Benchmark de tokens MCP para Bases de Datos, Conocimiento y Ofimática/SaaS (23 servidores): 703 herramientas, 329.366 tokens/turno y 6 herramientas comparadas
 
+> Alcance de la evidencia: los tokens de esquema son estimaciones del catálogo, no facturas medidas ni uso garantizado por turno. Caché, descubrimiento, respuestas, turnos adicionales y precios afectan el coste. Las guardas locales no requieren inferencia; los procesos MCP ascendentes pueden usar la red o generar cargos. Descubrimiento no es autorización. El límite de 16 KiB se aplica al JSON del resultado de invocación. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Los conectores de bases de datos y las integraciones de ofimática/SaaS forman la columna vertebral silenciosa de los agentes empresariales de IA, y exponen el **rango de densidad de tokens** más amplio de todo el ecosistema Model Context Protocol. En los **23 servidores de las Categorías 3 y 4** auditados en nuestro [Benchmark maestro de 50 servidores](./50-mcp-token-benchmark.md), la huella total alcanza **703 herramientas ascendentes** y **329.366 tokens brutos de esquema por turno** (**169.619 tokens** minificados):
 
 - **Categoría 3 — Bases de Datos y Data Warehouse (7 servidores):** **166 herramientas**, **57.944 tokens brutos/turno** (**28.957 minificados**), abarcando desde un envoltorio de 1 herramienta y `77` tokens en [`mysql`](../tools/mysql.md) hasta [`mongodb`](../tools/mongodb.md) con `34.827` tokens.

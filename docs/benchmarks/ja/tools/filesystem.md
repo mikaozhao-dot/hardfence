@@ -2,6 +2,9 @@
 
 # Filesystem MCP トークン消費ベンチマーク：5,769 初期スキーマトークンの裏で第 2 層ファイル再送がセッションを爆破する理由
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：筆者はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT ライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。本記事ではすべての代替ソリューションについて、実際の強み・トレードオフ・リポジトリリンクを公平に評価しており、`hardfence` 自身の制約（`stdio` 専用、Python `>=3.11` 必須、`16KB` ハード切り詰めなど）も隠さず記載しています。ローカル実測値はすべて `uvx hardfence mcp-audit` によりオフラインで再現検証できます。
 
 一見すると、公式リファレンス実装の [`@modelcontextprotocol/server-filesystem`](https://github.com/modelcontextprotocol/servers) は、開発系 MCP の中で最も軽量かつ節度ある設計に見えます。ローカルの `stdio` 実測でも、**`16` 個のツールが 1 ターンあたりに消費するトークンは `5,769` tok（ツールあたり平均 `361` tok）**にとどまり、`sentry`（`90,743` tok）や `github`（`48,589` tok）と比べると圧倒的に小規模です。

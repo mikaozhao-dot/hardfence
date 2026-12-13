@@ -2,6 +2,9 @@
 
 # ブラウザ・開発・クラウド基盤MCPトークン消費ベンチマーク（15サーバー）：1,064ツール・507,596トークン/ターンの肥大化分析と6ツール比較
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：本記事の筆者はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。ソフトウェア開発・SRE・プラットフォームエンジニアリングチームの選定判断に資するよう、Anthropic Tool Search（`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP、Terse を含むすべての比較対象について、検証済みの強み、正当なトレードオフ、一次リポジトリおよび公式ドキュメントへのリンクを公平に掲載しています。`hardfence` 自身の制約（現時点ではローカル `stdio` トランスポート専用、Web UI なし、リモート HTTP/OAuth プロキシ非対応、Python `>=3.11` 必須、`16KB` の応答ハード切り捨てでありロスレスJSON再エンコードは行わない点）についても同様に率直に開示しています。また、本記事のローカル実測値はすべて `uvx hardfence mcp-audit` により完全オフライン環境で再現可能です。
 
 ブラウザ自動操作、開発者ツールチェーン、およびクラウドインフラ連携の MCP サーバー群は、Model Context Protocol エコシステム全体の中で最大の初期コンテキスト肥大化要因です。[50種MCPツール完全ベンチマーク総覧](./50-mcp-token-benchmark.md) で監査した **全50サーバー** のうち、**カテゴリ2に属する15サーバー** だけで **1,064個の上流ツール** を公開し、1ターンあたり **507,596 生スキーマトークン**（構造的な JSON ミニファイ後でも **228,875 トークン**）を消費します。これは4領域全体の初期スキーマ重量の **47.4%** に相当します。

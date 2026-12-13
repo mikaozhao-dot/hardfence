@@ -2,6 +2,9 @@
 
 # Datenbank-, Wissens- & Office/SaaS-MCP-Token-Benchmark (23 Server): 703 Tools, 329.366 Tokens/Runde und 6 Optimierungstools im Vergleich
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Datenbank-Konnektoren und Office-/SaaS-Integrationen bilden das ruhige Rückgrat von Enterprise-KI-Agenten – und zeigen zugleich die größte **Token-Dichte-Spanne** im gesamten Model-Context-Protocol-Ökosystem. Über alle **23 Server der Kategorien 3 und 4** aus unserem [50-Server-Gesamtbenchmark](./50-mcp-token-benchmark.md) erreicht der gesamte Fußabdruck **703 Upstream-Tools** und **329.366 Roh-Schema-Tokens pro Runde** (**169.619 Tokens** nach Bereinigung mit `minify_tool_schema()`):
 
 - **Kategorie 3 — Datenbanken & Data Warehouse (7 Server):** **166 Tools**, **57.944 Roh-Tokens/Runde** (**28.957** minimiert), von einem 1-Tool-Wrapper mit `77` Tokens bei [`mysql`](../tools/mysql.md) bis hin zu [`mongodb`](../tools/mongodb.md) mit `34.827` Tokens.

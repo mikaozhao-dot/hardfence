@@ -14,6 +14,7 @@ def main():
     assert set(entries)==set(manifest)
     assert len(entries)>=557
     assert len([u for u in entries if "/benchmarks/" in u])==550
+    descriptions = {}
     for url,expected in entries.items():
         rel=url[len(BASE):] or "index.html"
         path=site/rel
@@ -30,6 +31,12 @@ def main():
         if "/benchmarks/" in url:
             assert "evidence-boundary" in path.read_text(),url
             assert len(pg.sources)==3,url
+            import re
+            desc = re.search(r'<meta name="description" content="([^"]+)">', path.read_text())
+            assert desc, url
+            key = (pg.lang, desc.group(1))
+            assert key not in descriptions, (url, descriptions.get(key))
+            descriptions[key] = url
     for n in ("CN_LAUNCH_PACK.html","LAUNCH_PLAYBOOK.html"):
         pg=Page();pg.feed((site/n).read_text());assert any("noindex" in x for x in pg.robots),n
     dataset=json.loads((site/"benchmark-data.json").read_text())

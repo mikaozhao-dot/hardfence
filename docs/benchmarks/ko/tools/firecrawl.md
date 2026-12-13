@@ -2,6 +2,9 @@
 
 # Firecrawl MCP(`firecrawl-mcp`) 토큰 소비 벤치마크: 39개 도구 52,954 토큰/턴, `outputSchema`가 첫 턴의 43.2%를 삼키는 이유
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 필자는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, GitHub [`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence))의 개발자(저자)입니다. 아래에 등장하는 모든 대안 솔루션(Anthropic Tool Search `defer_loading`, Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP, Terse)은 실제 아키텍처, 강점, 한계를 기준으로 공정하게 평가했으며, `hardfence` 자체의 제약 사항(현재 `stdio` 전용, Python `>=3.11` 필수, Web UI 및 원격 HTTP/OAuth 미지원, 무손실 JSON 압축 대신 `16KB` / `16,384`바이트 하드 절단 적용)도 투명하게 공개합니다. 모든 로컬 스키마 수치는 `uvx hardfence mcp-audit`로 오프라인 재현이 가능합니다.
 
 > **데이터 출처 경계 — 로컬 워크스테이션 실측(`local_measured`):** 아래 모든 지표는 `FIRECRAWL_API_KEY=... npx -y firecrawl-mcp`를 `stdio`로 직접 실행해 인증된 라이브 `39`개 도구를 `tools/list`로 수집한 **로컬 워크스테이션 실측** 결과이며(API 키가 없는 비인증 세션은 더 작은 `web` 전용 하위 집합만 노출), `hardfence`의 결정론적 토큰 추정식 `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`으로 산출했습니다.

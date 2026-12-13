@@ -2,6 +2,9 @@
 
 # Azure MCP（`Azure/azure-mcp`）Token 消耗评测：133 个工具、40.1% 重复鉴权样板与客户端上限击穿
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence) 的作者（MIT 开源协议；PyPI：`hardfence v1.1.3`；Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）。下文对所有同类方案均如实列出优势与适用边界，也坦诚写明 `hardfence` 的真实短板：目前仅支持本地 `stdio`（无 Web GUI、无远程 Streamable HTTP 或 OAuth 代理）、硬性要求 Python `>=3.11`，且对超长返回体执行 `16KB`（`16,384` 字节）硬截断而非无损 JSON 压缩。所有指标均可通过 `uvx hardfence mcp-audit` 在本地离线复核。
 
 > **数据来源边界——公开仓库实查估算（`public_repo_extracted`）**：鉴于在线调用 Azure MCP 需要已授权的 Azure 订阅凭证，本文全部数值均提取自上游公开仓库 [`Azure/azure-mcp`](https://github.com/Azure/azure-mcp)（commit `54f04ab1ade20b4adc4955cffea0833788307596`，路径 `areas/*/src/*/Commands/**/*Command.cs`、`*Setup.cs` 与 `*OptionDefinitions.cs`），并严格采用 `hardfence` 确定性公式 `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)` 测算，非带凭证本机实时探针输出。

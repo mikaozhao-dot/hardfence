@@ -2,6 +2,9 @@
 
 # 50개 MCP 서버 토큰 소비량 실측 총표: 2,453개 도구, 턴당 1,070,315 Raw 토큰 및 6대 절감 아키텍처 비교
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Model Context Protocol(MCP) 서버를 Claude Code, Cursor, Codex CLI 또는 Antigravity에 연결하면 LLM은 영상 타임라인, 클라우드 제어 평면, 관측성 대시보드, 데이터베이스, 엔터프라이즈 SaaS API 전반을 넘나드는 강력한 오퍼레이터로 바뀝니다. 동시에 매 턴마다 조용히 반복 과금되는 입력 토큰 세금도 시스템에 주입됩니다. 모든 MCP 클라이언트는 시작 시점에 `tools/list`를 조회해 전체 JSON Schema 배열을 모델의 시스템 프리픽스에 올려놓습니다—사용자가 프롬프트를 한 글자도 작성하거나 파일을 열기도 전에 말입니다.
 
 추측이 아니라 실증적 수치로 이 세금을 정량화하기 위해, 우리는 네 개 운영 도메인—**영상·크리에이티브 (12)**, **브라우저·개발·클라우드 인프라 (15)**, **데이터베이스·데이터 웨어하우스 (7)**, **오피스·지식베이스·SaaS·자동화 (16)**—전반에 걸친 **실제 MCP 서버 50종**을 감사했습니다. 이 50개 서버는 총 **2,453개의 업스트림 도구**를 노출하며 **턴당 1,070,315 raw 스키마 토큰**(구조적 JSON 경량화 후에도 **522,162 토큰**)을 소모합니다. 결정론적 2도구 지연 탐색 마이크로커널(`hardfence mcp-diet`) 뒤로 라우팅하면 서버당 초기 오버헤드는 고정 **387 토큰/턴**으로 수렴합니다.

@@ -2,6 +2,9 @@
 
 # Benchmark de coste de tokens de Docker MCP: 19 herramientas, 3.232 tokens/turno y por qué importan más los volcados de logs en Capa 2
 
+> Alcance de la evidencia: los tokens de esquema son estimaciones del catálogo, no facturas medidas ni uso garantizado por turno. Caché, descubrimiento, respuestas, turnos adicionales y precios afectan el coste. Las guardas locales no requieren inferencia; los procesos MCP ascendentes pueden usar la red o generar cargos. Descubrimiento no es autorización. El límite de 16 KiB se aplica al JSON del resultado de invocación. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgación**: Soy el autor de [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (código abierto MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Cada alternativa siguiente se evalúa de manera imparcial con sus fortalezas reales, compromisos y enlaces a repositorios (incluidos los límites propios de `hardfence`: solo `stdio`, Python `>=3.11`, sin Web UI ni HTTP/OAuth y truncamiento estricto a `16KB`), y todas las cifras locales pueden reproducirse sin conexión mediante `uvx hardfence mcp-audit`.
 
 Frente a catálogos SaaS enormes como Linear (`77.477` tokens) o Jira (`22.490` tokens), `ckreiling/mcp-server-docker` parece engañosamente ligero a primera vista: **19 herramientas que suman 3.232 tokens de entrada sin procesar por turno**. Entonces, ¿por qué Docker sigue desbordando las ventanas de contexto de los agentes en sesiones reales de DevOps?

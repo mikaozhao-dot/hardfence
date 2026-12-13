@@ -1,12 +1,15 @@
 [English](../../en/tools/github.md) | [简体中文](../../zh-CN/tools/github.md) | [Index des benchmarks](../index.md)
 
-# Benchmark de coût en jetons GitHub MCP : pourquoi 158 outils consomment 48 589 jetons par tour et pourquoi la minification de schéma ne réduit que de 27,3 %
+# Benchmark MCP GitHub : taille estimée des schémas, optimisation et sources vérifiables
+
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
 
 > **Divulgation**: Je suis l'auteur de [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (open source sous licence MIT, PyPI `hardfence v1.1.3`, registre officiel MCP `io.github.mikaozhao-dot/hardfence`). Chaque alternative ci-dessous est évaluée équitablement avec ses points forts réels, ses compromis et ses liens vers les dépôts, et toutes les mesures locales peuvent être reproduites hors ligne via `uvx hardfence mcp-audit`. Les limites propres à `hardfence` — transport uniquement `stdio`, aucune Web UI ni proxy HTTP/OAuth distant, exigence de Python `>=3.11` et troncature stricte des réponses à `16KB` (`16 384 B`) — sont documentées en toute transparence.
 
 GitHub est généralement le tout premier serveur Model Context Protocol (MCP) qu'une équipe d'ingénierie connecte à Claude Code, Cursor, Codex CLI ou Antigravity. Donner à un agent de codage un accès direct aux pull requests, revues de code, journaux Actions, issues, règles de dépôt et alertes Dependabot transforme les changements de fenêtre en une seule boucle conversationnelle.
 
-Puis vient l'inspection de la charge utile brute `tools/list` de [`github/github-mcp-server`](https://github.com/github/github-mcp-server). Sur **`158` outils uniques** extraits de ses instantanés officiels, GitHub MCP injecte **`48 589` jetons à chaque tour** — près d'un quart d'une fenêtre de contexte de 200k — avant même que l'agent n'ouvre un fichier ou n'exécute `git status`. Plus surprenant encore : une minification JSON agressive (`minify_tool_schema()`) ne réduit cette empreinte que de **27,3 %** (à `35 342` jetons), car **80,2 % du poids de GitHub MCP réside dans les paramètres `inputSchema` profondément imbriqués et d'énormes enums**, et non dans les descriptions textuelles ou l'`outputSchema`.
+Les snapshots officiels GitHub MCP contiennent 158 outils distincts. Le catalogue tools/list est estimé à 48 589 jetons de schéma, puis 35 342 après minification (27,3 % de réduction). Environ 80,2 % proviennent de inputSchema. Ce ne sont pas des coûts mesurés par tour. [Upstream snapshots](https://github.com/github/github-mcp-server/tree/4a307cb0dcac677c66d1df04b346a3745bcceefb/pkg/github/__toolsnaps__)
 
 ---
 

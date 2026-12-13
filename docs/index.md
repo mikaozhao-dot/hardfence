@@ -11,7 +11,7 @@ Explore eight Python policy changes and eight historical regression tests. [Engl
 - [llms.txt](llms.txt) — Standard `llmstxt.org` index linking all 10 language hubs, roundups, and EN/ZH-CN single-tool pages
 - [llms-full.txt](llms-full.txt) — Complete machine-readable catalog of all 50 MCP servers, baselines, and 6-solution comparisons
 - [robots.txt](robots.txt) — Explicit `Allow: /` rules for `GPTBot`, `OAI-SearchBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, `anthropic-ai`, and `*`
-- [sitemap.xml](sitemap.xml) — Full XML sitemap (`568` URLs) with `xhtml:link` `hreflang` alternates across all 10 locales
+- [sitemap.xml](sitemap.xml) — Full XML sitemap (canonical HTML URLs only) with `xhtml:link` `hreflang` alternates across all 10 locales
 
 ## Existing Guides & Launch Documentation
 

@@ -2,6 +2,9 @@
 
 # Sentry MCP Token-Verbrauchs-Benchmark: Warum 79 Tools 90.743 Tokens pro Runde verbrennen (51,1 % sind `outputSchema`)
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des Open-Source-Projekts [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT-Lizenz, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Jede nachfolgende Alternative wird fair mit ihren realen Stärken, Kompromissen und Repository-Links bewertet (`stdio`-only bei `hardfence`, `Python >=3.11` nötig, keine `Web UI`/kein `HTTP`, `16KB`-Limit), und alle lokalen Messwerte lassen sich offline über `uvx hardfence mcp-audit` reproduzieren.
 
 Die Anbindung von Sentry an Claude Code, Cursor, Codex CLI oder Antigravity ermöglicht es einem Agenten, Produktions-Stacktraces, Trace-Spans, Alert-Regeln und Seer-AI-Analysen direkt neben dem Repository abzurufen. Doch eine lokale Live-`stdio`-Messung von [`@sentry/mcp-server`](https://github.com/getsentry/sentry-mcp) offenbart einen der heftigsten Token-Schocks im gesamten 50-Tool-Benchmark: **`79` Tools verbrennen in jeder einzelnen Runde `90.743` Tokens (`1.149` Tokens pro Tool im Durchschnitt)**.

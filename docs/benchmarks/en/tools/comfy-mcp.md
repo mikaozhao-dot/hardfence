@@ -2,6 +2,9 @@
 
 # ComfyUI MCP (`comfy-mcp`) Token Benchmark: 39 Tools, ≈ 19,341 Tokens/Turn, and Upstream's 109 KB Output-Cap Crash
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Wrapping `comfy-cli` behind an MCP server turns ComfyUI node pipelines into an agent-drivable image and video factory: searching templates, inspecting `object_info` node wiring, mutating workflow slots, validating graphs, and polling `prompt_id` jobs from Claude Code or Cursor. Yet enabling **`comfy-mcp` adds 39 tools ≈ 19,341 input tokens/turn** (`496` tokens/tool on average) on top of your existing MCP stack.
 
 When `comfy-mcp` is mounted alongside the 5-server workstation baseline (`davinci-resolve` `37` / `39,780`, `libtv` `70` / `38,413`, `chrome-devtools` `33` / `9,165`, `editroom` `44` / `8,502`, `gbrain` `9` / `3,471` = **`193` tools / `99,331` tok/turn**), the 6-server stack reaches **`232` tools and crosses `118,000` tokens (`118,672` tok/turn)** before the agent generates a single frame. Even more tellingly, `comfy-mcp`'s own schema admits why Layer 2 caps matter: its `discover` tool previously crashed clients because its default returned `~63 KB` (`~109 KB` pretty-printed), blowing straight past `MAX_MCP_OUTPUT_TOKENS`.

@@ -2,6 +2,9 @@
 
 # Jianying / CapCut MCP (`jianying-mcp`) 토큰 소모 벤치마크: 20개 실구현 도구, Docstring 딕셔너리 함정과 94.2% 폴딩 최적화
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 필자는 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)(MIT 오픈소스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`)의 개발자(저자)입니다. 아래 비교 대상인 모든 대안 솔루션은 검증된 아키텍처 장단점과 공식 저장소 출처를 기준으로 공정하게 평가했습니다. `hardfence` 자체의 현실적 제약(`stdio` 전송 전용, Python `>=3.11` 필수, 무손실 JSON 재인코딩 대신 `16KB` 초과 시 하드 트렁케이션 적용, Web UI 및 원격 HTTP/OAuth 미지원) 또한 가감 없이 명시하며, 모든 로컬 실측 수치는 `uvx hardfence mcp-audit` 명령으로 오프라인 재현이 가능합니다.
 
 숏폼 영상 자동화 파이프라인에서 **Jianying / CapCut MCP**([`hey-jian-wei/jianying-mcp`](https://github.com/hey-jian-wei/jianying-mcp))는 자연어 스크립팅과 Jianying 초안 JSON 생성을 이어주는 대표적인 구현체입니다. 공개 저장소에 대한 결정론적 Python AST 추출 결과, **실제 등록된 20개 도구가 턴당 6,718 원본 토큰을 소비**합니다(도구 당 평균 **336 토큰**).

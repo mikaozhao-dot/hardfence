@@ -2,6 +2,9 @@
 
 # Docker MCP トークン消費ベンチマーク：19 ツールで毎ターン 3,232 トークン、本当に効くのは第 2 層ログダンプ対策
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：筆者はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT ライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。本記事ではすべての代替ソリューションについて、実際の強み・トレードオフ・リポジトリリンクを公平に評価しており、`hardfence` 自身の制約（`stdio` 専用で Web UI や HTTP/OAuth 非対応、Python `>=3.11` 必須、`16KB` ハード切り詰めなど）も隠さず記載しています。ローカル基準値はすべて `uvx hardfence mcp-audit` によりオフラインで再現検証できます。
 
 Linear（`77,477` トークン）や Jira（`22,490` トークン）のような巨大な SaaS カタログに比べると、`ckreiling/mcp-server-docker` は一見すると非常に軽量に見えます。**19 ツール合計で 1 ターンあたり 3,232 生入力トークン**にすぎないからです。それなのに、なぜ実際の DevOps セッションでは Docker MCP がコーディングエージェントのコンテキストウィンドウを頻繁に溢れさせるのでしょうか。

@@ -1,12 +1,15 @@
 [English](../../en/tools/github.md) | [简体中文](../../zh-CN/tools/github.md) | [Сводная таблица 50 MCP](../roundups/50-mcp-token-benchmark.md) | [Обзор: браузер, разработка и облако](../roundups/dev-cloud-mcp-token-benchmark.md) | [Индекс RU](../index.md)
 
-# Бенчмарк токенов GitHub MCP (`github/github-mcp-server`): почему 158 инструментов сжигают 48 589 токенов/ход и почему минификация сокращает лишь 27,3 %
+# Бенчмарк MCP GitHub: оценка размера схемы, оптимизация и проверяемые источники
+
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
 
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все альтернативы ниже оценены честно с указанием их сильных сторон, компромиссов и ссылок на репозитории, а все локальные измерения можно воспроизвести офлайн через `uvx hardfence mcp-audit`.
 
 GitHub обычно становится самым первым MCP-сервером, который команда разработки подключает к Claude Code, Cursor, Codex CLI или Antigravity. Прямой доступ агента к pull request, ревью кода, логам GitHub Actions, задачам, правилам репозитория и оповещениям Dependabot превращает переключение между окнами в единый диалог.
 
-Однако анализ сырого ответа `tools/list` официального [`github/github-mcp-server`](https://github.com/github/github-mcp-server) быстро отрезвляет. На **158 уникальных инструментах**, извлечённых из официальных снимков, GitHub MCP вводит **48 589 токенов на каждом ходу** — почти четверть окна 200k — ещё до открытия первого файла или запуска `git status`. Ещё удивительнее то, что агрессивная минификация JSON-схемы (`minify_tool_schema()`) уменьшает этот след лишь на **27,3 %** (до `35 342` токенов), потому что **80,2 % веса GitHub MCP сосредоточены в глубоко вложенных параметрах `inputSchema` и длинных перечислениях**, а не в описаниях или `outputSchema`.
+Официальные снимки GitHub MCP содержат 158 уникальных инструментов. Оценка каталога tools/list — 48 589 токенов схемы, после минификации — 35 342 (снижение на 27,3%). Около 80,2% приходится на inputSchema. Это не измеренные расходы за ход. [Upstream snapshots](https://github.com/github/github-mcp-server/tree/4a307cb0dcac677c66d1df04b346a3745bcceefb/pkg/github/__toolsnaps__)
 
 ---
 

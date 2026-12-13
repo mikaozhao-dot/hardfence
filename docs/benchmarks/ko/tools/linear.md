@@ -2,6 +2,9 @@
 
 # Linear MCP 토큰 비용 벤치마크: 198개 도구가 턴 당 77,477 토큰을 태우는 이유와 99.5% 절감 방법
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 필자는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`)의 개발자(저자)입니다. 아래 모든 대안은 실제 강점, 트레이드오프, 저장소 링크와 함께 공정하게 평가하며, `hardfence` 자체의 한계(현재 `stdio` 전용으로 원격 HTTP/OAuth 미지원, Python `>=3.11` 필수, Web UI 부재, `16KB` 하드 절단)도 숨김없이 공개합니다. 모든 로컬 벤치마크 수치는 `uvx hardfence mcp-audit`로 오프라인 재현이 가능합니다.
 
 AI 코딩 에이전트를 Linear에 직접 연결하면 스프린트 분류, 이슈 세분화, 릴리스 추적, 엔지니어링 문서 업데이트가 닫힌 루프 워크플로로 전환됩니다. 하지만 팀이 인기 서버인 `@tacticlaunch/mcp-linear`를 Claude Code, Cursor, Codex CLI 또는 Antigravity에 연결하자마자 두 가지 뼈아픈 현실에 부딪힙니다. **이슈를 단 하나도 조회하기 전부터 매 대화 턴이 `77,477` 토큰의 정적 `tools/list` 스키마 오버헤드로 시작되며**, Cursor의 `40`개 도구 상한이나 OpenAI/VS Code의 `128`개 함수 상한처럼 엄격한 도구 수 제한이 있는 클라이언트는 카탈로그를 거부하거나 조용히 잘라냅니다.

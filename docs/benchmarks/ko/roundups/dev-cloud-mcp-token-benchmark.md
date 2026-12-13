@@ -2,6 +2,9 @@
 
 # 브라우저·개발·클라우드 인프라 MCP 토큰 벤치마크 (15개 서버): 1,064개 도구, 턴당 507,596 토큰 및 6대 최적화 도구 비교
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 브라우저 자동화, 개발자 도구 체인, 클라우드 인프라 MCP 서버는 전체 Model Context Protocol 생태계에서 초기 컨텍스트 비대화의 가장 큰 비중을 차지합니다. [50개 MCP 도구 실측 총표](./50-mcp-token-benchmark.md)에서 감사한 **50개 MCP 서버** 가운데 **카테고리 2의 15개 서버**만으로도 **1,064개 업스트림 도구**가 등록되며 **턴당 507,596 raw 스키마 토큰**(구조적 JSON 경량화 후에도 **228,875 토큰**)을 소비합니다. 이는 네 개 도메인 전체 초기 스키마 무게의 **47.4%**에 해당합니다.
 
 일상적인 엔지니어링 워크플로우에서 더 중요한 점은 카테고리 2에서 클라이언트 하드 제한이 가장 먼저 깨진다는 사실입니다. 네 개의 개발·클라우드 서버([`linear`](../tools/linear.md) 198개, [`cloudflare`](../tools/cloudflare.md) 172개, [`github`](../tools/github.md) 158개, [`azure`](../tools/azure.md) 133개)는 단독으로도 **Cursor의 40개 도구 상한**과 **OpenAI의 128개 함수 제한**을 초과하며, [`gitlab`](../tools/gitlab.md) 역시 선택적 도구 세트를 활성화하면 기본 40개에서 최대 288개까지 확장됩니다.

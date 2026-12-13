@@ -2,6 +2,9 @@
 
 # Chrome DevTools MCP Token 消耗实测：33 个工具每轮 9,165 Token 的结构拆解与多服务叠加账本
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence) 的作者（MIT 协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`，GitHub：[`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）。下文对所有同类方案——Anthropic 原生 Tool Search（`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP 与 Terse——均如实列出其架构原理、优势与适用边界，对 `hardfence` 自家短板（目前仅支持 `stdio`、无 Web UI 与远程 HTTP/OAuth 代理、依赖 Python `>=3.11`、超长响应采用 `16KB` / `16,384` 字节硬截断而非无损 JSON 压缩）也同样如实披露。文内所有本地实测数据均可通过 `uvx hardfence mcp-audit` 离线复现。
 
 > **数据来源边界——本机实测（`local_measured`）**：本文全部指标来自**本机实测**（本地 Antigravity 工作站 MCP 缓存快照，采集自常驻 Chrome DevTools MCP 服务的 33 个规范化工具 Schema），并统一使用 `hardfence` 确定性 Token 估算公式 `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)` 计算。

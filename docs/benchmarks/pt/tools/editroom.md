@@ -2,6 +2,9 @@
 
 # Benchmark de Tokens do EditRoom MCP: 44 Ferramentas, Proliferação de Parâmetros Planos e Dobramento de 95,4%
 
+> Limite da evidência: tokens de esquema são estimativas do catálogo, não faturas medidas nem uso garantido por turno. Cache, descoberta, respostas, turnos adicionais e preços afetam o custo. As proteções locais não requerem inferência; processos MCP a montante podem acessar a rede ou gerar cobranças. Descoberta não é autorização. O limite de 16 KiB aplica-se ao JSON do resultado de invocação. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgação**: Sou o autor do [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (código aberto MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Todas as alternativas abaixo são avaliadas de forma justa com seus pontos fortes reais, compromissos e links de repositório; as limitações do próprio `hardfence` (apenas `stdio`, exigência de Python `>=3.11`, ausência de Web UI ou proxy HTTP/OAuth e truncamento rígido em `16KB` em vez de recodificação JSON sem perdas) são declaradas explicitamente, e todas as medições locais podem ser reproduzidas offline via `uvx hardfence mcp-audit`.
 
 À primeira vista, o **EditRoom MCP** parece enganosamente leve comparado a pontes monolíticas de pós-produção como o DaVinci Resolve MCP. Suas descrições têm média de apenas 167 chars, e suas definições na estação não carregam nenhum ruído de metadados `$schema`, `title`, `outputSchema` ou `annotations`. Ainda assim, sondar o EditRoom localmente mostra que suas **44 ferramentas consomem 8.502 tokens por rodada** — e o esquema estático minificado reduz apenas **20,1%** (`8.502 → 6.792` tokens).

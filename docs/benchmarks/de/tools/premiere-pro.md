@@ -2,6 +2,9 @@
 
 # Adobe Premiere Pro MCP Token-Benchmark: 283 Tools, 38.042 Tokens und die Suchmodus-Falle
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des MIT-Open-Source-Projekts `hardfence` (PyPI: `hardfence v1.1.3`, Official MCP Registry: `io.github.mikaozhao-dot/hardfence`, [GitHub](https://github.com/mikaozhao-dot/hardfence)). Alle Zahlen unten stammen aus reproduzierbaren lokalen `tools/list`-Messungen. `hardfence` hat reale Einschränkungen (nur `stdio`, Python `>=3.11` erforderlich, keine Web UI und kein HTTP-/OAuth-Proxy sowie harte `16KB`-Antwortkürzung statt verlustfreier JSON-Komprimierung), und jede Alternative wird fair anhand belegter technischer Fakten bewertet.
 
 Die Anbindung eines KI-Agenten an **Adobe Premiere Pro** über das Model Context Protocol (MCP) verwandelt Timeline-Montage, Clip-Trimming, Audio-Ducking und `.mogrt`-Text-Overlays in deterministische Tool-Aufrufe. Doch das Umschalten von `hetpatel-11/Adobe_Premiere_Pro_MCP` in den vollständigen Toolset-Modus innerhalb eines realen Postproduktions-Stacks zehrt das Kontextbudget von Runde 1 nahezu augenblicklich auf.

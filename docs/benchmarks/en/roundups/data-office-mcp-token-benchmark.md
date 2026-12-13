@@ -2,6 +2,9 @@
 
 # Database, Knowledge & Office/SaaS MCP Token Benchmark (23 Servers): 703 Tools, 329,366 Tokens/Turn, and 6 Optimization Tools Compared
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Database connectors and office/SaaS integrations form the quiet backbone of enterprise AI agents—and expose the widest **token density range** in the entire Model Context Protocol ecosystem. Across the **23 Category 3 & Category 4 servers** audited in our [50-Server Master Benchmark](./50-mcp-token-benchmark.md), total footprint reaches **703 upstream tools** and **329,366 raw schema tokens per turn** (**169,619 tokens** minified):
 
 - **Category 3 — Database & Data Warehouse (7 servers):** **166 tools**, **57,944 raw tokens/turn** (**28,957 minified**), spanning from a 1-tool `77`-token [`mysql`](../tools/mysql.md) wrapper up to [`mongodb`](../tools/mongodb.md) at `34,827` tokens.

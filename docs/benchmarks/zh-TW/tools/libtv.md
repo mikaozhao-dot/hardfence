@@ -2,6 +2,9 @@
 
 # LibTV MCP Token 實測評測：70 個畫布工具、每輪 38,413 Token，為何 `$defs`/`oneOf` 結構無法靠靜態精簡解決
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 將 AI 代理接入 LibTV 後，劇本撰寫、語音合成、分鏡節點連線、影片生成與時間軸匯出都能整合進單一程式化畫布。但在真實創作工作站上，**光是一個 `libtv` 伺服器就暴露了 70 個獨立工具，第 1 輪冷啟動固定消耗 38,413 個輸入 Token**（單工具平均 `549` Token）。
 
 更值得注意的是，`libtv` 與 `davinci-resolve`（`39,780` 原始 Token）展現出截然不同的架構特徵：**靜態 Schema 精簡在 `libtv` 上幾乎失效**。`davinci-resolve` 只要裁掉長文字描述就能縮減 `91.4%`，而 **`libtv` 經過靜態精簡後依然高達 23,787 Token——僅減少 `-38.1%`，體積仍是 `hardfence` `387` Token 折疊微核心的 61 倍**。原因在於 `libtv` 的膨脹是結構性的：由 Pydantic 產生的巢狀 `$defs` 區塊、`oneOf` 操作判別器、`sha256` 修訂版雜湊正規表示式，以及多重表單契約全部直接寫進 JSON Schema 骨架中。

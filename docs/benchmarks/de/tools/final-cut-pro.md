@@ -2,6 +2,9 @@
 
 # Final Cut Pro MCP (`fcp-mcp-server`) Token-Benchmark: Warum 15 Multiplex-Tools 9.171 Tokens verbrauchen
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des MIT-Open-Source-Projekts `hardfence` (PyPI: `hardfence v1.1.3`, Official MCP Registry: `io.github.mikaozhao-dot/hardfence`, [GitHub](https://github.com/mikaozhao-dot/hardfence)). Alle unten stehenden Zahlen stammen aus reproduzierbaren lokalen `tools/list`-Messungen. `hardfence` hat reale Einschränkungen (nur `stdio`, Python `>=3.11` erforderlich, keine Web UI und kein HTTP-/OAuth-Proxy sowie harte `16KB`-Antwortkürzung statt verlustfreier JSON-Serialisierung), und alle sechs Alternativen werden fair bewertet.
 
 Unter macOS umgeht **Final Cut Pro MCP (`fcp-mcp-server`)** fragile CEP-Panel-Bridges, indem FCPXML- und `.fcpxmld`-Bundles direkt auf der Festplatte bearbeitet werden, und bündelt Dutzende Operationen in **15 aktionsgesteuerte Tools**. Trotz dieser kompakten Oberfläche misst eine lokale Live-Probe **9.171 Roh-Tokens pro Runde** (**611 Tokens pro Tool**) – über die Hälfte davon innerhalb eines einzigen Tools.

@@ -2,6 +2,9 @@
 
 # Final Cut Pro MCP (`fcp-mcp-server`) 토큰 벤치마크: 15개 통합 도구로 줄였는데도 9,171 토큰을 소모하는 이유
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 저는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)의 저자이자 개발자입니다(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, [GitHub](https://github.com/mikaozhao-dot/hardfence)). 아래 수치는 모두 재현 가능한 로컬 `tools/list` 프로빙에서 측정되었으며, Anthropic Tool Search(`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP, **Terse**를 포함한 6개 대안 모두 실제 강점과 한계를 기준으로 공정하게 평가했습니다. `hardfence` 자체의 제약(현재 `stdio` 전용, `Python >=3.11` 필수, Web UI 및 원격 HTTP/OAuth 프록시 미지원, 무손실 JSON 직렬화 대신 `16KB`/`16,384`바이트 하드 절단 적용) 역시 숨김없이 공개하며, 모든 수치는 `uvx hardfence mcp-audit`로 오프라인 재현할 수 있습니다.
 
 macOS 환경에서 **Final Cut Pro MCP (`fcp-mcp-server`)**는 Adobe 계열의 불안정한 CEP 패널 브리지 대신 디스크의 FCPXML 및 `.fcpxmld` 번들을 직접 읽고 쓰는 파일 우선(File-First) 방식을 채택했고, 수십 가지 편집 작업을 **15개의 액션 라우팅 도구**로 깔끔하게 통합했습니다. 하지만 겉보기의 간결함과 달리 로컬 실시간 프로빙 결과 **턴 당 9,171 원본 토큰**(도구 당 평균 **611 tok**)이 측정되었으며, 그 절반 이상이 단 하나의 도구 안에 몰려 있습니다.

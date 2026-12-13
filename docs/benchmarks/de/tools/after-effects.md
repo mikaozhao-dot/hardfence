@@ -2,6 +2,9 @@
 
 # Adobe After Effects MCP Token-Benchmark: 57 Tools, 22.250 Tokens – und warum Keyframe-Schemas statischer Minimierung widerstehen
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des MIT-Open-Source-Projekts `hardfence` (PyPI: `hardfence v1.1.3`, Official MCP Registry: `io.github.mikaozhao-dot/hardfence`, [GitHub](https://github.com/mikaozhao-dot/hardfence)). Alle unten stehenden Zahlen stammen aus reproduzierbaren lokalen `tools/list`-Messungen. `hardfence` hat reale Einschränkungen (nur `stdio`, Python `>=3.11` erforderlich, keine Web UI und kein HTTP-/OAuth-Proxy sowie harte `16KB`-Ausgabekürzung statt verlustfreier JSON-Serialisierung), und alle sechs Alternativen werden fair bewertet.
 
 Die Automatisierung von **Adobe After Effects** über das Model Context Protocol (MCP) lässt KI-Agenten Kompositionen aufbauen, datengetriebene Vorlagen verknüpfen, Bezier-Easing-Kurven formen und Headless-`aerender`-Jobs starten. Dennoch exponiert After Effects eines der dichtesten strukturellen Schemas unter den Kreativ-Tools: Über 57 Tools hinweg verbraucht `after-effects-mcp@1.13.0` **22.250 Tokens pro Runde** – und das Streichen von Prosa schrumpft diesen Wert kaum.

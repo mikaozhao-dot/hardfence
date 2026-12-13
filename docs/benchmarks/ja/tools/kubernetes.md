@@ -2,6 +2,9 @@
 
 # Kubernetes MCP トークン消費ベンチマーク：デフォルト 23 ツール（7,094 tok/ターン）、オプションツールセット、API オブジェクト肥大化
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：筆者はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT ライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。本記事ではすべての代替ソリューションについて、実際の強み・トレードオフ・リポジトリリンクを公平に評価しており、`hardfence` 自身の制約（`stdio` 専用でクラスタ内リモート HTTP/SSE 非対応、Python `>=3.11` 必須、`16KB` ハード切り詰めなど）も隠さず記載しています。ローカル基準値はすべて `uvx hardfence mcp-audit` によりオフラインで再現検証できます。
 
 `containers/kubernetes-mcp-server` はクラスタ調査、Pod ログのリアルタイム参照、リソースメトリクス確認、マニフェスト適用を行える高性能な Go 製 MCP サーバーです。デフォルト設定（`["core", "config"]`）では **23 ツール合計で 1 ターンあたり 7,094 生入力トークン**を登録します。しかしオプションのツールセット（`helm`、`metrics`、`logs`、`traces`、`alertmanagement`、`tekton`、`otelcol`、`kcp`）を有効にすると、カタログには **43 個以上の追加ツール（合計 `66+` ツール）**が加わり、即座に Cursor の `40` ツール上限を超過すると同時に、巨大な Kubernetes API JSON ダンプ（`managedFields`、`last-applied-configuration`、無制限の `pods_log` ストリーム）が会話履歴へ流れ込むようになります。

@@ -2,6 +2,9 @@
 
 # Jira MCP Token 消耗实测：63 个工具每轮 22,490 Token，FastMCP 元数据与长文档双膨胀拆解
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文对所有同类方案均如实列出优势、局限与开源链接，对 `hardfence` 自身短板亦不做回避；所有本地实测数据均可通过 `uvx hardfence mcp-audit` 离线复现。
 
 Jira 是企业研发冲刺规划、故障单流转与发布合规的核心系统，开源的 `sooperset/mcp-atlassian` 也因此成为安装率最高的开发协作类 MCP 之一。但在本机用纯 Jira 凭据实测 `uvx mcp-atlassian` 后，账单底盘同样不容忽视：**仅 Jira 单模块就暴露 63 个工具、每轮固定吞掉 22,490 输入 Token**——直接超过 Cursor 的 `40` 工具上限；如果团队在同一进程里顺手配上 Confluence 凭据，还会再多出 `35` 个 `confluence_*` 工具（额外 `13,784` Token），单服务起跳直接突破 `36,200` Token/轮。

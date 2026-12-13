@@ -2,6 +2,9 @@
 
 # Jira MCP Token Cost Benchmark: 63 Tools, 22,490 Tokens/Turn, and FastMCP Metadata Bloat
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Disclosure:** I am the author of [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT open-source, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Every alternative below is evaluated fairly with its real strengths, tradeoffs, and repository links, and all local benchmark numbers can be reproduced offline via `uvx hardfence mcp-audit`.
 
 Jira sits at the center of enterprise sprint planning, incident tracking, and release compliance—making `sooperset/mcp-atlassian` one of the most widely installed MCP servers in engineering workflows. Yet probing `mcp-atlassian` with Jira-only credentials reveals a silent Turn-1 tax: **63 tools consuming 22,490 input tokens on every turn** before a single JQL query runs. That immediately breaches Cursor's `40`-tool ceiling, and if you also supply Confluence credentials to the same server, it mounts `35` additional `confluence_*` tools (`13,784` more tokens, pushing the single binary past `36,200` tokens/turn).

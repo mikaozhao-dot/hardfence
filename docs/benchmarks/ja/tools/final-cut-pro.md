@@ -2,6 +2,9 @@
 
 # Final Cut Pro MCP (`fcp-mcp-server`) トークン実測ベンチマーク：なぜ15個の統合ツールが9,171トークンを消費するのか
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト `hardfence` の開発者です（MITライセンス、PyPI: `hardfence v1.1.3`、Official MCP Registry: `io.github.mikaozhao-dot/hardfence`、[GitHub](https://github.com/mikaozhao-dot/hardfence)）。以下の数値はすべて再現可能なローカル `tools/list` 実測から得られたものです。`hardfence` には実際のトレードオフ（`stdio` 専用、Python `>=3.11` 必須、Web UI や HTTP/OAuth プロキシ非対応、可逆 JSON シリアライズではなく `16KB` でのハード応答切り捨てを行う点）があり、全 6 種の代替ソリューションを公平に評価しています。
 
 macOS 上で動作する **Final Cut Pro MCP (`fcp-mcp-server`)** は、壊れやすい CEP パネルブリッジを避けてディスク上の FCPXML および `.fcpxmld` バンドルを直接編集し、数十の操作を **15 個のアクションルーティングツール**へ統合しています。しかしコンパクトな公開面とは裏腹に、ローカルライブ実測では **1 ターンあたり 9,171 生トークン**（**611 トークン/ツール**）を消費し、その半分以上が単一ツールに集中しています。

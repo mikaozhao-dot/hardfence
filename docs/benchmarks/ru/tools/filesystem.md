@@ -2,6 +2,9 @@
 
 # Бенчмарк стоимости токенов Filesystem MCP: 5 769 токенов схемы (и почему повторная передача файлов на Layer 2 всё равно сжигает сессии)
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все альтернативы ниже оцениваются объективно с указанием их реальных преимуществ, компромиссов и ссылок на репозитории, а все локальные замеры можно воспроизвести офлайн с помощью `uvx hardfence mcp-audit`.
 
 На первый взгляд эталонный сервер [`@modelcontextprotocol/server-filesystem`](https://github.com/modelcontextprotocol/servers) выглядит образцом компактного дизайна MCP. При живом локальном замере по `stdio` его **`16` инструментов потребляют `5 769` токенов за ход (`361` токен на инструмент)** — намного меньше, чем `sentry` (`90 743` токена) или `github` (`48 589` токенов).

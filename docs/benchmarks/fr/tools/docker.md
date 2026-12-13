@@ -2,6 +2,9 @@
 
 # Benchmark de coût en jetons Docker MCP : 19 outils, 3 232 jetons par tour et pourquoi les vidages de journaux en couche 2 comptent davantage
 
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgation**: Je suis l'auteur de [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (open source sous licence MIT, PyPI `hardfence v1.1.3`, registre officiel MCP `io.github.mikaozhao-dot/hardfence`). Chaque alternative ci-dessous est évaluée équitablement avec ses atouts réels, ses compromis et ses liens vers les dépôts, et toutes les mesures locales peuvent être reproduites hors ligne via `uvx hardfence mcp-audit`. Les limites propres à `hardfence` — transport uniquement `stdio`, aucune Web UI ni proxy HTTP/OAuth distant, exigence de Python `>=3.11` et troncature stricte des réponses à `16KB` (`16 384 B`) — sont exposées avec la même transparence.
 
 Face à des catalogues SaaS tentaculaires comme Linear (`77 477` jetons) ou Jira (`22 490` jetons), `ckreiling/mcp-server-docker` paraît trompeusement léger au premier regard : **19 outils totalisant 3 232 jetons d'entrée bruts par tour**. Alors pourquoi Docker fait-il encore exploser la fenêtre de contexte des agents de codage dans les vraies sessions DevOps ?

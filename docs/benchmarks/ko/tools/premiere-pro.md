@@ -2,6 +2,9 @@
 
 # Adobe Premiere Pro MCP 토큰 벤치마크: 283개 도구, 38,042 토큰, 그리고 검색 모드의 함정
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 필자는 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)(MIT 오픈소스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`)의 개발자(저자)입니다. 아래 비교 대상인 모든 대안 솔루션은 검증된 아키텍처 장단점과 공식 저장소 출처를 기준으로 공정하게 평가했습니다. `hardfence` 자체의 현실적 제약(`stdio` 전송 전용, Python `>=3.11` 필수, 무손실 JSON 재인코딩 대신 `16KB` 초과 시 하드 트렁케이션 적용, Web UI 및 원격 HTTP/OAuth 미지원) 또한 가감 없이 명시하며, 모든 로컬 실측 수치는 `uvx hardfence mcp-audit` 명령으로 오프라인 재현이 가능합니다.
 
 Model Context Protocol(MCP)을 통해 AI 에이전트를 **Adobe Premiere Pro**에 연결하면 타임라인 조립, 클립 트리밍, 오디오 덕킹(Ducking), `.mogrt` 텍스트 오버레이 작업이 결정론적 도구 호출로 바뀝니다. 하지만 실제 포스트 프로덕션 스택에서 `hetpatel-11/Adobe_Premiere_Pro_MCP`를 전체 도구 세트(`full`) 모드로 전환하면 첫 턴(Turn-1) 컨텍스트 예산이 순식간에 소진됩니다.

@@ -2,6 +2,9 @@
 
 # AWS MCP（`awslabs/mcp` — `aws-api-mcp-server`）Token 消耗评测：提示词手册膨胀、Monorepo 蔓延与批处理返回雪崩
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence) 的作者（MIT 开源协议；PyPI：`hardfence v1.1.3`；Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）。下文对所有同类方案均如实列出优势与适用边界，也坦诚写明 `hardfence` 的真实短板：目前仅支持本地 `stdio`（无 Web GUI、无远程 Streamable HTTP 或 OAuth 代理）、硬性要求 Python `>=3.11`，且对超长返回体采用 `16KB`（`16,384` 字节）硬截断而非无损 JSON 压缩。所有指标均可通过 `uvx hardfence mcp-audit` 在本地离线复核。
 
 > **数据来源边界——公开仓库实查估算（`public_repo_extracted`）**：由于云端基础设施 MCP 需要真实云账号凭证才能发起鉴权调用，本文全部 AWS 数据均提取自开源仓库 [`awslabs/mcp`](https://github.com/awslabs/mcp)（commit `6c9aade7988bd352dd7a77427e60efbc087e078a`，文件路径 `src/aws-api-mcp-server/awslabs/aws_api_mcp_server/server.py`），并严格使用 `hardfence` 确定性 Token 估算公式 `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)` 计算，而非本机带云凭证的实时探针输出。

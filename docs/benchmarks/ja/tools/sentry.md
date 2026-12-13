@@ -2,6 +2,9 @@
 
 # Sentry MCP トークン消費ベンチマーク：79 ツールで毎ターン 90,743 トークンを消費する理由（51.1% が `outputSchema`）
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：筆者はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT ライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。本記事ではすべての代替ソリューションについて、実際の強み・トレードオフ・リポジトリリンクを公平に評価しており、`hardfence` 自身の制約（`stdio` 専用でリモート HTTP/OAuth 非対応、Python `>=3.11` 必須、`16KB` ハード切り詰めなど）も隠さず記載しています。ローカル実測値はすべて `uvx hardfence mcp-audit` によりオフラインで再現検証できます。
 
 Sentry を Claude Code、Cursor、Codex CLI、または Antigravity に接続すれば、AI エージェントはコードベースの隣で本番環境のスタックトレース、トレーススパン、アラートルール、Seer AI インサイトを直接参照できます。しかし、[`@sentry/mcp-server`](https://github.com/getsentry/sentry-mcp) をローカルの `stdio` で実測すると、全 50 ツールの中でも最も衝撃的な数値が浮かび上がります。**わずか `79` 個のツールが、毎ターン `90,743` トークン（ツールあたり平均 `1,149` トークン）を消費するのです**。

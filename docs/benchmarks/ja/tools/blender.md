@@ -1,5 +1,8 @@
 # Blender MCP（`blender-mcp`）トークン消費ベンチマーク：公式26ツール、RSTドキュメント肥大化、93.0%折り畳み
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 [English](../../en/tools/blender.md) | [簡体字中国語](../../zh-CN/tools/blender.md) | [日本語ベンチマーク一覧](../index.md) | [50 MCP ツール総合ベンチマーク](../roundups/50-mcp-token-benchmark.md) | [動画・クリエイティブ横並び比較](../roundups/video-mcp-token-benchmark.md)
 
 > **利害関係の開示**：私はオープンソースプロジェクト `hardfence` の開発者です（MITライセンス、PyPI: `hardfence v1.1.3`、Official MCP Registry: [`io.github.mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)、GitHub: [`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）。本ベンチマークではすべての競合ソリューションについて実際の強み・トレードオフ・リポジトリ URL を公平に評価しており、`hardfence` 自身の制約（`stdio` 専用、Python `>=3.11` 要件、Web UI やリモート HTTP/OAuth プロキシ非対応、可逆 JSON 再エンコードではなく `16KB` でのハード切り捨てを行う点）も明記しています。すべてのローカル実測値は `uvx hardfence mcp-audit` によりオフラインで再現できます。

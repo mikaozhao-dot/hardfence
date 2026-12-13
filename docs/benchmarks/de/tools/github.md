@@ -1,12 +1,15 @@
 **Sprachen:** [English](../../en/tools/github.md) | [简体中文](../../zh-CN/tools/github.md) | Deutsch · **Navigation:** [Deutscher Benchmark-Index](../index.md) | [Dev- & Cloud-Vergleich](../roundups/dev-cloud-mcp-token-benchmark.md) | [50-MCP-Master-Benchmark](../roundups/50-mcp-token-benchmark.md)
 
-# GitHub MCP Token-Verbrauchs-Benchmark: Warum 158 Tools 48.589 Tokens pro Runde verbrennen und Schema-Minimierung nur 27,3 % spart
+# GitHub MCP-Benchmark: geschätzte Tool-Schema-Größe, Optimierung und überprüfbare Quellen
+
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
 
 > **Offenlegung:** Ich bin der Autor des Open-Source-Projekts [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT-Lizenz, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Jede nachfolgende Alternative wird fair mit ihren realen Stärken, Kompromissen und Repository-Links bewertet (`stdio`-only bei `hardfence`, `Python >=3.11` nötig, keine `Web UI`/kein `HTTP`, `16KB`-Limit), und alle lokalen Messwerte lassen sich offline über `uvx hardfence mcp-audit` reproduzieren.
 
 GitHub ist in der Regel der allererste Model-Context-Protocol-(MCP-)Server, den ein Entwicklungsteam in Claude Code, Cursor, Codex CLI oder Antigravity einbindet. Einem Coding-Agenten direkten Zugriff auf Pull Requests, Code-Reviews, Actions-Workflow-Logs, Issues, Repository-Rulesets und Dependabot-Warnungen zu geben, verwandelt ständiges Fensterwechseln in eine einzige konversationelle Schleife.
 
-Doch dann inspiziert man die rohe `tools/list`-Nutzlast von [`github/github-mcp-server`](https://github.com/github/github-mcp-server). Über **`158` eindeutige Tools** aus den offiziellen Tool-Snapshots hinweg injiziert GitHub MCP in jeder einzelnen Runde **`48.589` Tokens** — fast ein Viertel eines 200k-Kontextfensters — noch bevor der Agent eine Datei öffnet oder `git status` ausführt. Noch überraschender: Selbst eine aggressive JSON-Schema-Bereinigung (`minify_tool_schema()`) reduziert diesen Fußabdruck nur um **27,3 %** (auf `35.342` Tokens), weil **80,2 % des Gewichts von GitHub MCP in tief verschachtelten `inputSchema`-Parametern und riesigen Enums stecken**, nicht in beschreibender Prosa oder `outputSchema`-Ballast.
+Die offiziellen GitHub-MCP-Snapshots enthalten 158 eindeutige Tools. Der kompakte tools/list-Katalog umfasst geschätzt 48.589 Schema-Tokens, nach Minimierung 35.342 (27,3 % weniger). Rund 80,2 % entfallen auf inputSchema. Dies sind keine gemessenen Kosten pro Runde. [Upstream snapshots](https://github.com/github/github-mcp-server/tree/4a307cb0dcac677c66d1df04b346a3745bcceefb/pkg/github/__toolsnaps__)
 
 ---
 

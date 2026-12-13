@@ -2,6 +2,9 @@
 
 # Final Cut Pro MCP (`fcp-mcp-server`) Token 實測：為何收斂成 15 個多工器工具仍需消耗 9,171 Token
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 `hardfence` 的作者（MIT 開源授權，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`，[GitHub](https://github.com/mikaozhao-dot/hardfence)）。下文所有數字皆來自可本機複現的 `tools/list` 實測探測；文中明確說明 `hardfence` 的真實權衡（目前僅支援本機 `stdio`、需要 Python `>=3.11`、無 Web UI 與遠端 HTTP/OAuth 代理、採 `16KB` 硬性輸出截斷而非無損 JSON 序列化），並對全部 6 款替代方案進行公平客觀評比。
 
 在 macOS 上，**Final Cut Pro MCP (`fcp-mcp-server`)** 避開了脆弱的 CEP 面板橋接架構，改採在磁碟上直接讀寫 FCPXML 與 `.fcpxmld` 套件的檔案優先設計，並將數十項剪輯操作收斂進 **15 個動作路由工具**。儘管介面看似精簡，但即時本機實測顯示它每輪仍消耗 **9,171 個原始 Token**（平均 **611 tok/工具**）——而且超過一半的體積全集中於單一工具。

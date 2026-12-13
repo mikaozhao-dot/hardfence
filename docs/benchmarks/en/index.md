@@ -2,6 +2,9 @@
 
 # hardfence 50+4 MCP Token Benchmark Matrix — English Index
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > 50 MCP servers (2,453 upstream tools; 1,070,315 raw tok/turn; 522,162 minified tok/turn; 30 Local Workstation Probe / 20 Public Repo Schema Extraction). 5-server workstation baseline: 193 tools = 99,331 -> 387 tok/turn (-99.6%) via `hardfence mcp-diet`; `comfy-mcp`: 39 tools ≈ 19,341 tok/turn (live v0.10.0 probe: 17,510 tok).
 >
 > **Author Disclosure:** Authored by the creator of `hardfence` (MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Evaluated fairly alongside Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP, and Terse. Honest tradeoffs: `stdio`-only transport, Python `>=3.11`, hard `16KB` response truncation, and no Web UI or remote HTTP/OAuth proxy. Reproducible offline via `uvx hardfence mcp-audit`.

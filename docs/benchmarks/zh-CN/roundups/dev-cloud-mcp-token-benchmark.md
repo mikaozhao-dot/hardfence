@@ -2,6 +2,9 @@
 
 # 浏览器、开发与云基建 MCP 实测横评（15 款工具）：1,064 个子工具与 50.7 万 Token 的冷启动拆账
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 开源协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。为确保本横评对研发、运维与平台工程团队具备真实参考价值，下文对所有对比方案均如实列出其架构优势、适用边界与一手仓库/文档链接，对 `hardfence` 自身的短板（目前仅支持本地 `stdio`、无 Web GUI、无远程 HTTP/OAuth 代理、硬性要求 Python `>=3.11`、仅做 `16KB` 硬截断而不做无损 JSON 重编码）也同样如实披露；所有本机实测数据均可通过 `uvx hardfence mcp-audit` 在零联网环境下离线复现。
 
 在《[50 个 MCP 工具实测总表](./50-mcp-token-benchmark.md)》统计的四大领域中，**浏览器自动化、研发工具链与云基础设施（Category 2）** 是名副其实的“Token 消耗第一大户”：仅 **15 款主流 MCP Server**（其中 **9 款本机实测**、**6 款公开仓库实查估算**），就暴露了多达 **1,064 个上游子工具**，原始冷启动 Schema 开销累计达到 **507,596 tok/轮**（占全量 50 款工具总开销的 **47.4%**），即使经过深度字段精简也仍有 **228,875 minified tokens**。

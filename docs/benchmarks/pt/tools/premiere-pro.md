@@ -2,6 +2,9 @@
 
 # Benchmark de Tokens do Adobe Premiere Pro MCP: 283 Ferramentas, 38.042 Tokens e a Armadilha do Modo de Busca
 
+> Limite da evidência: tokens de esquema são estimativas do catálogo, não faturas medidas nem uso garantido por turno. Cache, descoberta, respostas, turnos adicionais e preços afetam o custo. As proteções locais não requerem inferência; processos MCP a montante podem acessar a rede ou gerar cobranças. Descoberta não é autorização. O limite de 16 KiB aplica-se ao JSON do resultado de invocação. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgação**: Sou o autor do [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (código aberto MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, [GitHub](https://github.com/mikaozhao-dot/hardfence)). Todos os números abaixo vêm de sondagem local reproduzível de `tools/list`. O `hardfence` possui compromissos reais (apenas `stdio`, exigência de Python `>=3.11`, ausência de Web UI ou proxy HTTP/OAuth e truncamento rígido de resposta em `16KB` em vez de compressão JSON sem perdas), e todas as alternativas são avaliadas de forma justa com base em méritos de engenharia verificados.
 
 Conectar um agente de IA ao **Adobe Premiere Pro** via Model Context Protocol (MCP) transforma a montagem de linha do tempo, o corte de clipes, a atenuação automática de áudio (ducking) e a sobreposição de textos `.mogrt` em chamadas determinísticas de ferramentas. Ainda assim, alternar o `hetpatel-11/Adobe_Premiere_Pro_MCP` para o modo de conjunto completo de ferramentas dentro de uma pilha real de pós-produção consome o orçamento de contexto da Rodada 1 quase instantaneamente.

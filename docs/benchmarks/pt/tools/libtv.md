@@ -2,6 +2,9 @@
 
 # Benchmark de Tokens do LibTV MCP: 70 Ferramentas de Canvas, 38.413 Tokens/Rodada e por que Esquemas `$defs`/`oneOf` Resistem ao Corte Estático
 
+> Limite da evidência: tokens de esquema são estimativas do catálogo, não faturas medidas nem uso garantido por turno. Cache, descoberta, respostas, turnos adicionais e preços afetam o custo. As proteções locais não requerem inferência; processos MCP a montante podem acessar a rede ou gerar cobranças. Descoberta não é autorização. O limite de 16 KiB aplica-se ao JSON do resultado de invocação. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Conectar um agente de IA ao LibTV transforma a produção de vídeo multicena — roteiro, síntese de voz, fiação de nós no storyboard, geração de vídeo e exportação de linha do tempo — em um único canvas programável. Em uma estação criativa real, porém, **o `libtv` expõe 70 ferramentas distintas que somam 38.413 tokens de entrada em toda Rodada 1** (média de `549` tokens por ferramenta).
 
 O que diferencia arquiteturalmente o `libtv` do `davinci-resolve` (`39.780` tokens brutos) é **o quanto o esquema estático minificado falha nele**. Enquanto o `davinci-resolve` encolhe `91,4%` (`39.780 → 3.411` minificado) quando as docstrings são removidas, **o `libtv` permanece teimosamente pesado em `38.413 → 23.787` tokens minificados — apenas `-38,1%` de redução, ainda `61×` maior que o micronúcleo dobrado de `387` tokens do `hardfence`**. Seu inchaço é estrutural: blocos `$defs` rigorosos gerados via Pydantic, discriminadores `oneOf`, expressões regulares de revisão `sha256` e contratos de formulário embutidos diretamente no JSON Schema.

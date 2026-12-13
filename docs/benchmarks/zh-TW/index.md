@@ -2,6 +2,9 @@
 
 # hardfence 50+4 MCP Token 消耗實測總索引（繁體中文）
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > 收錄 50 個主流 MCP 伺服器（2,453 個上游子工具，1,070,315 raw tok/輪，深度精簡後 522,162 tok/輪；30 項本機實測 / 20 項公開倉庫實查估算）。工作站 5 項常駐基準：193 個工具 = 99,331 → 387 tok/輪（-99.6%）；`comfy-mcp`：39 個工具 ≈ 19,341 tok/輪（本機 v0.10.0 即時探針 17,510 tok）。
 >
 > **利益相關說明**：我是開源專案 `hardfence`（MIT 授權條款，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。矩陣如實對比 Anthropic Tool Search （`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP 與 Terse，並坦誠揭露 `hardfence` 目前限制：僅支援本機 `stdio`、硬性要求 Python `>=3.11`、僅執行 `16KB` 硬截斷、無 Web UI 與遠端 HTTP/OAuth 代理。本機數據皆可透過 `uvx hardfence mcp-audit` 離線重現。

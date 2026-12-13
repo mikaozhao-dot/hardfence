@@ -2,6 +2,9 @@
 
 # Benchmark de consommation de jetons EditRoom MCP : 44 outils, prolifération de paramètres plats et repli à 95,4 %
 
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 À première vue, **EditRoom MCP** paraît trompeusement léger par rapport aux ponts de post-production monolithiques comme DaVinci Resolve MCP. Ses descriptions ne mesurent en moyenne que 167 chars et ses définitions locales ne portent aucun bruit de métadonnées `$schema`, `title`, `outputSchema` ou `annotations`. Pourtant, une sonde locale sur EditRoom montre que ses **44 outils consomment 8 502 jetons par tour** — et la minification statique de schéma via `minify_tool_schema()` n'en retire que **20,1 %** (`6 792` jetons sur `8 502` bruts).
 
 Pourquoi un serveur NLE aussi concis résiste-t-il à la minification statique ? EditRoom répartit sa surface d'édition sur 44 points d'accès dédiés dotés de larges listes de paramètres plats (`set_transform` regroupe à lui seul 24 propriétés) et fonctionne aux côtés de serveurs créatifs plus lourds en production quotidienne. Comprendre cette empreinte — ainsi que les dumps Couche 2 de timeline et de grilles d'images — explique pourquoi le repli paresseux BM25 surpasse la suppression de prose sur les schémas NLE plats.

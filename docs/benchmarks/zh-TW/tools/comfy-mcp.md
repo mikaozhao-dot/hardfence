@@ -2,6 +2,9 @@
 
 # ComfyUI MCP (`comfy-mcp`) Token 實測評測：39 個工具、約 19,341 Token/輪，以及上游自爆的 109 KB 輸出截斷事故
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 將 `comfy-cli` 封裝為 MCP 伺服器後，Claude Code 或 Cursor 即可將 ComfyUI 節點管線化身為可由代理程式驅動的影像與影片工廠：直接搜尋範本、檢查 `object_info` 節點連線、改寫工作流槽位、驗證圖譜並輪詢 `prompt_id` 任務狀態。但代價十分明確：**光是掛載 `comfy-mcp`（39 個工具），每輪冷啟動就會新增約 19,341 個輸入 Token**（平均每個工具 `496` Token）。
 
 若將 `comfy-mcp` 並入前述工作站的 5 項日常常駐基準（`davinci-resolve` `37` / `39,780`、`libtv` `70` / `38,413`、`chrome-devtools` `33` / `9,165`、`editroom` `44` / `8,502`、`gbrain` `9` / `3,471` = **193 個工具 / 99,331 tok/輪**），6 個伺服器合計達到 **232 個工具，第 1 輪未算出一張畫格就已突破 118,000 Token（118,672 tok/輪）**。更耐人尋味的是，`comfy-mcp` 自己的 Schema 文件就承認了為何第二層上限防護至關重要：它的 `discover` 工具過去在預設參數下會回傳 `~63 KB`（排版縮排後 `~109 KB`），直接撞穿 `MAX_MCP_OUTPUT_TOKENS` 導致用戶端當機。

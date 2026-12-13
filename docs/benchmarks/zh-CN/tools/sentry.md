@@ -2,6 +2,9 @@
 
 # Sentry MCP Token 消耗实测：79 个工具每轮吞掉 90,743 Token，超过一半居然是 `outputSchema`
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文对所有同类方案均如实列出优势、局限与开源链接，对 `hardfence` 自身短板亦不做回避；所有本地实测数据均可使用 `uvx hardfence mcp-audit` 离线复现。
 
 把 Sentry 接入 Claude Code、Cursor、Codex CLI 或 Antigravity，能够让 AI 代理在排查线上故障时直接拉取堆栈跟踪（Stacktrace）、面包屑日志、分布式链路 Trace 与告警规则。然而对 [`@sentry/mcp-server`](https://github.com/getsentry/sentry-mcp) 进行本机 `stdio` 实测后，结果却触目惊心：**仅 `79` 个工具，每轮冷启动就要吞掉 `90,743` Token（单工具均值高达 `1,149` Token）**。

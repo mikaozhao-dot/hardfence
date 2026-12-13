@@ -2,6 +2,9 @@
 
 # Adobe After Effects MCP トークン実測ベンチマーク：57ツール、22,250トークン、キーフレームスキーマが最小化に抵抗する理由
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト `hardfence` の開発者です（MITライセンス、PyPI: `hardfence v1.1.3`、Official MCP Registry: `io.github.mikaozhao-dot/hardfence`、[GitHub](https://github.com/mikaozhao-dot/hardfence)）。以下の数値はすべて再現可能なローカル `tools/list` 実測から得られたものです。`hardfence` には実際のトレードオフ（`stdio` 専用、Python `>=3.11` 必須、Web UI や HTTP/OAuth プロキシ非対応、可逆 JSON シリアライズではなく `16KB` でのハード出力切り捨てを行う点）があり、全 6 種の代替ソリューションを公平に評価しています。
 
 Model Context Protocol (MCP) 経由で **Adobe After Effects** を自動化すると、AI エージェントがコンポジション構築、データ駆動テンプレートのバインド、ベジェイージング曲線の調整、ヘッドレス `aerender` ジョブの起動まで実行できるようになります。しかし After Effects はクリエイティブ系ツールの中でも屈指の高密度な構造化スキーマを公開しており、57 ツールで `after-effects-mcp@1.13.0` は **1 ターンあたり 22,250 トークン**を消費し、説明文を削ってもほとんど縮小しません。

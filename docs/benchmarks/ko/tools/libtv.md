@@ -2,6 +2,9 @@
 
 # LibTV MCP 토큰 벤치마크: 70개 캔버스 도구, 턴당 38,413 토큰, 그리고 `$defs`/`oneOf` 스키마가 정적 압축에 버티는 이유
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 AI 에이전트를 LibTV에 연결하면 대본 작성, 음성 합성, 스토리보드 노드 연결, 영상 생성, 타임라인 내보내기에 이르는 멀티 샷 비디오 제작 파이프라인이 하나의 프로그래밍 가능한 캔버스로 통합됩니다. 하지만 실제 크리에이티브 워크스테이션에서 **`libtv`는 70개의 개별 도구를 노출하며 매 첫 턴(Turn 1)마다 38,413 입력 토큰을 소모합니다** (도구 당 평균 `549` 토큰).
 
 `libtv`가 `davinci-resolve`(`39,780` 원본 토큰)와 아키텍처적으로 극명하게 다른 지점은 **정적 스키마 압축이 얼마나 처참하게 무력화되는가**입니다. `davinci-resolve`는 docstring을 제거하면 `91.4%`가 줄어드는 반면, **`libtv`는 정적 스키마 압축 후에도 23,787 토큰으로 버티며 고작 `-38.1%`만 절감됩니다. 여전히 `hardfence`의 `387` 토큰 폴딩 마이크로커널보다 `61배`나 큽니다.** 비대화의 원인이 설명문이 아니라 구조 자체에 있기 때문입니다. Pydantic이 생성한 엄격한 `$defs` 블록, `oneOf` 연산 판별자, `sha256` 리비전 정규식, 다중 옵션 폼 계약이 JSON Schema 내부에 직접 박혀 있습니다.

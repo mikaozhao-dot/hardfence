@@ -2,6 +2,9 @@
 
 # Бенчмарк токенов Unity MCP (`CoplayDev/unity-mcp`): 50 мега-инструментов, 446 обёрток `anyOf` и ловушки второго слоя сцен
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все шесть решений ниже оцениваются объективно с учётом их реальных преимуществ, ограничений и ссылок на репозитории; собственные компромиссы `hardfence` (поддержка только `stdio`, требование Python `>=3.11`, отсутствие Web UI и HTTP/OAuth-прокси, жёсткое усечение ответов свыше `16KB` / `16 384 B` вместо сжатия JSON без потерь) указаны явно, а все замеры можно воспроизвести офлайн с помощью `uvx hardfence mcp-audit`.
 
 Подключение ИИ-агента к редактору Unity через MCP позволяет Claude Code, Cursor, Codex CLI и Antigravity инспектировать сцены, настраивать объёмы URP/HDRP, связывать физику, собирать интерфейсы UI Toolkit и обмениваться ассетами с Blender. Однако команды, интегрирующие [`CoplayDev/unity-mcp`](https://github.com/CoplayDev/unity-mcp), быстро сталкиваются с парадоксом: **даже при объединении сотен операций в 50 инструментов обычное сжатие схемы почти не уменьшает стартовый объём.**

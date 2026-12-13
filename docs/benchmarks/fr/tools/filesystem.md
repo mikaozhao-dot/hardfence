@@ -2,6 +2,9 @@
 
 # Benchmark de coût en jetons Filesystem MCP : 5 769 jetons de schéma (et pourquoi le rejeu de fichiers en couche 2 fait encore exploser les sessions)
 
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgation**: Je suis l'auteur de [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (open source sous licence MIT, PyPI `hardfence v1.1.3`, registre officiel MCP `io.github.mikaozhao-dot/hardfence`). Chaque alternative ci-dessous est évaluée équitablement avec ses atouts réels, ses compromis et ses liens vers les dépôts, et toutes les mesures locales peuvent être reproduites hors ligne via `uvx hardfence mcp-audit`. Les limites propres à `hardfence` — transport uniquement `stdio`, aucune Web UI ni proxy HTTP/OAuth distant, exigence de Python `>=3.11` et troncature stricte des réponses à `16KB` (`16 384 B`) — sont exposées avec la même transparence.
 
 À première vue, le serveur de référence officiel [`@modelcontextprotocol/server-filesystem`](https://github.com/modelcontextprotocol/servers) ressemble au modèle même de la sobriété MCP. Lors d'une sonde `stdio` en direct, ses **`16` outils consomment `5 769` jetons par tour (`361` jetons par outil)** — bien loin derrière `sentry` (`90 743` jetons) ou `github` (`48 589` jetons).

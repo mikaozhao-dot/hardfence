@@ -1,12 +1,15 @@
 [English](../../en/tools/github.md) | [簡體中文](../../zh-CN/tools/github.md) | [繁體中文基準總覽](../index.md) · **分類導覽：** [開發與雲端基礎設施橫評](../roundups/dev-cloud-mcp-token-benchmark.md) | [50 個 MCP 工具實測總表](../roundups/50-mcp-token-benchmark.md)
 
-# GitHub MCP Token 消耗深度評測：為何 158 個工具每輪吞掉 48,589 Token，純 Schema 精簡卻只降 27.3%？
+# GitHub MCP 評測：工具 Schema 大小估算、最佳化取捨與可重現來源
+
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
 
 > **利益相關說明**：我是開源專案 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 授權條款，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文對所有同類方案均如實列出優勢、適用邊界與開源連結，對 `hardfence` 自身限制亦不做迴避；所有本地實測數據均可使用 `uvx hardfence mcp-audit` 離線重現。
 
 把 GitHub 接入 Claude Code、Cursor、Codex CLI 或 Antigravity，通常是研發團隊設定 MCP（Model Context Protocol）的第一步：不用切換視窗，AI 就能直接檢視 Pull Request 差異、拉取 GitHub Actions 失敗日誌、管理 Issue 與專案看板、檢查程式碼安全告警。
 
-但只要拆開官方 [`github/github-mcp-server`](https://github.com/github/github-mcp-server) 的工具快照，帳單真相就會立刻浮出水面：**在 `158` 個去重工具下，GitHub MCP 僅第一層 `tools/list` 靜態 Schema 每輪就固定消耗 `48,589` Token**——接近 200k 上下文視窗的四分之一。更反直覺的是，哪怕用 `minify_tool_schema()` 把描述與中繼資料全部精簡，體積也**僅下降 `27.3%`（仍剩 `35,342` Token）**：因為 GitHub MCP 高達 **`80.2%`（`38,972` Token）的體積集中在深層巢狀的 `inputSchema` 輸入參數與超長列舉裡**，而不是文字描述或 `outputSchema`。
+官方 GitHub MCP 工具快照包含 158 個去重工具。按本文公式，緊湊 tools/list 目錄估算為 48,589 Schema Token，精簡後為 35,342（降幅 27.3%）；其中約 80.2% 來自 inputSchema。這是目錄估算，不是每輪實測消耗或帳單。 [Upstream snapshots](https://github.com/github/github-mcp-server/tree/4a307cb0dcac677c66d1df04b346a3745bcceefb/pkg/github/__toolsnaps__)
 
 ---
 

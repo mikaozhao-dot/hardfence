@@ -2,6 +2,9 @@
 
 # Adobe After Effects MCP 토큰 벤치마크: 57개 도구, 22,250 토큰, 그리고 베지어 키프레임 스키마가 압축에 버티는 이유
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 저는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)의 저자이자 개발자입니다(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, [GitHub](https://github.com/mikaozhao-dot/hardfence)). 본 문서의 모든 수치는 로컬 환경에서 재현 가능한 `tools/list` 프로빙으로 수집되었으며, 아래의 모든 대안—Anthropic Tool Search(`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP, **Terse**—은 실제 아키텍처, 강점, 트레이드오프를 기준으로 공정하게 평가했습니다. `hardfence` 역시 명확한 한계(현재 `stdio` 전용, `Python >=3.11` 필수, Web UI 및 원격 HTTP/OAuth 프록시 미지원, 무손실 JSON 직렬화 대신 `16KB`/`16,384`바이트 하드 절단 적용)를 가감 없이 밝히며, 모든 로컬 수치는 `uvx hardfence mcp-audit`로 오프라인 재현이 가능합니다.
 
 MCP(Model Context Protocol)를 통해 AI 에이전트가 **Adobe After Effects**를 직접 제어하면 컴포지션 생성, 데이터 기반 템플릿 바인딩, 베지어 이징 커브(Bezier easing curve) 미세 조정, 헤드리스 `aerender` 백그라운드 렌더링까지 하나의 자동화 파이프라인으로 엮을 수 있습니다. 그러나 After Effects는 크리에이티브 툴링 중에서도 손꼽힐 만큼 구조 밀도가 높은 스키마를 노출합니다. 57개 툴 전체 기준으로 `after-effects-mcp@1.13.0`은 **턴 당 22,250 토큰**을 소모하며, 단순 설명문 제거만으로는 거의 줄어들지 않습니다.

@@ -2,6 +2,9 @@
 
 # Бенчмарк токенов Chrome DevTools MCP: 33 инструмента, 9 165 токенов/ход и мультипликация в мультисерверных стеках
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все альтернативы ниже — Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP и Terse — оценены объективно с их реальной архитектурой, сильными сторонами и ограничениями, наряду с ограничениями самого `hardfence` (поддержка только `stdio`, требование Python `>=3.11`, отсутствие Web UI и HTTP/OAuth-прокси, жёсткое усечение ответов свыше `16KB` / `16 384 B`). Все цифры воспроизводятся офлайн через `uvx hardfence mcp-audit`.
 
 > **Источник данных — Локальный замер на рабочей станции (`local_measured`):** Все метрики в этом бенчмарке получены через **Локальный замер на рабочей станции** по кешу MCP рабочей станции Antigravity (33 нормализованные схемы инструментов активного Chrome DevTools MCP) с расчётом по детерминированной формуле `hardfence`: `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`.

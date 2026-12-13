@@ -2,6 +2,9 @@
 
 # Cloudflare MCP (`cloudflare/mcp-server-cloudflare`) 토큰 소비 벤치마크: 172개 도구, 스키마 주도 비대화 및 Code Mode 진화
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 필자는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)(MIT 오픈소스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`)의 개발자(저자)입니다. 아래 모든 대안은 실제 강점, 트레이드오프, GitHub 링크를 기준으로 공정하게 평가합니다. `hardfence` 자체의 제약으로, 현재 엄격히 `stdio` 전용(Web GUI, 원격 Streamable HTTP, OAuth 프록시 미지원)이며 Python `>=3.11`이 필요하고 무손실 JSON 직렬화 대신 `16KB`(`16,384`바이트) 하드 응답 절단 상한을 적용한다는 점을 투명하게 밝힙니다. 모든 스키마 점유량은 `uvx hardfence mcp-audit`로 오프라인 감사가 가능합니다.
 
 > **데이터 출처 경계 — 공개 저장소 스키마 추출(`public_repo_extracted`):** 라이브 Cloudflare MCP 워커는 계정 토큰과 원격 OAuth 세션을 필요로 하므로, 본 벤치마크의 모든 지표는 업스트림 [`cloudflare/mcp-server-cloudflare`](https://github.com/cloudflare/mcp-server-cloudflare) 저장소의 커밋 `a21972e219289337731a066befb5c66886b9ce7b`(`apps/*/src/tools/*.tools.ts` + `apps/demo-day/src/demo-day.app.ts` + `packages/mcp-common/src/shared-tools/*.tools.ts`)에서 직접 추출해 `hardfence`의 결정론적 토큰 추정식 `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`으로 계산했습니다.

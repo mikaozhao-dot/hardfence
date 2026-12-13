@@ -2,6 +2,9 @@
 
 # 50 個 MCP 工具實測總表：2,453 個子工具、每輪 1,070,315 Raw Tokens 與 6 套架構工程化壓縮橫評
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 授權條款，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。為確保這份基準測試對工程團隊具備真實參考價值，下文對所有比較方案皆如實列出其架構優勢、適用邊界與一手倉庫或官方文件連結，對 `hardfence` 自身的限制（目前僅支援本機 `stdio` 傳輸、無 Web UI 圖形介面、無遠端 HTTP 或 OAuth 代理功能、硬性要求 Python `>=3.11`、僅對超過 `16KB` 的回應執行硬截斷而不做無損 JSON 重新編碼）亦同等坦誠揭露；所有本機實測數據皆可透過 `uvx hardfence mcp-audit` 在零連網環境下離線重現。
 
 當 AI 程式設計與自動化助理（Claude Code、Cursor、Codex CLI、Antigravity）從「僅讀取幾個本機檔案」走向「同時掛載影片剪輯、雲端原生維運、問題追蹤系統、資料庫與企業級 SaaS 整合」時，Model Context Protocol（MCP）所帶來的上下文 Token 帳單膨脹，會迅速從隱性開銷演變成生產瓶頸。許多團隊在追查為何 200k 上下文視窗不到幾十分鐘就觸頂、或為何開啟了 Prompt Caching（前綴快取）依然產生高額帳單時，往往只盯著對話正文，卻忽略了每一輪請求前端靜默注入的 **`tools/list` JSON Schema 固定基礎稅**。

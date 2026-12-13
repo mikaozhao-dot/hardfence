@@ -10,6 +10,11 @@ on:
       - "tools/build_geo_site.py"
       - "package.json"
   workflow_dispatch:
+    inputs:
+      bootstrap_indexnow:
+        description: "Explicit initial IndexNow submission when no prior manifest exists"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,6 +47,10 @@ jobs:
         run: |
           if ! curl --fail --silent --show-error --max-time 30 https://mikaozhao-dot.github.io/hardfence/seo-manifest.json -o /tmp/previous-seo-manifest.json; then
             rm -f /tmp/previous-seo-manifest.json
+            if [ "${{ inputs.bootstrap_indexnow }}" != "true" ]; then
+              echo "Previous deployed manifest unavailable; refusing to lose delta baseline"
+              exit 1
+            fi
           fi
 
       - name: Build dual HTML + raw Markdown GEO site
@@ -80,7 +89,9 @@ jobs:
 
       - name: Notify IndexNow of changed canonical URLs
         run: |
-          python3 tools/seo_indexnow.py --manifest _site/seo-manifest.json --previous /tmp/previous-seo-manifest.json --audit seo-evidence/live-audit.json --output seo-evidence/indexnow.json
+          bootstrap=""
+          if [ "${{ inputs.bootstrap_indexnow }}" = "true" ]; then bootstrap="--bootstrap"; fi
+          python3 tools/seo_indexnow.py --manifest _site/seo-manifest.json --previous /tmp/previous-seo-manifest.json --audit seo-evidence/live-audit.json --output seo-evidence/indexnow.json $bootstrap
 
       - name: Retain SEO evidence
         if: always()

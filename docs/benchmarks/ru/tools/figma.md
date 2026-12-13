@@ -2,6 +2,9 @@
 
 # Бенчмарк токенов Figma MCP (`GLips/Figma-Context-MCP`): почему схема на 1 141 токен всё равно переполняет контекст на втором слое
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все шесть решений ниже оцениваются объективно с учётом их реальных преимуществ и ограничений — включая сценарии, где автономный ROI `hardfence` невелик (`stdio`-only, требование Python `>=3.11`, отсутствие Web UI и HTTP/OAuth-прокси, жёсткое усечение ответов свыше `16KB` / `16 384 B`). Все локальные замеры воспроизводятся офлайн через `uvx hardfence mcp-audit`.
 
 Если смотреть только на объём схемы на первом ходу, [`GLips/Figma-Context-MCP`](https://github.com/GLips/Figma-Context-MCP) (`figma-developer-mcp`) выглядит самым аккуратным креативным MCP-сервером во всей матрице из 50 инструментов. При живом локальном запуске по `stdio` он открывает всего **2 инструмента**, суммарно занимающих **1 141 исходный токен за ход** (**570 токенов на один инструмент**).

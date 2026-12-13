@@ -2,6 +2,9 @@
 
 # Benchmark de tokens de Figma MCP (`GLips/Figma-Context-MCP`): por qué un esquema de 1.141 tokens sigue desbordando el contexto en Capa 2
 
+> Alcance de la evidencia: los tokens de esquema son estimaciones del catálogo, no facturas medidas ni uso garantizado por turno. Caché, descubrimiento, respuestas, turnos adicionales y precios afectan el coste. Las guardas locales no requieren inferencia; los procesos MCP ascendentes pueden usar la red o generar cargos. Descubrimiento no es autorización. El límite de 16 KiB se aplica al JSON del resultado de invocación. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgación**: Soy el autor de `hardfence` (código abierto bajo licencia MIT; PyPI `hardfence v1.1.3`; Official MCP Registry `io.github.mikaozhao-dot/hardfence`; GitHub: [`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). Cada solución siguiente se evalúa con equidad y sus compromisos reales —incluido dónde `hardfence` ofrece bajo retorno en solitario y sus límites reales (`stdio` únicamente, Python `>=3.11`, sin Web UI/HTTP/OAuth y truncamiento estricto a `16KB`)—, y todas las cifras medidas en local pueden reproducirse sin conexión con `uvx hardfence mcp-audit`.
 
 Si solo observas el peso del esquema en el Turno 1, [`GLips/Figma-Context-MCP`](https://github.com/GLips/Figma-Context-MCP) (`figma-developer-mcp`) parece el servidor creativo más limpio de todo nuestro benchmark de 50 herramientas. Sondeado en vivo por `stdio` local, expone únicamente **2 herramientas** que suman **1.141 tokens sin procesar por turno** (**570 tokens de media por herramienta**).
