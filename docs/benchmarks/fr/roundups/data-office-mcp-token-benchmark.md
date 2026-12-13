@@ -2,6 +2,9 @@
 
 # Benchmark de consommation de jetons MCP Bases de données, connaissances et Bureautique/SaaS (23 serveurs) : 703 outils, 329 366 jetons par tour et comparatif de 6 outils d'optimisation
 
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Les connecteurs de bases de données et les intégrations bureautiques/SaaS forment l'épine dorsale silencieuse des agents IA d'entreprise — et exposent la plus large **plage de densité en jetons** de tout l'écosystème Model Context Protocol. Sur les **23 serveurs des Catégories 3 et 4** audités dans notre [Benchmark général de 50 serveurs MCP](./50-mcp-token-benchmark.md), l'empreinte totale atteint **703 outils amont** et **329 366 jetons de schéma bruts par tour** (**169 619 jetons** minifiés) :
 
 - **Catégorie 3 — Bases de données et entrepôts de données (7 serveurs) :** **166 outils**, **57 944 jetons bruts par tour** (**28 957 minifiés**), allant d'un wrapper [`mysql`](../tools/mysql.md) à 1 outil pesant `77` jetons jusqu'à [`mongodb`](../tools/mongodb.md) à `34 827` jetons.

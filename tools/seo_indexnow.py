@@ -19,6 +19,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--manifest", type=Path, required=True)
     p.add_argument("--previous", type=Path)
+    p.add_argument("--bootstrap", action="store_true", help="Explicitly allow initial full submission")
     p.add_argument("--audit", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
@@ -39,6 +40,8 @@ def main():
     def save():
         args.output.write_text(json.dumps(record, ensure_ascii=False, indent=2)+"\n")
         print(json.dumps({k:v for k,v in record.items() if k not in ("changed_urls","removed_from_sitemap","response_body")}, ensure_ascii=False))
+    if not old and not args.bootstrap:
+        record["state"]="previous_manifest_missing";save();return 1
     if summary["technical_eligibility_count"] != len(pages) or summary["root_robots_status"] != 200 or not summary["root_robots_sitemap_declared"] or any(not checked.get(u,{}).get("technically_eligible") or checked[u].get("sha256")!=r["sha256"] for u,r in pages.items()):
         record["state"]="blocked_by_live_audit";save();return 1
     if not targets:

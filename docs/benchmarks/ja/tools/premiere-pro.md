@@ -2,6 +2,9 @@
 
 # Adobe Premiere Pro MCP トークン実測ベンチマーク：283ツール、38,042トークン、検索モードの落とし穴
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト `hardfence` の開発者です（MITライセンス、PyPI: `hardfence v1.1.3`、Official MCP Registry: `io.github.mikaozhao-dot/hardfence`、[GitHub](https://github.com/mikaozhao-dot/hardfence)）。以下の数値はすべて再現可能なローカル `tools/list` 実測から得られたものです。`hardfence` には実際のトレードオフ（`stdio` 専用、Python `>=3.11` 必須、Web UI や HTTP/OAuth プロキシ非対応、可逆 JSON 圧縮ではなく `16KB` でのハード切り捨てを行う点）があり、全 6 種の代替ソリューションを検証済みエンジニアリング事実に即して公平に評価しています。
 
 AI エージェントを Model Context Protocol (MCP) 経由で **Adobe Premiere Pro** に接続すると、タイムライン組み立て、クリップのトリミング、オーディオダッキング、`.mogrt` テキストオーバーレイまでを決定論的なツール呼び出しへ変えられます。しかし実務のポストプロダクション構成で `hetpatel-11/Adobe_Premiere_Pro_MCP` をフルツールセットモードへ切り替えると、1 ターン目のコンテキスト予算は瞬時に消費されます。

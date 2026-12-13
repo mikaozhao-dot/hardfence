@@ -2,6 +2,9 @@
 
 # Firecrawl MCP（`firecrawl-mcp`）Token 消耗實測：39 個工具 52,954 Token，以及 `outputSchema` 如何吞掉 43.2% 的冷啟動預算
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 [`hardfence`](https://github.com/mikaozhao-dot/hardfence) 的作者（MIT 授權條款，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`，GitHub：[`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）。下文對所有同類方案——Anthropic 原生 Tool Search（`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP 與 Terse——均如實列出其架構原理、優勢與適用邊界，對 `hardfence` 自家短板（目前僅支援 `stdio`、無 Web UI 與遠端 HTTP/OAuth 代理、依賴 Python `>=3.11`、超長回應採用 `16KB` / `16,384` 位元組硬截斷而非無損 JSON 壓縮）也同樣如實揭露。文內所有本地實測數據皆可透過 `uvx hardfence mcp-audit` 離線重現。
 
 > **數據來源邊界——本機實測（`local_measured`）**：本文全部指標來自**本機實測**（本地 stdio 實測 `FIRECRAWL_API_KEY=... npx -y firecrawl-mcp`，採集鑑權狀態下完整的 `39` 個工具；註：無 API Key 的匿名模式僅暴露較小的純網頁子集），並統一使用 `hardfence` 確定性 Token 估算公式 `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)` 計算。

@@ -2,6 +2,9 @@
 
 # ComfyUI MCP (`comfy-mcp`) 토큰 벤치마크: 39개 도구, 턴당 약 19,341 토큰, 그리고 업스트림의 109 KB 출력 상한 충돌 사례
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 `comfy-cli`를 MCP 서버로 감싸면 ComfyUI 노드 파이프라인이 Claude Code나 Cursor에서 직접 제어할 수 있는 이미지·비디오 생성 팩토리로 바뀝니다. 템플릿을 검색하고 `object_info` 노드 연결을 검사하며 워크플로우 슬롯을 수정하고 그래프를 검증한 뒤 `prompt_id` 작업을 폴링할 수 있습니다. 하지만 **`comfy-mcp`를 활성화하는 순간 기존 MCP 스택 위에 39개 도구 ≈ 19,341 입력 토큰/턴** (도구 당 평균 `496` 토큰)이 즉시 추가됩니다.
 
 여기에 `comfy-mcp`를 **5개 상주 워크스테이션 기준선**(`davinci-resolve` `37` / `39,780`, `libtv` `70` / `38,413`, `chrome-devtools` `33` / `9,165`, `editroom` `44` / `8,502`, `gbrain` `9` / `3,471` = **`193`개 도구 / `99,331` tok/턴**, 폴딩 후 **`387` tok/턴**, `-99.6%`)과 함께 마운트하면, 6개 서버 스택은 에이전트가 단 한 프레임도 생성하기 전에 **`232`개 도구, `118,000` 토큰 이상(`118,672` tok/턴)**으로 치솟습니다. 더 시사적인 점은 `comfy-mcp` 자체 스키마가 Layer 2 출력 상한선이 왜 필요한지 직접 증언하고 있다는 것입니다. 이 서버의 `discover` 도구는 과거 기본 동작에서 `~63 KB`(정렬 포맷 시 `~109 KB`)를 반환해 클라이언트의 `MAX_MCP_OUTPUT_TOKENS` 한도를 그대로 뚫고 충돌을 일으킨 전력이 있습니다.

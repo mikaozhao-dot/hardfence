@@ -2,6 +2,9 @@
 
 # Adobe Premiere Pro MCP Token 實測：283 個工具、38,042 Token，以及全量模式與搜尋模式的真實代價
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 `hardfence` 的作者（MIT 開源授權，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`，[GitHub](https://github.com/mikaozhao-dot/hardfence)）。下文所有基準數字皆來自可本機複現的 `tools/list` 實測抓包；文章對 `hardfence` 的真實短板（目前僅支援本機 `stdio`、需要 Python `>=3.11`、無 Web UI 與遠端 HTTP/OAuth 代理、對超長回傳體採 `16KB` 硬截斷而非無損 JSON 壓縮）及所有同類方案的優缺點均如實揭露。
 
 透過 MCP（Model Context Protocol）讓 AI 代理直接操控 **Adobe Premiere Pro**，可以把時間軸組裝、片段修剪、音訊閃避（Ducking）與 `.mogrt` 動態圖形範本字幕疊加變成確定性的自動化工具呼叫。但當團隊將 `hetpatel-11/Adobe_Premiere_Pro_MCP` 切換至完整工具集模式並掛入真實後期工作站時，第 1 輪冷啟動上下文預算會在幾秒內消耗殆盡。

@@ -2,6 +2,9 @@
 
 # AWS MCP（`awslabs/mcp` — `aws-api-mcp-server`）トークン消費ベンチマーク：プロンプト解説肥大化、Monorepo 拡散、バッチ CLI ペイロード
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：筆者はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT ライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。本記事ではすべての代替ソリューションについて、実際の強み・トレードオフ・GitHub リンクを公平に評価しています。`hardfence` 自身も現時点では厳密に `stdio` 専用（Web GUI、リモート Streamable HTTP、OAuth プロキシ非対応）、Python `>=3.11` 必須、可逆 JSON シリアライズではなく `16KB`（`16,384` バイト）のハードレスポンス切り詰めを適用するといった制約があります。すべてのスキーマ計測値は `uvx hardfence mcp-audit` によりオフラインで監査可能です。
 
 > **データソース境界 — 公開リポジトリスキーマ抽出（`public_repo_extracted`）**：クラウドインフラ系 MCP は有効なクラウド認証情報がないとライブ呼び出しができないため、本ベンチマークの AWS MCP トークン値はすべて上流の公開リポジトリ [`awslabs/mcp`](https://github.com/awslabs/mcp)（commit `6c9aade7988bd352dd7a77427e60efbc087e078a`、`src/aws-api-mcp-server/awslabs/aws_api_mcp_server/server.py`）から直接抽出し、`hardfence` の決定論的トークン計算式 `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)` で算出しています。

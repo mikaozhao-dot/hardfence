@@ -2,6 +2,9 @@
 
 # Unity MCP (`CoplayDev/unity-mcp`) 토큰 벤치마크: 50개 메가 툴, 446개 `anyOf` 래퍼, 그리고 2계층 씬 함정
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 저는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)의 저자이자 개발자입니다(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, GitHub: [`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). 아래 6가지 토큰 절감 솔루션은 모두 실제 강점과 정직한 트레이드오프를 기준으로 공정하게 평가했으며, `hardfence` 자체의 한계(`stdio` 전용, `Python >=3.11` 필수, Web UI 및 원격 HTTP/OAuth 미지원, 무손실 JSON 직렬화 대신 `16KB`/`16,384`바이트 하드 절단 적용) 역시 숨김없이 밝힙니다. 모든 벤치마크 수치는 `uvx hardfence mcp-audit`로 오프라인 재현 가능합니다.
 
 MCP를 통해 Claude Code, Cursor, Codex CLI 또는 Antigravity를 Unity Editor에 연결하면 AI 에이전트가 씬(Scene)을 검사하고 URP/HDRP 볼륨을 튜닝하며 물리 콜라이더, UI Toolkit 레이아웃, Blender 에셋 브리지까지 직접 다룰 수 있습니다. 하지만 [`CoplayDev/unity-mcp`](https://github.com/CoplayDev/unity-mcp)를 도입한 팀은 곧 직관에 반하는 현상을 마주합니다. **액션 디스패치 방식의 50개 메가 툴**이 **턴 당 32,856 원본 토큰**(도구 당 평균 **657 tok**)을 소비하며, 계약을 보존하는 정적 압축을 적용해도 **압축 후 22,309 토큰(`67.9%`)**이나 남기 때문입니다. 원인을 파악하려면 Pydantic/FastMCP의 널 허용(Nullable) 직렬화 구조와 `batch_execute`, `mcpforunity://` URI, 런타임 캡처가 세션 비용에 미치는 영향을 함께 살펴봐야 합니다.

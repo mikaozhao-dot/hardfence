@@ -2,6 +2,9 @@
 
 # Benchmark de Tokens do Adobe After Effects MCP: 57 Ferramentas, 22.250 Tokens e por que Esquemas de Keyframe Resistem ao Corte Estático
 
+> Limite da evidência: tokens de esquema são estimativas do catálogo, não faturas medidas nem uso garantido por turno. Cache, descoberta, respostas, turnos adicionais e preços afetam o custo. As proteções locais não requerem inferência; processos MCP a montante podem acessar a rede ou gerar cobranças. Descoberta não é autorização. O limite de 16 KiB aplica-se ao JSON do resultado de invocação. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgação**: Sou o autor do [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (código aberto MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, [GitHub](https://github.com/mikaozhao-dot/hardfence)). Todos os números abaixo vêm de sondagem local reproduzível de `tools/list`. O `hardfence` possui compromissos reais (apenas `stdio`, exigência de Python `>=3.11`, ausência de Web UI ou proxy HTTP/OAuth e truncamento rígido de saída em `16KB` em vez de serialização JSON sem perdas), e todas as seis alternativas são avaliadas de forma justa.
 
 Automatizar o **Adobe After Effects** via Model Context Protocol (MCP) permite que um agente de IA crie composições, vincule templates orientados a dados, esculpa curvas de atenuação Bezier e dispare jobs headless no `aerender`. Ainda assim, o After Effects expõe um dos esquemas estruturais mais densos do ferramental criativo: em 57 ferramentas, o `after-effects-mcp@1.13.0` queima **22.250 tokens por rodada** — e remover prosa mal encolhe seu tamanho.

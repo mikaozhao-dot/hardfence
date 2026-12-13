@@ -2,6 +2,9 @@
 
 # Docker MCP Token-Verbrauchs-Benchmark: 19 Tools, 3.232 Tokens pro Runde und warum Schicht-2-Log-Dumps stärker ins Gewicht fallen
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des Open-Source-Projekts [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT-Lizenz, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Jede nachfolgende Alternative wird fair mit ihren realen Stärken, Kompromissen und Repository-Links bewertet (`stdio`-only bei `hardfence`, `Python >=3.11` nötig, keine `Web UI`/kein `HTTP`, `16KB`-Limit), und alle lokalen Messwerte lassen sich offline über `uvx hardfence mcp-audit` reproduzieren.
 
 Im Vergleich zu ausufernden SaaS-Katalogen wie Linear (`77.477` Tokens) oder Jira (`22.490` Tokens) wirkt `ckreiling/mcp-server-docker` auf den ersten Blick trügerisch leichtgewichtig: **19 Tools mit insgesamt 3.232 Roh-Eingabe-Tokens pro Runde**. Warum sprengt Docker in echten DevOps-Sessions dennoch regelmäßig die Kontextfenster von Coding-Agenten?

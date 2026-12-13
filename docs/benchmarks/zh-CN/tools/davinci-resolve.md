@@ -2,6 +2,9 @@
 
 # DaVinci Resolve MCP Token 实测评测：37 个多路复用工具、每轮 39,780 Token，为什么静态精简反而会弄坏它
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 用 AI 智能体直接驱动 Blackmagic Design 的 DaVinci Resolve（达芬奇），正在彻底改变后期自动化流程：无需手写一次性 `DaVinciResolveScript` 脚本，Agent 就能直接在 32 条轨道间查询片段属性、校验 FCPXML 导入、复制调色台节点（Grade），或检查 Fairlight 音频映射。但打开 Token 账单后，很多人会立刻踩到坑：**在一台真实的 macOS 视频工作站上，仅仅挂着 `davinci-resolve` 一个服务（37 个工具），第 1 轮冷启动就要固定吞掉 39,780 输入 Token，单工具平均高达 1,075 Token**——在全部 50 个 MCP 评测工具中属于单工具密度最高的一档。
 
 更隐蔽的陷阱在于：**达芬奇 MCP 的膨胀并非来自复杂的 JSON Schema 结构嵌套，而是把海量操作手册硬塞进了英文自然语言 `description` 里。** 如果简单用静态精简工具暴力截断描述，模型反而会失去所有 `action` 名称与参数约定，导致调用频频报错。

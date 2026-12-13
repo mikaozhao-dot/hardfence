@@ -2,6 +2,9 @@
 
 # DaVinci Resolve MCP 토큰 벤치마크: 37개 멀티플렉서, 턴당 39,780 토큰, 그리고 정적 압축이 작동을 망가뜨리는 이유
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Blackmagic Design의 DaVinci Resolve에 AI 에이전트를 직접 연결하면 포스트 프로덕션 자동화의 수준이 완전히 달라집니다. 일회성 `DaVinciResolveScript` 보일러플레이트를 작성하지 않고도 32개 트랙의 클립 속성을 조회하고, FCPXML 가져오기를 검증하며, Color 페이지 그레이딩을 복사하거나 Fairlight 오디오 매핑을 검사할 수 있습니다. 하지만 토큰 미터기를 열어보면 곧바로 현실적인 비용 장벽에 부딪힙니다. **실제 macOS 편집 워크스테이션 기준, `davinci-resolve` 서버 하나만 연결해도 단 37개 도구로 첫 턴(Turn 1)에 39,780 입력 토큰을 소모합니다.** 도구 당 평균 **1,075 토큰**으로, 50개 MCP 벤치마크 전체에서 도구 당 스키마 밀도가 가장 높은 축에 속합니다.
 
 더 치명적인 함정은 **`davinci-resolve`의 스키마 비대화가 JSON Schema의 `$defs`나 중첩 구조가 아니라, 설명(`description`) 문자열 안에 통째로 집어넣은 방대한 영문 액션 매뉴얼에서 발생한다**는 점입니다. 단순히 설명 텍스트를 잘라내는 정적 압축을 적용하면 모델이 Resolve를 안전하게 조작하는 데 꼭 필요한 `action` 이름과 파라미터 규칙까지 함께 날아가 버립니다.

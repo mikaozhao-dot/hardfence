@@ -2,6 +2,9 @@
 
 # Бенчмарк токенов Firecrawl MCP (`firecrawl-mcp`): 39 инструментов, 52 954 токена/ход и почему `outputSchema` съедает 43,2 % старта
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все альтернативы ниже — Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP и Terse — оцениваются объективно с их реальной архитектурой, сильными сторонами и компромиссами, наряду с ограничениями `hardfence` (поддержка только `stdio`, требование Python `>=3.11`, отсутствие Web UI и HTTP/OAuth-прокси, жёсткое усечение ответов свыше `16KB` / `16 384 B`). Все цифры схем воспроизводятся офлайн через `uvx hardfence mcp-audit`.
 
 > **Источник данных — Локальный замер на рабочей станции (`local_measured`):** Все метрики получены через **Локальный замер на рабочей станции** по каналу `stdio` при выполнении `FIRECRAWL_API_KEY=... npx -y firecrawl-mcp` (`39` живых авторизованных инструментов в `tools/list`; без API-ключа сервер отдаёт меньшее подмножество) с расчётом по детерминированной формуле `hardfence`: `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`.

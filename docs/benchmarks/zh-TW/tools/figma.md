@@ -2,6 +2,9 @@
 
 # Figma MCP（`GLips/Figma-Context-MCP`）Token 消耗深度評測：為何僅有 1,141 Token 的極簡 Schema，依然在第二層瘋狂爆倉？
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 `hardfence` 的作者（MIT 授權條款；PyPI：`hardfence v1.1.3`；Official MCP Registry：`io.github.mikaozhao-dot/hardfence`；GitHub：[`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）。為保持絕對客觀，下文不僅公平對比全部 6 套方案，還會明確指出在「單獨只掛 Figma MCP」的情境下 `hardfence` 的第一層效益極其有限；所有本地實測數據均可透過 `uvx hardfence mcp-audit` 離線重現。
 
 如果只看第一層冷啟動 Schema 開銷，[`GLips/Figma-Context-MCP`](https://github.com/GLips/Figma-Context-MCP)（`figma-developer-mcp`）幾乎是本評測矩陣 50 款工具裡最克制的一個：在本機 `stdio` 實測下，它僅暴露 **2 個工具**，原始 Schema 合計只有 **1,141 tokens/輪**（單工具平均 **570 tokens**）。

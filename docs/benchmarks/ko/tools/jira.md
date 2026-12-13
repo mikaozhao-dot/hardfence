@@ -2,6 +2,9 @@
 
 # Jira MCP 토큰 비용 벤치마크: 63개 도구, 턴 당 22,490 토큰, 그리고 FastMCP 메타데이터 비대화
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 필자는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`)의 개발자(저자)입니다. 아래 모든 대안은 실제 강점, 트레이드오프, 저장소 링크와 함께 공정하게 평가하며, `hardfence` 자체의 한계(현재 `stdio` 전용으로 원격 HTTP/OAuth 미지원, Python `>=3.11` 필수, Web UI 부재, `16KB` 하드 절단)도 숨김없이 공개합니다. 모든 로컬 벤치마크 수치는 `uvx hardfence mcp-audit`로 오프라인 재현이 가능합니다.
 
 Jira는 엔터프라이즈 스프린트 계획, 장애 추적, 릴리스 컴플라이언스의 중심에 있으며, 이 때문에 `sooperset/mcp-atlassian`은 엔지니어링 워크플로에서 가장 널리 설치되는 MCP 서버 중 하나입니다. 그러나 Jira 전용 자격 증명만 넣고 `mcp-atlassian`을 프로빙해 보면 조용한 Turn-1 세금이 드러납니다. JQL 쿼리를 단 하나도 실행하지 않았는데 **`63`개 도구가 매 턴 `22,490` 입력 토큰을 소비**하는 것입니다. 이는 즉시 Cursor의 `40`개 도구 상한선을 돌파하며, 같은 서버에 Confluence 자격 증명까지 넣으면 `35`개의 `confluence_*` 도구(`13,784` 토큰 추가)가 더 붙어 단일 바이너리만으로 `36,200` 토큰/턴을 넘어섭니다.

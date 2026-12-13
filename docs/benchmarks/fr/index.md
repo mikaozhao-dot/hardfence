@@ -2,6 +2,9 @@
 
 # Matrice de benchmarks de jetons MCP hardfence 50+4 — Index français
 
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > 50 serveurs MCP (2 453 outils en amont ; 1 070 315 jetons bruts par tour ; 522 162 jetons minifiés ; 30 mesures locales sur poste / 20 extractions de schémas de dépôts publics). Base de 5 serveurs résidents : 193 outils = 99 331 -> 387 jetons/tour (-99,6 %) via `hardfence mcp-diet` ; `comfy-mcp` : 39 outils ≈ 19 341 jetons/tour (sonde locale v0.10.0 : 17 510 jetons).
 >
 > **Divulgation :** Rédigé par l'auteur de `hardfence` (licence MIT, PyPI `hardfence v1.1.3`, registre officiel MCP `io.github.mikaozhao-dot/hardfence`). Comparatif équitable incluant Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP et Terse. Limites documentées de `hardfence` : transport `stdio` uniquement, Python `>=3.11`, troncature stricte à `16KB`, pas d'interface Web ni de proxy HTTP/OAuth distant. Reproductible hors ligne via `uvx hardfence mcp-audit`.

@@ -2,6 +2,9 @@
 
 # LibTV MCP Token Benchmark: 70 Canvas Tools, 38,413 Tokens/Turn, and Why `$defs`/`oneOf` Schemas Resist Static Minification
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Connecting an AI agent to LibTV turns multi-shot video production—screenwriting, voice synthesis, storyboard node wiring, video generation, and timeline export—into a single programmatic canvas. On a real creative workstation, however, **`libtv` exposes 70 distinct tools totaling 38,413 input tokens on every Turn 1** (`549` tokens/tool on average).
 
 What makes `libtv` architecturally distinct from `davinci-resolve` (`39,780` raw tokens) is **how badly static schema minification fails on it**. While `davinci-resolve` shrinks by `91.4%` when docstrings are stripped, **`libtv` stays stubbornly heavy at 23,787 minified tokens—only a `-38.1%` reduction, and still `61×` larger than `hardfence`'s `387`-token folding micro-kernel**. Its bloat is structural: strict Pydantic-generated `$defs` blocks, `oneOf` operation discriminators, `sha256` revision regexes, and multi-option form contracts embedded directly in JSON Schema.

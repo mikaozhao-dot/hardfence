@@ -2,6 +2,9 @@
 
 # Unity MCP（`CoplayDev/unity-mcp`）トークン消費詳細ベンチマーク：50個のメガツール、446箇所の `anyOf` ラッパー、および第2層シーンの罠
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`、GitHub：[`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）の開発者です。客観性と実用性を担保するため、以下では6つのトークン削減ソリューションすべての技術的な強みと制約（`hardfence` 自身の制約である `stdio` 専用、Python `>=3.11` 必須、Web UI・HTTP・OAuth 非対応、`16KB` ハードトランケーションを含む）を公平に評価しています。また、ローカル環境におけるすべての計測値は `uvx hardfence mcp-audit` によりオフラインで再現検証できます。
 
 Claude Code、Cursor、Codex CLI、Antigravity などの AI コーディングエージェントを MCP 経由で Unity エディターに接続すると、シーンの検査、URP/HDRP ボリュームの調整、物理演算の配線、UI Toolkit レイアウトの構築、さらには Blender アセットとの連携まで自動化できるようになります。しかし、[`CoplayDev/unity-mcp`](https://github.com/CoplayDev/unity-mcp) を導入した開発チームはすぐに直感に反する現象に直面します。**多数の操作を50個のツールに集約しているにもかかわらず、通常の静的スキーマ縮小では初回ターンのサイズをほとんど削減できない**のです。

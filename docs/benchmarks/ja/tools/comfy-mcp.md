@@ -2,6 +2,9 @@
 
 # ComfyUI MCP (`comfy-mcp`) トークン実測ベンチマーク：39ツール、1ターンあたり約19,341トークン、上流が経験した109 KB出力上限クラッシュ
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 `comfy-cli` を MCP サーバーでラップすると、ComfyUI のノードパイプラインがエージェント駆動の画像・動画生成ファクトリーへと変わります。テンプレート検索、`object_info` ノード配線の検査、ワークフロースロットの書き換え、グラフ検証、`prompt_id` ジョブのポーリングまで Claude Code や Cursor から直接実行できます。しかしその代償として、**`comfy-mcp` を有効にするだけで 39 ツール・1 ターンあたり約 19,341 入力トークン**（ツールあたり平均 `496` トークン）が既存 MCP スタックへ上乗せされます。
 
 常駐 5 サーバーのワークステーション基準（`davinci-resolve` `37` / `39,780`、`libtv` `70` / `38,413`、`chrome-devtools` `33` / `9,165`、`editroom` `44` / `8,502`、`gbrain` `9` / `3,471` = **合計 `193` ツール / `99,331` tok/ターン**）に `comfy-mcp` を追加すると、6 サーバー合計は **`232` ツールに達し、1 フレームも生成しないうちに `118,000` トークン（`118,672` tok/ターン）を突破します**。さらに象徴的なのは、`comfy-mcp` 自身のスキーマがレイヤー 2 出力上限の重要性を物語っている点です。かつて `discover` ツールのデフォルト出力が約 `63 KB`（整形後 `~109 KB`）を返して `MAX_MCP_OUTPUT_TOKENS` を突き破り、クライアントをクラッシュさせていた事実が明記されています。

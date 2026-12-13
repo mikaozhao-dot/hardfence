@@ -2,6 +2,9 @@
 
 # Бенчмарк токенов GitLab MCP (`@zereight/mcp-gitlab`): 14 601 токен на 40 базовых инструментах и расширение до 288
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все альтернативы ниже оценены объективно с указанием их сильных сторон, компромиссов и ссылок на репозитории, а все локальные замеры воспроизводятся офлайн через `uvx hardfence mcp-audit`.
 
 Рабочие процессы GitLab включают ревью merge request, построчные обсуждения диффов, отладку CI/CD-пайплайнов, сортировку задач, релизы и внутренние вики. На первый взгляд популярный MCP-сервер [`@zereight/mcp-gitlab`](https://github.com/zereight/mcp-gitlab) выглядит намного дисциплинированнее интеграций на 150+ инструментов: в конфигурации по умолчанию он открывает **40 базовых инструментов на 14 601 токен за ход** — ровно на границе лимита Cursor в 40 инструментов.

@@ -2,6 +2,9 @@
 
 # Unreal Engine MCP (`flopperam/unreal-engine-mcp`) Token-Benchmark: Blueprint-QA-Prosa, prozeduraler Wildwuchs & Graph-Dump-Fallen
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des MIT-Open-Source-Projekts `hardfence` (PyPI: `hardfence v1.1.3`; Official MCP Registry: `io.github.mikaozhao-dot/hardfence`; GitHub: [`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). Alle sechs unten genannten Token-Reduktionslösungen werden fair mit ihren Stärken und realen Einschränkungen bewertet, und sämtliche Messwerte lassen sich lokal über `uvx hardfence mcp-audit` prüfen.
 
 Mit **11.588 Roh-Tokens** über **43 Tools** (**269 Tokens pro Tool**) wirkt [`flopperam/unreal-engine-mcp`](https://github.com/flopperam/unreal-engine-mcp) im Vergleich zu 30k–40k-Token-Video-/NLE-Bridges auf den ersten Blick bescheiden. Doch die Analyse des extrahierten Schemas enthüllt zwei lehrreiche MCP-Anti-Patterns in einem einzigen Server: **interne QA-Prüflisten eingebettet in Blueprint-Docstrings** sowie **12+ prozedurale Einzelzweck-Weltenbau-Tools**, verschärft durch **ungefilterte Blueprint-Graph-Dumps** zur Laufzeit.

@@ -9,7 +9,7 @@
 - [Video MCP Token Benchmark](video-mcp-token-benchmark.md): Standalone English overview of video/NLE MCP token consumption
 - [CN Launch Pack](CN_LAUNCH_PACK.md): Chinese launch documentation pack
 - [Launch Playbook](LAUNCH_PLAYBOOK.md): Release & distribution documentation
-- [sitemap.xml](sitemap.xml): XML sitemap (`566` URLs) with `hreflang` alternates
+- [sitemap.xml](sitemap.xml): XML sitemap (canonical HTML URLs only) with `hreflang` alternates
 - [robots.txt](robots.txt): Crawler directives for AI search & indexing
 
 ## Localized Benchmark Indexes (10 Languages)

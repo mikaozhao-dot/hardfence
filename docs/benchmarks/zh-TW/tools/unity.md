@@ -2,6 +2,9 @@
 
 # Unity MCP（`CoplayDev/unity-mcp`）Token 消耗深度評測：50 個巨型動作工具、446 處 `anyOf` 封裝與第二層場景陷阱
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 `hardfence` 的作者（MIT 授權條款；PyPI：`hardfence v1.1.3`；Official MCP Registry：`io.github.mikaozhao-dot/hardfence`；GitHub：[`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）。為確保評測的客觀與實用性，下文對全部 6 套方案皆如實列出優勢與真實限制，對 `hardfence` 自身短板亦不迴避，並附上可純離線本地重現的稽核指令 `uvx hardfence mcp-audit`。
 
 透過 MCP 讓 Claude Code、Cursor、Codex CLI 或 Antigravity 直接操作 Unity 編輯器，已經能完成場景檢視、URP/HDRP 體積光調整、物理碰撞矩陣設定、UI Toolkit 版面編排，乃至於與 Blender 跨軟體連動建模。然而整合 [`CoplayDev/unity-mcp`](https://github.com/CoplayDev/unity-mcp) 的工程團隊很快會發現一個反直覺現象：**即便把上百個介面合併成 50 個工具，傳統 Schema 精簡依然幾乎砍不動它的首輪體積。**

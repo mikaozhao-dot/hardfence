@@ -2,6 +2,9 @@
 
 # GitLab MCP Token 消耗實測：預設 40 工具吞掉 14,601 Token，開啟全量工具集可暴漲至 288 個
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 授權條款，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文對所有同類方案均如實列出優勢、限制與開源連結，對 `hardfence` 自身短板亦不做迴避；所有本地實測數據皆可透過 `uvx hardfence mcp-audit` 離線重現。
 
 在企業內網或私有化研發流水線中，GitLab MCP 承擔著合併請求（Merge Request）評審、行內 Diff 批註、CI/CD Pipeline 排障、Issue 流轉與釋出管理等核心工作。單看表面，社群主流的 [`@zereight/mcp-gitlab`](https://github.com/zereight/mcp-gitlab) 比動輒一百五十個工具的倉庫伺服器克制得多：在預設設定下，它暴露 **`40` 個核心工具，每輪消耗 `14,601` Token**，剛好卡在 Cursor 的 `40` 工具上限邊緣。

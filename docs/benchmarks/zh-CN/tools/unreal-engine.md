@@ -2,6 +2,9 @@
 
 # Unreal Engine MCP（`flopperam/unreal-engine-mcp`）Token 消耗深度评测：蓝图文档内嵌 QA 清单、程序化建筑膨胀与节点图倾倒陷阱
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 `hardfence` 的作者（MIT 协议；PyPI：`hardfence v1.1.3`；Official MCP Registry：`io.github.mikaozhao-dot/hardfence`；GitHub：[`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）。为保证评测客观中立，下文对全部 6 套方案均如实呈现技术优势与短板，对 `hardfence` 自身局限亦不回避，并提供可纯离线本地复现的审计命令 `uvx hardfence mcp-audit`。
 
 单看账面数字，[`flopperam/unreal-engine-mcp`](https://github.com/flopperam/unreal-engine-mcp) 的 **43 个工具** 共计 **11,588 raw tokens**（单工具均值 **269 tokens**），似乎远没有达芬奇或 Unity 那么惊人。但拆解其提取出的完整 Schema 后，会发现它把两种极具代表性的 MCP 膨胀病集中到了同一个服务里：**蓝图（Blueprint）工具描述中硬塞了大段内部 QA 验收清单**，外加 **十余个单用途程序化建筑生成工具横向铺开**；而在实际运行时，蓝图解析工具默认全开布尔开关又极易在第二层倾倒出数万字节的节点连线 JSON。

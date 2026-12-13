@@ -1,12 +1,15 @@
 **언어:** [English](../../en/tools/github.md) | [简体中文](../../zh-CN/tools/github.md) | [한국어 벤치마크 색인](../index.md) · **내비게이션:** [개발·클라우드 인프라 비교](../roundups/dev-cloud-mcp-token-benchmark.md) | [50개 MCP 도구 실측 총괄표](../roundups/50-mcp-token-benchmark.md)
 
-# GitHub MCP 토큰 비용 벤치마크: 158개 도구가 턴 당 48,589 토큰을 소모하는 이유와 스키마 경량화가 27.3%밖에 줄이지 못하는 까닭
+# GitHub MCP 벤치마크: 도구 스키마 추정 크기, 최적화 및 검증 자료
+
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
 
 > **이해관계 공시:** 필자는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`)의 개발자(저자)입니다. 아래 모든 대안은 실제 강점, 트레이드오프, 저장소 링크와 함께 공정하게 평가하며, `hardfence` 자체의 한계(현재 `stdio` 전용으로 원격 HTTP/OAuth 미지원, Python `>=3.11` 필수, Web UI 부재, `16KB` 하드 절단)도 숨김없이 공개합니다. 모든 로컬 벤치마크 수치는 `uvx hardfence mcp-audit`로 오프라인 재현이 가능합니다.
 
 GitHub은 엔지니어링 팀이 Claude Code, Cursor, Codex CLI 또는 Antigravity에 가장 먼저 연결하는 MCP(Model Context Protocol) 서버입니다. 코딩 에이전트에게 Pull Request, 코드 리뷰, Actions 워크플로 로그, Issue, 저장소 Ruleset, Dependabot 경보에 직접 접근할 권한을 부여하면 여러 창을 오가는 컨텍스트 전환이 단일 대화 루프로 통합됩니다.
 
-하지만 [`github/github-mcp-server`](https://github.com/github/github-mcp-server)의 원본 `tools/list` 페이로드를 열어보면 냉혹한 현실이 드러납니다. 공식 도구 스냅샷에서 추출한 **`158`개 고유 도구** 기준으로 GitHub MCP는 에이전트가 파일을 하나 열거나 `git status`를 실행하기도 전에 **매 턴 `48,589` 토큰**—200k 컨텍스트 창의 거의 4분의 1—을 주입합니다. 더욱 놀라운 사실은 공격적인 JSON 스키마 경량화(`minify_tool_schema()`)를 돌려도 점유량이 **27.3%**(`35,342` 토큰)밖에 줄지 않는다는 점입니다. GitHub MCP 무게의 **80.2%가 장문 설명이나 `outputSchema`가 아니라 깊게 중첩된 `inputSchema` 파라미터와 거대한 enum 내부에 자리 잡고 있기 때문**입니다.
+공식 GitHub MCP 스냅샷에는 158개의 고유 도구가 있다. 문서의 공식으로 추정한 tools/list 스키마는 48,589 토큰이며 경량화 후 35,342(27.3% 감소)이다. 약 80.2%는 inputSchema에서 온다. 실제 턴별 사용량이나 청구액이 아니다. [Upstream snapshots](https://github.com/github/github-mcp-server/tree/4a307cb0dcac677c66d1df04b346a3745bcceefb/pkg/github/__toolsnaps__)
 
 ---
 

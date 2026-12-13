@@ -2,6 +2,9 @@
 
 # 50種MCPツールのトークン消費ベンチマーク総覧：2,453ツール・1,070,315トークン/ターンの肥大化実態と6つの削減アーキテクチャ比較
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：本記事の筆者はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。本ベンチマークでは、Anthropic Tool Search（`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP、Terse を含むすべての比較対象について、検証済みの強み、正当なトレードオフ、一次リポジトリおよび公式ドキュメントへのリンクを公平に掲載しています。`hardfence` 自身の制約（現時点ではローカル `stdio` トランスポート専用、Web UI なし、リモート HTTP/OAuth プロキシ非対応、Python `>=3.11` 必須、`16KB` の応答ハード切り捨てでありロスレスJSON再エンコードは行わない点）についても同様に率直に開示しています。また、本記事のローカル実測値はすべて `uvx hardfence mcp-audit` により完全オフライン環境で再現可能です。
 
 Claude Code、Cursor、Codex CLI、Antigravity といったAIコーディング・自動化エージェントに Model Context Protocol（MCP）サーバーを接続すると、LLMは動画編集タイムライン、クラウド制御プレーン、監視ダッシュボード、データベース、各種エンタープライズ SaaS API を横断して直接操作できるようになります。しかしその一方で、**あらゆるターンに静かに課される入力トークン税**も発生します。標準的な MCP クライアントは起動時に `tools/list` を問い合わせ、ユーザーがプロンプトを1文字も入力する前、あるいはファイルを1つも開く前に、全ツールの JSON Schema 配列をモデルのシステムプレフィックスへ無条件に注入するためです。

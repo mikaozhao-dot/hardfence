@@ -2,6 +2,9 @@
 
 # Jianying / CapCut MCP (`jianying-mcp`) Token-Verbrauchs-Benchmark: 20 Tools, Docstring-Dict-Fallen & 94,2 % Folding
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 In der chinesischen Kurzvideo-Automatisierung schlägt **Jianying / CapCut MCP** ([`hey-jian-wei/jianying-mcp`](https://github.com/hey-jian-wei/jianying-mcp)) die Brücke zwischen natürlichsprachlichem Scripting und der lokalen Erzeugung von Jianying-Entwurfs-JSONs. Eine deterministische Python-AST-Extraktion aus dem öffentlichen Repository bestätigt **20 registrierte Tools mit einem Verbrauch von 6.718 Roh-Tokens pro Runde** (durchschnittlich **336 Tokens pro Tool**).
 
 Hinter dieser Zahl von `6.718` Tokens verbirgt sich ein klassisches FastMCP-Anti-Pattern: Allein `add_text_segment` verbraucht **1.434 Tokens** (`21,3 %` des gesamten Servers), weil sein chinesischer Docstring 30 verschachtelte Dictionary-Schlüssel im Fließtext einbettet, während die JSON-Schema-Parameter bloß untypisierte `object`-Blöcke bleiben. Ein aggressives Kürzen der Docstrings auf `2.347` Tokens (`-65,1 %`) zerstört die Parameterkorrektheit, während ein bedarfsbasierter Schema-Abruf (`mcp_discover`) die Vorablast auf **387 Tokens pro Runde (-94,2 %)** drückt und bei Bedarf dennoch die vollständige Spezifikation zurückgibt.

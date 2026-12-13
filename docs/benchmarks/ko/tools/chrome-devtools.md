@@ -2,6 +2,9 @@
 
 # Chrome DevTools MCP 토큰 소비 벤치마크: 33개 도구, 턴 당 9,165 토큰과 멀티 서버 스택에서의 복리 증폭
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 저는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)의 저자이자 개발자입니다(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, GitHub: [`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). 아래 모든 대안—Anthropic Tool Search(`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP, **Terse**—은 실제 아키텍처, 강점, 트레이드오프를 기준으로 공정하게 평가했으며, `hardfence` 자체의 제약(현재 `stdio` 전용, `Python >=3.11` 필수, Web UI 및 원격 HTTP/OAuth 미지원, 무손실 JSON 직렬화 대신 `16KB`/`16,384`바이트 하드 절단 적용) 역시 투명하게 밝힙니다. 모든 스키마 수치는 `uvx hardfence mcp-audit`로 오프라인 재현할 수 있습니다.
 
 > **데이터 출처 경계 — 로컬 워크스테이션 실측 (`local_measured`):** 본 벤치마크의 모든 수치는 Antigravity 워크스테이션 MCP 캐시(활성 Chrome DevTools MCP 서버에서 캡처한 정규화된 33개 툴 스키마)에 대한 **로컬 워크스테이션 실측**에서 수집되었으며, `hardfence`의 결정론적 토큰 추정 공식(`math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`)으로 측정했습니다.

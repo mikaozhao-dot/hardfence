@@ -2,6 +2,9 @@
 
 # Бенчмарк стоимости токенов Sentry MCP: почему 79 инструментов сжигают 90 743 токена за ход (и 51,1 % из них — `outputSchema`)
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Раскрытие информации:** Я являюсь автором проекта [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (открытая лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Все альтернативы ниже оцениваются объективно с учётом их реальных преимуществ, ограничений и ссылок на репозитории, а все локальные замеры можно воспроизвести офлайн с помощью `uvx hardfence mcp-audit`.
 
 Подключение Sentry к Claude Code, Cursor, Codex CLI или Antigravity позволяет агенту напрямую вытягивать продакшен-стектрейсы, спаны трассировки, правила алертов и подсказки Seer AI прямо рядом с вашим репозиторием. Однако живой локальный `stdio`-замер [`@sentry/mcp-server`](https://github.com/getsentry/sentry-mcp) выявляет один из самых резких перекосов во всей матрице из 50 инструментов: **`79` инструментов потребляют `90 743` токена на каждом ходу (в среднем `1 149` токенов на инструмент)**.

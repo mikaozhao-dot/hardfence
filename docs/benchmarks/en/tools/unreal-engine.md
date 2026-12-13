@@ -2,6 +2,9 @@
 
 # Unreal Engine MCP (`flopperam/unreal-engine-mcp`) Token Benchmark: Blueprint QA Prose, Procedural Sprawl, and Graph Dump Traps
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Disclosure:** I am the author of `hardfence` (MIT open-source; PyPI `hardfence v1.1.3`; Official MCP Registry `io.github.mikaozhao-dot/hardfence`; GitHub: [`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). All six token-reduction tools below are evaluated fairly with their strengths and real limitations, and all measurements can be audited locally via `uvx hardfence mcp-audit`.
 
 At **11,588 raw tokens** across **43 tools** (**269 average tokens per tool**), [`flopperam/unreal-engine-mcp`](https://github.com/flopperam/unreal-engine-mcp) looks modest compared to 30k–40k token video/NLE bridges. Yet inspecting its extracted schema reveals two distinct, instructive MCP anti-patterns packed into a single server: **internal QA verification checklists embedded inside Blueprint docstrings** and **12+ single-purpose procedural world-building tools**, compounded by **full-verbosity Blueprint graph dumps** at runtime.

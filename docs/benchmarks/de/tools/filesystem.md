@@ -2,6 +2,9 @@
 
 # Filesystem MCP Token-Verbrauchs-Benchmark: 5.769 Schema-Tokens (und warum Schicht-2-Datei-Replay Sessions trotzdem sprengt)
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des Open-Source-Projekts [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT-Lizenz, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Jede nachfolgende Alternative wird fair mit ihren realen Stärken, Kompromissen und Repository-Links bewertet (`stdio`-only bei `hardfence`, `Python >=3.11` nötig, keine `Web UI`/kein `HTTP`, `16KB`-Limit), und alle lokalen Messwerte lassen sich offline über `uvx hardfence mcp-audit` reproduzieren.
 
 Auf den ersten Blick wirkt der offizielle Referenzserver [`@modelcontextprotocol/server-filesystem`](https://github.com/modelcontextprotocol/servers) wie das Musterbeispiel für schlankes MCP-Design. In einer Live-`stdio`-Messung verbrauchen seine **`16` Tools `5.769` Tokens pro Runde (`361` Tokens pro Tool)** — weit weniger als `sentry` (`90.743` Tokens) oder `github` (`48.589` Tokens).

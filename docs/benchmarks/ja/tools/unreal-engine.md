@@ -2,6 +2,9 @@
 
 # Unreal Engine MCP（`flopperam/unreal-engine-mcp`）トークン消費詳細ベンチマーク：Blueprint 内蔵 QA チェックリスト、手続き的生成ツールの肥大化、およびグラフダンプの罠
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`、GitHub：[`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）の開発者です。客観性と中立性を保つため、以下の6つのトークン削減ツールすべてについて技術的メリットと実際の制約（`hardfence` の `stdio` 専用、Python `>=3.11` 必須、Web UI・HTTP・OAuth 非対応、`16KB` ハードトランケーションを含む）を包み隠さず評価しており、計測値はすべて `uvx hardfence mcp-audit` でローカル検証可能です。
 
 **43個のツール**で合計 **11,588 raw tokens**（ツールあたり平均 **269 トークン**）という数字だけを見ると、[`flopperam/unreal-engine-mcp`](https://github.com/flopperam/unreal-engine-mcp) は 3万〜4万トークン級の動画・NLE 系 MCP サーバーよりも控えめに見えます。しかし、抽出したスキーマを詳しく分解すると、1つのサーバーの中に極めて典型的な2種類の MCP アンチパターンが同居していることが分かります。すなわち、**Blueprint ツールの docstring に埋め込まれた開発者向け QA 検証チェックリスト**と、**12個以上並んだ単一用途のプロシージャル建築ツール**です。さらに実行時には、デフォルトで全フラグが有効なグラフ取得ツールが第2層で大量の JSON を吐き出します。

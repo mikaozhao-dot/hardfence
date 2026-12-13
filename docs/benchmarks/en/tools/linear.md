@@ -2,6 +2,9 @@
 
 # Linear MCP Token Cost Benchmark: Why 198 Tools Burn 77,477 Tokens/Turn & How to Cut It by 99.5%
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Disclosure:** I am the author of [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT open-source, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Every alternative below is evaluated fairly with its real strengths, tradeoffs, and repository links, and all local benchmark numbers can be reproduced offline via `uvx hardfence mcp-audit`.
 
 Connecting an AI coding agent directly to Linear turns sprint triage, issue decomposition, release tracking, and engineering documentation updates into a closed-loop workflow. Yet when teams wire the popular `@tacticlaunch/mcp-linear` server into Claude Code, Cursor, Codex CLI, or Antigravity, they immediately encounter two painful surprises: **every conversation turn starts with 77,477 tokens of static `tools/list` schema overhead**, and clients with strict tool-count ceilings—such as Cursor's 40-tool limit and OpenAI/VS Code's 128-function limit—reject or silently truncate the catalog before a single issue is queried.

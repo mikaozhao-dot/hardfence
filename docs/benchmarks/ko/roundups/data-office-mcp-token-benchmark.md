@@ -2,6 +2,9 @@
 
 # 데이터베이스·지식베이스·오피스/SaaS MCP 토큰 벤치마크 (23개 서버): 703개 도구, 턴당 329,366 토큰 및 6대 최적화 도구 비교
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 데이터베이스 커넥터와 오피스/SaaS 통합은 엔터프라이즈 AI 에이전트의 보이지 않는 중추를 이루며, 동시에 전체 Model Context Protocol 생태계에서 가장 넓은 **토큰 밀도 스펙트럼**을 드러냅니다. [50개 MCP 도구 실측 총표](./50-mcp-token-benchmark.md)에서 감사한 **카테고리 3 및 카테고리 4의 23개 서버** 전체 점유량은 **703개 업스트림 도구**, **턴당 329,366 raw 스키마 토큰**(경량화 후 **169,619 토큰**)에 달합니다.
 
 - **카테고리 3 — 데이터베이스 및 데이터 웨어하우스 (7개 서버):** **166개 도구**, **턴당 57,944 raw 토큰**(경량화 **28,957**). `77`토큰짜리 1도구 [`mysql`](../tools/mysql.md) 래퍼부터 `34,827`토큰의 [`mongodb`](../tools/mongodb.md)까지 폭넓게 분포합니다.

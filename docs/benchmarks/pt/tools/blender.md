@@ -2,6 +2,9 @@
 
 # Benchmark de Tokens do Blender MCP (`blender-mcp`): 26 Ferramentas Oficiais, Inchaço de Docs RST e Dobramento de 93,0%
 
+> Limite da evidência: tokens de esquema são estimativas do catálogo, não faturas medidas nem uso garantido por turno. Cache, descoberta, respostas, turnos adicionais e preços afetam o custo. As proteções locais não requerem inferência; processos MCP a montante podem acessar a rede ou gerar cobranças. Descoberta não é autorização. O limite de 16 KiB aplica-se ao JSON do resultado de invocação. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Divulgação**: Sou o autor do [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (código aberto MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Todas as alternativas abaixo são avaliadas de forma justa com seus pontos fortes reais, compromissos e links de repositório; as limitações do próprio `hardfence` (apenas `stdio`, exigência de Python `>=3.11`, ausência de Web UI ou proxy HTTP/OAuth e truncamento rígido em `16KB` em vez de recodificação JSON sem perdas) são declaradas explicitamente, e todas as medições locais podem ser reproduzidas offline via `uvx hardfence mcp-audit`.
 
 Quando engenheiros criativos ouvem "Blender MCP", muitos pensam em plugins comunitários de marketplace para texturas Polyhaven ou modelos Sketchfab. Sondar a **extensão oficial `blender-mcp` do Blender Lab** (`ant.dir.gh.blender.blender-mcp`) revela uma arquitetura completamente diferente e voltada à engenharia, com **26 ferramentas consumindo 5.551 tokens brutos por rodada** (**214 tokens por ferramenta**).

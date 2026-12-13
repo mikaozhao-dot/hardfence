@@ -2,6 +2,9 @@
 
 # Benchmark de consommation de jetons Jianying / CapCut MCP (`jianying-mcp`) : 20 outils, pièges de dictionnaires en docstring et repli à 94,2 %
 
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Dans l'automatisation de la vidéo courte en chinois, **Jianying / CapCut MCP** ([`hey-jian-wei/jianying-mcp`](https://github.com/hey-jian-wei/jianying-mcp)) relie les instructions en langage naturel et la génération locale de brouillons JSON Jianying. Une extraction déterministe par AST Python depuis le dépôt public confirme **20 outils enregistrés consommant 6 718 jetons bruts par tour** (soit une moyenne de **336 jetons par outil**).
 
 Ce total de `6 718` jetons dissimule un anti-modèle FastMCP classique : `add_text_segment` consomme à lui seul **1 434 jetons** (`21,3 %` du serveur) parce que sa docstring chinoise intègre 30 clés de dictionnaires imbriquées dans la prose tout en laissant ses paramètres JSON Schema en blocs `object` non typés. Minifier agressivement les docstrings à `2 347` jetons (`-65,1 %`) casse l'exactitude des paramètres, sauf si vous utilisez le rappel de schémas à la demande (`mcp_discover`), qui ramène la charge initiale à **387 jetons par tour (-94,2 %)** tout en renvoyant les spécifications complètes au besoin.

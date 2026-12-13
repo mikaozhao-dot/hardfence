@@ -2,6 +2,9 @@
 
 # Figma MCP (`GLips/Figma-Context-MCP`) Token Benchmark: Why a 1,141-Token Schema Still Blows Up Context at Layer 2
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Disclosure:** I am the author of `hardfence` (MIT open-source; PyPI `hardfence v1.1.3`; Official MCP Registry `io.github.mikaozhao-dot/hardfence`; GitHub: [`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). Every solution below is evaluated fairly with its real tradeoffs, including where `hardfence` offers low standalone ROI—and all local probe figures can be reproduced offline via `uvx hardfence mcp-audit`.
 
 If you only look at Turn-1 schema weight, [`GLips/Figma-Context-MCP`](https://github.com/GLips/Figma-Context-MCP) (`figma-developer-mcp`) looks like the cleanest creative MCP server in our entire 50-tool benchmark. Probed live over local `stdio`, it exposes just **2 tools** totaling **1,141 raw tokens per turn** (**570 average tokens/tool**).

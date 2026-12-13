@@ -2,6 +2,9 @@
 
 # Benchmark de Tokens do DaVinci Resolve MCP: 37 Multiplexadores, 39.780 Tokens/Rodada e por que a Redução Estática o Quebra
 
+> Limite da evidência: tokens de esquema são estimativas do catálogo, não faturas medidas nem uso garantido por turno. Cache, descoberta, respostas, turnos adicionais e preços afetam o custo. As proteções locais não requerem inferência; processos MCP a montante podem acessar a rede ou gerar cobranças. Descoberta não é autorização. O limite de 16 KiB aplica-se ao JSON do resultado de invocação. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Conectar um agente de IA diretamente ao DaVinci Resolve da Blackmagic Design transforma a automação de pós-produção: você pode consultar propriedades de clipes em 32 faixas, verificar importações FCPXML, copiar correções de cor da página Color ou inspecionar mapeamentos de áudio Fairlight sem escrever scripts descartáveis em `DaVinciResolveScript`. O choque aparece quando você olha o medidor de tokens. Em uma estação de trabalho macOS real de edição, **o `davinci-resolve` sozinho consome 39.780 tokens de entrada na Rodada 1 em apenas 37 ferramentas** — uma média de **1.075 tokens por ferramenta**, uma das maiores densidades de esquema por ferramenta de todo o benchmark de 50 MCPs.
 
 Mais importante ainda, o `davinci-resolve` expõe uma armadilha que invalida recomendações ingênuas de economia de tokens: **seu inchaço de esquema vive dentro de catálogos gigantescos de ações em inglês embutidos nas descrições em prosa**, e não em `$defs` ou aninhamento estrutural de JSON Schema. Cortar as descrições às cegas remove justamente os nomes de `action` e as regras de parâmetros de que o modelo precisa para operar o Resolve com segurança.

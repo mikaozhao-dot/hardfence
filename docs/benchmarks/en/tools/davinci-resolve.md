@@ -2,6 +2,9 @@
 
 # DaVinci Resolve MCP Token Benchmark: 37 Multiplexers, 39,780 Tokens/Turn, and Why Static Minification Breaks It
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Wiring an AI agent directly into Blackmagic Design's DaVinci Resolve changes post-production automation: you can query clip properties across 32 tracks, verify FCPXML imports, copy Color page grades, or inspect Fairlight audio mappings without writing throwaway `DaVinciResolveScript` boilerplate. Then you check your token meter. On a real macOS editing workstation, **`davinci-resolve` alone consumes 39,780 input tokens on Turn 1 across just 37 tools**—an average of **1,075 tokens per tool**, making it one of the highest per-tool schema densities in the entire 50-tool MCP benchmark.
 
 More importantly, `davinci-resolve` exposes a trap that breaks naive token-saving advice: **its schema bloat lives inside giant English action catalogs stuffed into prose descriptions**, not inside JSON Schema `$defs` or structural nesting. Stripping descriptions down blindly removes the very action names and parameter rules the model needs to operate Resolve safely.

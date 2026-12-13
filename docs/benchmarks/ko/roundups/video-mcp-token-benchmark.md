@@ -2,6 +2,9 @@
 
 # 영상·3D·크리에이티브 MCP 토큰 벤치마크 (12개 서버): 686개 도구, 턴당 233,353 토큰 및 6대 절감 도구 비교
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Model Context Protocol(MCP)을 통해 AI 코딩 에이전트를 비선형 편집기(NLE), 모션 그래픽 합성기, 3D 씬 그래프 또는 노드 기반 AI 생성기에 직접 연결하면 크리에이티브 자동화 파이프라인의 작동 방식이 근본적으로 바뀝니다. ExtendScript 스니펫이나 Python 콘솔 명령을 수동으로 복사·붙여넣기하는 대신 Claude Code, Cursor, Codex CLI 또는 Antigravity 내부의 에이전트가 단일 루프 안에서 타임라인을 검사하고 클립을 컨폼하며 DaVinci Resolve 컬러 노드를 조정하고 ComfyUI 워크플로우를 트리거하며 Blender·Unity·Unreal 씬을 조작해 결과물까지 내보낼 수 있습니다.
 
 그러다 API 사용량 대시보드를 열어보는 순간 현실을 마주하게 됩니다. 5개의 상주 MCP 서버를 동시에 실행하는 실제 macOS 영상 제작 워크스테이션에서는 사용자가 `"hi"`라고 입력하기도 전에 **매 새 세션 첫 턴부터 `99,331` 입력 토큰을 소비**합니다. 여기에 로컬 ComfyUI 브리지([`comfy-mcp`](../tools/comfy-mcp.md), `39`개 도구 ≈ `19,341` 토큰/턴)까지 추가하면 콜드 스타트 기준선은 **`118,672` 토큰(>118,000 토큰/턴)**으로 치솟습니다. [50개 MCP 도구 실측 총표](./50-mcp-token-benchmark.md)에 수록된 **12개 영상·크리에이티브 MCP 서버 전체**로 확장하면 합계 카탈로그는 **686개 업스트림 도구**와 **턴당 233,353 raw 스키마 토큰**(JSON 경량화 후에도 **123,668 토큰**)에 달합니다.

@@ -2,6 +2,9 @@
 
 # Benchmark de consommation de jetons Blender MCP (`blender-mcp`) : 26 outils officiels, gonflement des docs RST et repli à 93,0 %
 
+> Périmètre des preuves : les tokens de schéma sont des estimations de catalogue, pas des factures mesurées ni une consommation garantie par tour. Cache, découverte, réponses, tours supplémentaires et prix influent sur le coût. Les gardes locales ne requièrent pas d'inférence ; les processus MCP en amont peuvent accéder au réseau ou générer des frais. La découverte ne vaut pas autorisation. La limite de 16 Kio vise le JSON du résultat d'appel. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Lorsque les ingénieurs créatifs entendent « Blender MCP », beaucoup pensent aux plugins communautaires tiers pour les textures Polyhaven ou les modèles Sketchfab. L'exploration de **l'extension officielle `blender-mcp` de Blender Lab** (`ant.dir.gh.blender.blender-mcp`) révèle une architecture d'ingénierie totalement différente à **26 outils** consommant **5 551 jetons bruts par tour** (**214 jetons par outil**).
 
 De façon surprenante, le plus gros poste de consommation initial de Blender ne vient pas du tout des paramètres de géométrie 3D : **31,8 % (`1 767` jetons)** proviennent uniquement de **trois outils embarqués de documentation RST** (`get_python_api_docs`, `search_manual_docs`, `search_api_docs`), aggravés par le bruit de métadonnées Pydantic `title`/`outputSchema`/`annotations` et les paires d'outils interactif contre CLI. Replier ces 26 outils via `hardfence mcp-diet` réduit la charge du tour 1 à **387 jetons par tour (-93,0 %)**.

@@ -2,6 +2,9 @@
 
 # DaVinci Resolve MCP Token 實測評測：37 個多工器工具、每輪 39,780 Token，為何靜態精簡反而會破壞它
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 將 AI 代理直接接入 Blackmagic Design 的 DaVinci Resolve，正在徹底改變後製自動化流程：不需手寫一次性 `DaVinciResolveScript` 腳本，代理程式即可直接在 32 條軌道之間查詢片段屬性、驗證 FCPXML 匯入、複製 Color 頁面調色節點（Grade），或檢查 Fairlight 音訊映射。但打開 Token 計費帳單後，許多工程團隊會立刻踩到陷阱：**在一台真實的 macOS 剪輯工作站上，光是掛載 `davinci-resolve` 這一個伺服器（37 個工具），第 1 輪冷啟動就會固定消耗 39,780 個輸入 Token，單工具平均高達 1,075 Token**——在全部 50 個 MCP 評測工具中屬於單工具 Schema 密度最高的一級。
 
 更關鍵的陷阱在於：**DaVinci Resolve MCP 的膨脹並非來自複雜的 JSON Schema 結構巢狀，而是把整本英文操作手冊硬塞進 `description` 自然語言描述裡。** 若單純使用靜態精簡工具暴力截斷描述文字，模型反而會失去所有 `action` 名稱與參數規則，導致工具呼叫頻頻報錯。

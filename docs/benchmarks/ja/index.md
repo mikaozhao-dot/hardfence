@@ -2,6 +2,9 @@
 
 # hardfence 50+4 MCP トークン消費ベンチマーク総覧（日本語インデックス）
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > 50種のMCPサーバーを収録（2,453ツール、1,070,315 raw tok/ターン、最小化後 522,162 tok/ターン；実機ワークステーション実測 30件 / 公開リポジトリスキーマ抽出 20件）。常駐5サーバー基準：193ツール = 99,331 → 387 tok/ターン（-99.6%）；`comfy-mcp`：39ツール ≈ 19,341 tok/ターン（ローカル v0.10.0 実測 17,510 tok）。
 >
 > **利害関係の開示**：筆者はオープンソースプロジェクト `hardfence`（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の作者です。Anthropic Tool Search（`defer_loading`）、Atlassian Labs `mcp-compressor`、`mcpproxy-go`、MetaMCP、Terse と公平に比較し、`hardfence` の制約（`stdio` 専用、Python `>=3.11` 必須、`16KB` 応答ハード切り詰め、Web UI・リモート HTTP/OAuth 非対応）も明示しています。`uvx hardfence mcp-audit` でオフライン再現可能です。

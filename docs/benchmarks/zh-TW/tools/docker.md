@@ -2,6 +2,9 @@
 
 # Docker MCP Token 消耗評測：19 個工具每輪 3,232 Token，為什麼真正的殺手在第二層日誌傾瀉？
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 授權，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文對所有同類方案均如實列出優勢、局限與開源連結，對 `hardfence` 自身短板亦不做迴避；所有本機基準指標皆可使用 `uvx hardfence mcp-audit` 離線複現。
 
 和動輒七八萬 Token 的 Linear（`77,477` tok）或近五萬的 Azure（`48,933` tok）相比，社群常用的 `ckreiling/mcp-server-docker` 乍看之下非常克制：**19 個工具、原始 `tools/list` 體積僅 3,232 Token/輪**。那為什麼在容器排查與本機微服務聯調中，Docker MCP 依然經常把 AI 代理的上下文迅速塞爆？

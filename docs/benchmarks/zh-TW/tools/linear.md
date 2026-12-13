@@ -2,6 +2,9 @@
 
 # Linear MCP Token 消耗實測：為什麼 198 個工具每輪吞掉 77,477 Token，如何直降 99.5%？
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相關說明**：我是開源專案 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 授權，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。下文對所有同類方案均如實列出優勢、局限與開源連結，對 `hardfence` 自身短板亦不做迴避；所有本機實測數據皆可使用 `uvx hardfence mcp-audit` 離線複現。
 
 把 AI 程式設計代理（Claude Code、Cursor、Codex CLI 或 Antigravity）直接接入 Linear，確實能讓需求拆解、Issue 分派、迭代排程與研發文件更新形成閉環。但只要在真實工程中掛載社群常用的 `@tacticlaunch/mcp-linear`，多數團隊在第一天就會撞上兩道硬牆：**還沒發出任何指令，每輪對話光是 `tools/list` 靜態 Schema 就先燒掉 77,477 Token**；同時 `198` 個工具直接突破 Cursor 的 `40` 工具上限與 OpenAI/VS Code 的 `128` 函式上限，導致工具被截斷或無法載入。

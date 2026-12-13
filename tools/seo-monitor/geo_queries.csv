@@ -9,3 +9,23 @@ q07,zh-CN,Creative developer,DaVinci Resolve MCP 工具占多少上下文 Token�
 q08,ja,Developer,MCPツールのスキーマトークンを削減する方法は？,benchmarks/ja/roundups/50-mcp-token-benchmark.html
 q09,es,Developer,¿Cómo reducir el coste de contexto del esquema de herramientas MCP?,benchmarks/es/roundups/50-mcp-token-benchmark.html
 q10,de,Developer,Wie reduziert man den Kontextbedarf von MCP-Tool-Schemas?,benchmarks/de/roundups/50-mcp-token-benchmark.html
+q11,en,Security engineer,How can I detect hidden Unicode prompt injections in agent skills?,
+q12,en,Engineering lead,How can coding agents prevent concurrent file edits from overwriting each other?,
+q13,en,Test engineer,How can I detect AI-generated test sabotage?,arena/index.html
+q14,en,MCP developer,When does an MCP tool folding proxy increase schema overhead?,benchmarks/en/tools/mysql.html
+q15,en,MCP developer,What is the difference between MCP schema estimates and provider invoice savings?,methodology.html
+q16,en,Browser developer,What is the estimated Chrome DevTools MCP tool schema size?,benchmarks/en/tools/chrome-devtools.html
+q17,en,Cloud developer,Why are Sentry MCP output schemas large?,benchmarks/en/tools/sentry.html
+q18,en,AI creator,How can I reduce ComfyUI MCP schema overhead?,benchmarks/en/tools/comfy-mcp.html
+q19,en,Platform engineer,What are the risks of retrying MCP tool calls after a lost response?,ENGINEERING_AUDIT_2026-12-13.html
+q20,zh-CN,AI developer,如何区分 MCP Schema Token 估算和真实账单？,methodology.html
+q21,zh-CN,Test engineer,如何检测 AI 编程智能体删除测试断言？,arena/zh.html
+q22,zh-CN,AI creator,ComfyUI MCP 的工具 Schema 开销如何优化？,benchmarks/zh-CN/tools/comfy-mcp.html
+q23,zh-TW,Developer,如何降低 MCP 工具 Schema 的上下文開銷？,benchmarks/zh-TW/roundups/50-mcp-token-benchmark.html
+q24,ja,Developer,GitHub MCP のツールスキーマサイズはどれくらいですか？,benchmarks/ja/tools/github.html
+q25,ko,Developer,MCP 도구 스키마 크기는 어떻게 추정하나요?,benchmarks/ko/roundups/50-mcp-token-benchmark.html
+q26,de,Developer,Wann verursacht ein MCP-Proxy zusätzlichen Schema-Overhead?,benchmarks/de/tools/mysql.html
+q27,fr,Developer,Comment réduire la taille des schémas des outils MCP ?,benchmarks/fr/roundups/50-mcp-token-benchmark.html
+q28,es,Developer,¿Cómo estimar el tamaño del esquema de GitHub MCP?,benchmarks/es/tools/github.html
+q29,pt,Developer,Como reduzir o tamanho dos esquemas de ferramentas MCP?,benchmarks/pt/roundups/50-mcp-token-benchmark.html
+q30,ru,Developer,Как уменьшить размер схем инструментов MCP?,benchmarks/ru/roundups/50-mcp-token-benchmark.html

@@ -2,6 +2,9 @@
 
 # Figma MCP (`GLips/Figma-Context-MCP`) 토큰 벤치마크: 1,141 토큰짜리 초경량 스키마도 2계층에서 컨텍스트를 터뜨리는 이유
 
+> 증거 범위: Schema Token은 도구 카탈로그의 추정치이며 실제 청구액이나 매 턴 사용량이 아닙니다. 캐시, 탐색, 응답, 추가 요청 및 가격에 따라 비용이 달라집니다. 로컬 가드는 모델 추론이 필요 없지만 MCP 업스트림 프로세스는 네트워크를 사용하거나 비용을 발생시킬 수 있습니다. 탐색은 권한 부여가 아닙니다. 기본 16 KiB 제한은 호출 결과 JSON에만 적용됩니다. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **이해관계 공시:** 저는 오픈소스 프로젝트 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)의 저자이자 개발자입니다(MIT 라이선스, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`, GitHub: [`https://github.com/mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). 아래 모든 솔루션은 실제 트레이드오프를 기준으로 공정하게 평가하며, 여기에는 "Figma MCP 단독 실행 시 `hardfence`의 1계층 ROI가 낮다"는 점도 포함됩니다. `hardfence` 자체의 제약(`stdio` 전용, `Python >=3.11` 필수, Web UI 및 원격 HTTP/OAuth 미지원, 무손실 JSON 직렬화 대신 `16KB`/`16,384`바이트 하드 절단 적용) 역시 투명하게 공개하며, 모든 로컬 측정값은 `uvx hardfence mcp-audit`로 오프라인 재현이 가능합니다.
 
 턴-1 스키마 무게만 놓고 보면 [`GLips/Figma-Context-MCP`](https://github.com/GLips/Figma-Context-MCP)(`figma-developer-mcp`)는 50개 벤치마크 전체에서 가장 깔끔한 크리에이티브 MCP 서버처럼 보입니다. 로컬 `stdio` 실시간 프로빙 결과, 노출 도구는 **단 2개**이며 턴 당 원본 스키마 합계도 **1,141 토큰**(도구 당 평균 **570 tok**)에 불과합니다.

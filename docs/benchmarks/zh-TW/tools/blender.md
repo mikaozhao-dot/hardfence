@@ -1,5 +1,8 @@
 # Blender MCP（`blender-mcp`）Token 消耗實測：官方 26 工具、RST 文件膨脹與 93.0% 折疊優化
 
+> 證據邊界：Schema Token 是工具目錄或折疊介面的確定性估算，不等於實測帳單或每輪實際用量。快取、探索、工具回應及價格影響成本。本地守衛無需模型推理；MCP 上游程序可能連網或產生費用。工具探索並非授權。預設 16 KiB 僅限制序列化呼叫結果 JSON，不含 RPC 外殼、探索或上游記憶體。詳見方法說明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 [English](../../en/tools/blender.md) | [簡體中文](../../zh-CN/tools/blender.md) | [50 個 MCP 工具實測總表](../roundups/50-mcp-token-benchmark.md) | [影片與創作類 MCP 橫評](../roundups/video-mcp-token-benchmark.md) | [繁體中文基準總覽](../index.md)
 
 > **利益相關說明**：我是開源專案 `hardfence` 的作者（MIT 開源授權，PyPI：`hardfence v1.1.3`，Official MCP Registry：[`io.github.mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)，GitHub：[`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)）。為了確保這篇評測能真正協助 3D 美術與 AI 工程團隊，下文對所有競品均如實列出其優勢與適用邊界，對自家工具也同樣寫明短板（例如僅支援本機 `stdio`、需要 Python `>=3.11`、無 Web UI 與遠端 HTTP/OAuth 代理、超過 `16KB` 採硬截斷而非無損編碼），並提供完全離線、零網路連線的本機 CLI 複現稽核指令（`uvx hardfence mcp-audit`）。

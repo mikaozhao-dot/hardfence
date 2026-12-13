@@ -2,6 +2,9 @@
 
 # Sentry MCP Token Cost Benchmark: Why 79 Tools Burn 90,743 Tokens/Turn (51.1% Is `outputSchema`)
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Disclosure:** I am the author of [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (MIT open-source, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Every alternative below is evaluated fairly with its real strengths, tradeoffs, and repository links, and all local benchmark numbers can be reproduced offline via `uvx hardfence mcp-audit`.
 
 Wiring Sentry into Claude Code, Cursor, Codex CLI, or Antigravity lets an agent pull production stacktraces, trace spans, alert rules, and Seer AI insights directly alongside your repository. Yet a live local `stdio` probe of [`@sentry/mcp-server`](https://github.com/getsentry/sentry-mcp) uncovers one of the sharpest token shocks in the entire 50-tool benchmark: **`79` tools burn `90,743` tokens on every single turn (`1,149` tokens/tool on average)**.

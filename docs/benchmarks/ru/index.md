@@ -2,6 +2,9 @@
 
 # Матрица бенчмарков токенов MCP hardfence 50+4 — Русский индекс
 
+> Границы доказательств: токены схемы — оценки каталога инструментов, а не измеренные счета или гарантированный расход за ход. Кэш, поиск, ответы, дополнительные ходы и цены влияют на стоимость. Локальные проверки не требуют инференса; процессы MCP могут обращаться к сети и создавать расходы. Поиск не является авторизацией. Лимит 16 КиБ относится к JSON результата вызова. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > 50 MCP-серверов (2 453 инструмента; 1 070 315 сырых токенов за ход; 522 162 после минификации; 30 локальных замеров на станции / 20 извлечений из публичных репозиториев). База из 5 резидентных серверов: 193 инструмента = 99 331 -> 387 токенов/ход (-99,6%) с `hardfence mcp-diet`; `comfy-mcp`: 39 инструментов ≈ 19 341 токен/ход (локальный зонд v0.10.0: 17 510 токенов).
 >
 > **Раскрытие информации:** Автор проекта `hardfence` (лицензия MIT, PyPI `hardfence v1.1.3`, Official MCP Registry `io.github.mikaozhao-dot/hardfence`). Честное сравнение с Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP и Terse. Ограничения `hardfence`: только транспорт `stdio`, Python `>=3.11`, жёсткое усечение ответов на `16KB`, нет Web UI и удалённого HTTP/OAuth-прокси. Локальные данные воспроизводятся офлайн через `uvx hardfence mcp-audit`.

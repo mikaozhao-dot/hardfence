@@ -2,6 +2,9 @@
 
 # DaVinci Resolve MCP トークン実測ベンチマーク：37個のマルチプレクサ、1ターンあたり39,780トークン、そして静的最小化が破綻する理由
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Blackmagic Design の DaVinci Resolve に AI エージェントを直接接続すると、ポストプロダクションの自動化は劇的に変わります。使い捨ての `DaVinciResolveScript` ボイラープレートを手書きすることなく、32 トラックにわたるクリップ属性の照会、FCPXML インポートの検証、Color ページのグレード複製、Fairlight オーディオマッピングの検査まで実行できます。しかし、トークンメーターを確認した瞬間に現実を突きつけられます。**実際の macOS 編集ワークステーションでは、`davinci-resolve` 単体（わずか 37 ツール）だけで初回ターンに 39,780 入力トークンを消費します**。ツールあたりの平均は **1,075 トークン**に達し、50 ツールの MCP ベンチマーク全体でも屈指の高密度スキーマとなっています。
 
 さらに重要な点として、`davinci-resolve` には安易なトークン削減アドバイスを破綻させる罠が潜んでいます。**スキーマ肥大化の原因は JSON Schema の `$defs` や構造的ネストではなく、英語の `description` 文字列に詰め込まれた巨大なアクション解説カタログにある**のです。説明文を機械的に切り捨ててしまうと、モデルが Resolve を安全に操作するために不可欠な `action` 名やパラメータ規則まで失われてしまいます。

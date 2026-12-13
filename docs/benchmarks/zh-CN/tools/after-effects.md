@@ -2,6 +2,9 @@
 
 # Adobe After Effects MCP Token 实测：57 个工具、22,250 Token，以及为什么贝塞尔关键帧 Schema 压不动？
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 `hardfence` 的作者（MIT 开源协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`，[GitHub](https://github.com/mikaozhao-dot/hardfence)）。本文数据均源自可复现的本地 `tools/list` 实测抓包；文内如实说明 `hardfence` 的真实局限（仅支持 `stdio`、需 Python >=3.11、无 Web UI 与远程 HTTP/OAuth 代理、对超长响应采用 `16KB` 硬截断而非无损 JSON 压缩），并对全部 6 类竞品做基于工程事实的公平对比。
 
 通过 MCP（Model Context Protocol）让 AI 直接操控 **Adobe After Effects**，可以把创建合成、驱动数据绑定模板、调节关键帧缓动曲线以及启动后台 `aerender` 渲染串成自动化管线。然而 AE 的参数结构复杂度极高：即便只有 57 个工具，`after-effects-mcp@1.13.0` 每轮也要吃掉 **22,250 Token**，而且单纯删减描述文本几乎省不下多少空间。

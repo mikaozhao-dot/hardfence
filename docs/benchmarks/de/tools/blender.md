@@ -2,6 +2,9 @@
 
 # Blender MCP (`blender-mcp`) Token-Verbrauchs-Benchmark: 26 offizielle Tools, RST-Doku-Bloat & 93,0 % Folding
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Wenn Kreativ-Ingenieure „Blender MCP“ hören, denken viele zunächst an Marketplace-Plugins von Drittanbietern für Polyhaven-Texturen oder Sketchfab-Modelle. Die Prüfung der **offiziellen `blender-mcp`-Erweiterung von Blender Lab** (`ant.dir.gh.blender.blender-mcp`) zeigt jedoch eine völlig andere, ingenieurorientierte **26-Tool-Architektur**, die **5.551 Roh-Tokens pro Runde** verbraucht (**214 Tokens pro Tool**).
 
 Überraschenderweise ist Blenders größter Vorab-Token-Fresser gar nicht 3D-Geometrie: **31,8 % (`1.767` Tokens)** stammen aus nur **drei gebündelten RST-Dokumentations-Tools** (`get_python_api_docs`, `search_manual_docs`, `search_api_docs`), verstärkt durch Pydantic-Metadaten-Rauschen (`title`/`outputSchema`/`annotations`) und doppelte Tool-Paare für interaktiven Betrieb vs. CLI. Durch Folding dieser 26 Tools über `hardfence mcp-diet` sinkt die Last in Runde 1 auf **387 Tokens pro Runde (-93,0 %)**.

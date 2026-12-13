@@ -2,6 +2,9 @@
 
 # GitLab MCP トークン消費実測ベンチマーク：デフォルト 40ツールで 14,601 トークン（動的ツールセット有効化で最大 288ツールへ膨張する理由）
 
+> 証拠の範囲：Schema Token はツールカタログの推定値であり、請求額や各ターンの実使用量ではありません。キャッシュ、探索、応答、追加ターン、料金が実費に影響します。ローカルガードは推論不要ですが、MCP の上流プロセスは通信や課金を行う場合があります。探索は認可ではありません。既定 16 KiB は呼び出し結果の JSON のみを対象とします。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利害関係の開示**：私はオープンソースプロジェクト [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MITライセンス、PyPI：`hardfence v1.1.3`、Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）の開発者です。以下の各代替案については、実際の強み、トレードオフ（`hardfence` 自身の `stdio` 専用、Python `>=3.11` 必須、Web UI・HTTP・OAuth 非対応、`16KB` ハード切り詰めを含む）、およびリポジトリリンクを公平に評価しています。すべてのローカルベンチマーク数値は `uvx hardfence mcp-audit` によりオフラインで再現可能です。
 
 GitLab ワークフローは、マージリクエスト（Merge Request）のコードレビュー、インライン差分スレッド、CI/CD パイプラインのデバッグ、Issue トリアージ、リリース管理、社内 Wiki まで多岐にわたります。一見すると、人気の [`@zereight/mcp-gitlab`](https://github.com/zereight/mcp-gitlab) MCP サーバーは 150ツール超の他サーバーよりも規律正しく見えます。デフォルト設定で公開されるのは **`40` 個のコアツール、毎ターン `14,601` トークン** であり、Cursor の40ツール上限のちょうど境界に収まっているからです。

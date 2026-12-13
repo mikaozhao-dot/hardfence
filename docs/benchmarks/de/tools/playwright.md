@@ -2,6 +2,9 @@
 
 # Playwright MCP (`@playwright/mcp`) Token-Verbrauchs-Benchmark: Knappe Prosa, `anyOf`-Resistenz & Accessibility-Tree-Bloat
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **Offenlegung:** Ich bin der Autor des MIT-Open-Source-Projekts [`hardfence`](https://github.com/mikaozhao-dot/hardfence) (PyPI: `hardfence v1.1.3`, Official MCP Registry: `io.github.mikaozhao-dot/hardfence`, GitHub: [`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). Alle Alternativen unten – Anthropic Tool Search (`defer_loading`), Atlassian Labs `mcp-compressor`, `mcpproxy-go`, MetaMCP und Terse – werden fair mit ihrer realen Architektur, ihren Stärken und Einschränkungen bewertet, ebenso wie die eigenen Grenzen von `hardfence` (derzeit nur `stdio`, `Python >=3.11` erforderlich, keine Web UI/HTTP/OAuth und harte `16KB`-/`16.384`-Byte-Antwortkürzung). Alle Schema-Zahlen lassen sich offline über `uvx hardfence mcp-audit` reproduzieren.
 
 > **Datenquelle – Lokale Workstation-Messung (`local_measured`):** Alle Kennzahlen unten stammen aus einer **Lokalen Workstation-Messung** über `stdio` mit `npx -y @playwright/mcp --headless --isolated` (`25` Live-Tools erfasst per `tools/list`) und wurden mit dem deterministischen Token-Schätzer von `hardfence` berechnet: `math.ceil(utf8_bytes / 3.7 + punct_count * 0.16)`.

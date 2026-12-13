@@ -1,5 +1,8 @@
 # Blender MCP (`blender-mcp`) Token Consumption Benchmark: 26 Official Tools, RST Docs Bloat & 93.0% Folding
 
+> Evidence boundary: schema-token counts are deterministic estimates for a tools/list catalog or folded interface, not measured provider invoices or guaranteed per-turn usage. Cache, discovery, tool responses, extra turns and prices change actual cost. Local guard logic requires no model inference; configured MCP upstream processes may use networks or incur charges. Discovery is not authorization. The 16 KiB default limit applies to serialized invocation result JSON, not the RPC wrapper, discovery or upstream memory. See methodology. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 [简体中文](../../zh-CN/tools/blender.md) | [50-Tool Master Benchmark](../roundups/50-mcp-token-benchmark.md) | [Video & Creative Roundup](../roundups/video-mcp-token-benchmark.md) | [Benchmark Index](../index.md)
 
 > **Disclosure:** I am the author of `hardfence` (MIT open-source, PyPI `hardfence v1.1.3`, Official MCP Registry [`io.github.mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence), GitHub [`mikaozhao-dot/hardfence`](https://github.com/mikaozhao-dot/hardfence)). Every alternative below is evaluated fairly with its real strengths, tradeoffs, and repository links; `hardfence`'s own limitations (`stdio`-only, Python 3.11+ requirement, hard `16KB` truncation instead of lossless JSON re-encoding) are stated explicitly, and all local benchmark numbers can be reproduced offline via `uvx hardfence mcp-audit`.

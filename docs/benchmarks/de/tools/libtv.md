@@ -2,6 +2,9 @@
 
 # LibTV MCP Token-Benchmark: 70 Canvas-Tools, 38.413 Tokens pro Runde – und warum `$defs`/`oneOf`-Schemas statischer Minimierung widerstehen
 
+> Evidenzgrenze: Schema-Token sind Schätzwerte des Werkzeugkatalogs, keine gemessenen Rechnungen oder garantierte Nutzung je Turn. Cache, Suche, Antworten, weitere Turns und Preise beeinflussen die Kosten. Lokale Guards benötigen keine Modellinferenz; MCP-Upstream-Prozesse können Netzwerk und Kosten verursachen. Discovery ist keine Autorisierung. Das 16-KiB-Limit betrifft das serialisierte Aufrufergebnis. [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 Die Anbindung eines KI-Agenten an LibTV verwandelt mehrteilige Videoproduktion – Drehbuch, Sprachsynthese, Storyboard-Knotenverdrahtung, Videogenerierung und Timeline-Export – in eine einzige programmatische Leinwand. Auf einer realen Kreativ-Workstation **stellt `libtv` jedoch 70 einzelne Tools bereit, die in jeder Runde 1 insgesamt 38.413 Eingabe-Tokens beanspruchen** (`549` Tokens pro Tool im Schnitt).
 
 Was `libtv` architektonisch von `davinci-resolve` (`39.780` Roh-Tokens) unterscheidet, ist **wie drastisch statische Schema-Minimierung hier versagt**. Während `davinci-resolve` beim Kürzen der Docstrings um `91,4 %` schrumpft, **verharrt `libtv` hartnäckig bei `23.787` minimierten Tokens – lediglich `-38,1 %` Einsparung und noch immer `61×` größer als der `387`-Token-Mikrokernel von `hardfence`**. Sein Bloat ist struktureller Natur: strikte, von Pydantic erzeugte `$defs`-Blöcke, `oneOf`-Operationsdiskriminatoren, `sha256`-Revisions-Regexes und komplexe Formularverträge direkt im JSON Schema.

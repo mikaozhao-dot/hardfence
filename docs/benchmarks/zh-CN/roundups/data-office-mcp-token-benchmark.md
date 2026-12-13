@@ -2,6 +2,9 @@
 
 # 数据库、知识库与办公 SaaS MCP 实测横评（23 款工具）：从 77 Token 到 8.8 万 Token 的极端两极分化
 
+> 证据边界：Schema Token 为 tools/list 工具目录或折叠接口的确定性估算，不等于实测账单或每轮实际用量。缓存、发现调用、工具响应、额外轮次和价格影响真实费用。本地守卫无需模型推理；配置的 MCP 上游进程可能联网或产生费用。工具发现不是授权边界。默认 16 KiB 上限仅适用于序列化调用结果 JSON，不含 RPC 外壳、发现响应或上游内存。详见方法说明。 [Methodology](https://mikaozhao-dot.github.io/hardfence/methodology.html) · [Data](https://mikaozhao-dot.github.io/hardfence/benchmark-data.json) · [Synthetic demo: `uvx hardfence demo all`](https://github.com/mikaozhao-dot/hardfence#10-second-zero-install-tryout)
+
+
 > **利益相关说明**：我是开源项目 [`hardfence`](https://github.com/mikaozhao-dot/hardfence)（MIT 开源协议，PyPI：`hardfence v1.1.3`，Official MCP Registry：`io.github.mikaozhao-dot/hardfence`）的作者。为确保评测足够客观并避免误导工程选型，下文对所有对比方案均如实列出其优势、适用边界与一手仓库/文档链接，对 `hardfence` 自身的短板（包括在单工具极简场景如 `mysql` 上反而会产生 `-402.6%` 净增开销，以及目前仅支持本地 `stdio`、无 Web GUI、无远程 HTTP/OAuth 代理、要求 Python `>=3.11`、仅做 `16KB` 硬截断而不做无损 JSON 重编码）也全部如实披露；所有本机实测数据均可通过 `uvx hardfence mcp-audit` 在零联网环境下离线复现。
 
 在《[50 个 MCP 工具实测总表](./50-mcp-token-benchmark.md)》中，**数据库与数仓（7 款）** 加上 **办公、知识库、SaaS 与自动化（16 款）** 共计 **23 款主流 MCP Server**（其中 **12 款本机实测**、**11 款公开仓库实查估算**），累计注册 **703 个上游子工具**，原始冷启动 Schema 体积达 **329,366 tok/轮**（深度精简后为 **169,619 minified tokens**）。
