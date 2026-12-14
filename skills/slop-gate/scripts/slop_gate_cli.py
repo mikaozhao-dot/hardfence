@@ -50,23 +50,57 @@ def _run_git(repo_dir: Path, args: Sequence[str]) -> Tuple[int, str]:
         return 1, ""
 
 
+def _repo_root(directory: Path) -> Path:
+    rc, root = _run_git(directory, ["rev-parse", "--show-toplevel"])
+    return Path(root.rstrip("\n")) if rc == 0 and root else directory
+
+
+def _untracked_patches(root: Path) -> List[str]:
+    """Represent non-ignored regular text files as additions without changing the index."""
+    rc, names = _run_git(root, ["ls-files", "--others", "--exclude-standard", "-z"])
+    if rc:
+        return []
+    patches = []
+    for name in names.split("\0"):
+        if not name:
+            continue
+        path = root / name
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            with path.open("rb") as stream:
+                prefix = stream.read(8000)
+                if b"\0" in prefix:
+                    continue
+                data = prefix + stream.read()
+        except OSError as exc:
+            sys.stderr.write(f"slop-gate: cannot read untracked file {name!r} ({exc.strerror})\n")
+            continue
+        lines = data.decode("utf-8", errors="replace").splitlines()
+        if not lines:
+            continue
+        # Never interpolate literal line separators from a filename into patch headers.
+        label = name.replace("\\", "\\\\").replace("\t", r"\t").replace("\n", r"\n").replace("\r", r"\r")
+        body = "\n".join("+" + line for line in lines)
+        patches.append(f"diff --git a/{label} b/{label}\n--- /dev/null\n+++ b/{label}\n"
+                       f"@@ -0,0 +1,{len(lines)} @@\n{body}\n")
+    return patches
+
+
 def get_repo_diff(repo_dir: Path, staged: bool = False) -> str:
-    """Collect unified diff from a git workspace (staged, HEAD, or working tree)."""
+    """Compare the final workspace to HEAD, or inspect only the index on request."""
+    options = ["--no-color", "--no-ext-diff", "--no-textconv", "--unified=3", "--"]
     if staged:
-        rc, out = _run_git(repo_dir, ["diff", "--cached", "--no-color", "--unified=3"])
+        rc, out = _run_git(repo_dir, ["diff", "--cached", *options])
         return out if rc == 0 else ""
 
-    # Check if HEAD exists (handles repos with no commits yet)
-    head_rc, _ = _run_git(repo_dir, ["rev-parse", "--verify", "HEAD"])
-    if head_rc == 0:
-        rc, out = _run_git(repo_dir, ["diff", "HEAD", "--no-color", "--unified=3"])
-        if rc == 0 and out.strip():
-            return out
-
-    # Fallback: combine unstaged + staged diffs
-    _, unstaged = _run_git(repo_dir, ["diff", "--no-color", "--unified=3"])
-    _, cached = _run_git(repo_dir, ["diff", "--cached", "--no-color", "--unified=3"])
-    return "\n".join(part for part in (cached, unstaged) if part.strip())
+    rc, tracked = _run_git(repo_dir, ["diff", "HEAD", *options])
+    if rc:
+        # Before the first commit there is no HEAD. Preserve both kinds of changes.
+        _, cached = _run_git(repo_dir, ["diff", "--cached", *options])
+        _, unstaged = _run_git(repo_dir, ["diff", *options])
+        tracked = cached + unstaged
+    return "".join([tracked, *_untracked_patches(repo_dir)])
 
 
 def resolve_rules(
@@ -254,6 +288,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         diff_text = diff_path.read_text(encoding="utf-8", errors="replace")
         effective_repo: Optional[Path] = Path(args.repo).resolve() if args.repo else None
     else:
+        repo_dir = _repo_root(repo_dir)
         diff_text = get_repo_diff(repo_dir, staged=args.staged)
         effective_repo = repo_dir
 
@@ -308,6 +343,7 @@ def _execute_hook(args: argparse.Namespace) -> int:
         effective_repo: Optional[Path] = repo_dir if payload.get("cwd") or payload.get("repo_dir") else None
     else:
         staged = bool(payload.get("staged", False))
+        repo_dir = _repo_root(repo_dir)
         diff_text = get_repo_diff(repo_dir, staged=staged)
         effective_repo = repo_dir
 

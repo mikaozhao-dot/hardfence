@@ -40,6 +40,26 @@ SKILLS = [
 ]
 
 
+# Reviewed lower bounds for this distribution, including platform skips.
+# Keep suites separate so extra tests elsewhere cannot hide a missing suite.
+TEST_BASELINES = {
+    "core + installer": 21,
+    "token-autopsy": 29,
+    "mcp-diet": 41,
+    "egress-shield": 39,
+    "atomic-edit-guard": 26,
+    "slop-gate": 46,
+}
+
+
+def meets_test_baseline(suite: str, count: int) -> bool:
+    minimum = TEST_BASELINES[suite]
+    if count < minimum:
+        print(f"[FAIL] {suite} ran {count} tests, below the reviewed baseline of {minimum}")
+        return False
+    return True
+
+
 def audit_zero_network_imports() -> List[str]:
     """Check explicit imports in Hardfence sources only, even in site-packages."""
     violations: List[str] = []
@@ -128,8 +148,9 @@ def main() -> int:
     total_run += core.testsRun
     passed += core.passed
     skipped += len(core.skipped)
-    failed_suites += int(not core.wasSuccessful())
-    core_status = "PASS" if core.wasSuccessful() else "FAIL"
+    core_ok = meets_test_baseline("core + installer", core.testsRun) and core.wasSuccessful()
+    failed_suites += int(not core_ok)
+    core_status = "PASS" if core_ok else "FAIL"
     print(f"[{core_status}] {'core + installer':<19} | {core.passed:>2}/{core.testsRun:<2} tests ({len(core.skipped)} skips) | Suite: {core_ms:6.1f} ms")
 
     # 2. All 5 skills tests + live demo replay
@@ -145,10 +166,11 @@ def main() -> int:
         total_run += result.testsRun
         passed += result.passed
         skipped += len(result.skipped)
-        failed_suites += int(not result.wasSuccessful())
+        suite_ok = meets_test_baseline(slug, result.testsRun) and result.wasSuccessful()
+        failed_suites += int(not suite_ok)
         if demo_rc != 0:
             demo_failures += 1
-        status = "PASS" if (result.wasSuccessful() and demo_rc == 0) else "FAIL"
+        status = "PASS" if (suite_ok and demo_rc == 0) else "FAIL"
         print(
             f"[{status}] {slug:<19} | {result.passed:>2}/{result.testsRun:<2} tests ({len(result.skipped)} skips) | "
             f"Demo: {'OK' if demo_rc == 0 else 'ERR'} ({demo_ms:6.1f} ms)"
