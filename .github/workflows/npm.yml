@@ -1,0 +1,91 @@
+name: Publish Hardfence to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag (e.g. v1.1.8)
+        type: string
+        required: true
+      publish:
+        description: Publish to npm after checking the release archive
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hardfence-npm-publish
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    if: >-
+      github.repository == 'mikaozhao-dot/hardfence' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Fetch the published release without running repository code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Expected a stable vX.Y.Z tag"; exit 1; }
+          archive="hardfence-${TAG#v}.tgz"
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets > release.json
+          jq -e --arg tag "$TAG" '.tagName == $tag and (.isDraft or .isPrerelease | not)' release.json >/dev/null
+          digest=$(jq -er --arg file "$archive" '.assets[] | select(.name == $file) | .digest' release.json)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$archive" -p SHA256SUMS.txt
+          printf '%s  %s\n' "${digest#sha256:}" "$archive" | tee expected.sha256 | sha256sum -c -
+          grep -Fxq -f expected.sha256 SHA256SUMS.txt
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+
+      - name: Verify package identity and simulate publishing
+        run: |
+          set -euo pipefail
+          tar -xOf "$ARCHIVE" package/package.json | jq -e --arg version "${TAG#v}" '
+            .name == "hardfence" and .version == $version and
+            .repository.url == "https://github.com/mikaozhao-dot/hardfence.git" and
+            (.publishConfig == null) and (.private != true)' >/dev/null
+          npm --version
+          npm publish "./$ARCHIVE" --access public --dry-run
+          echo "INTEGRITY=sha512-$(openssl dgst -sha512 -binary "$ARCHIVE" | openssl base64 -A)" >> "$GITHUB_ENV"
+
+      - name: Publish via npm trusted publishing and verify registry integrity
+        if: github.event_name == 'release' || inputs.publish
+        run: |
+          set -euo pipefail
+          url="https://registry.npmjs.org/hardfence/${TAG#v}"
+          status=$(curl -sS --max-time 20 -o metadata.json -w '%{http_code}' "$url")
+          case "$status" in
+            200) echo "Version exists. Checking its integrity." ;;
+            404)
+              npm publish "./$ARCHIVE" --provenance --access public || {
+                echo "::error::npm publish failed. Check npm trusted publishing for $GITHUB_REPOSITORY and npm.yml."
+                exit 1
+              }
+              curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 20 "$url" -o metadata.json
+              ;;
+            *) echo "::error::Unexpected npm registry HTTP $status"; exit 1 ;;
+          esac
+          jq -e --arg version "${TAG#v}" --arg integrity "$INTEGRITY" '
+            .name == "hardfence" and .version == $version and .dist.integrity == $integrity' metadata.json >/dev/null
+          echo "Verified hardfence@${TAG#v} against the published GitHub asset."
