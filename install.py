@@ -121,6 +121,7 @@ def _build_claude_hooks(skills: List[str], runtime_root: Path) -> Dict[str, List
     if "egress-shield" in skills:
         cmd = f'"{py}" "{runtime_root / "skills/egress-shield/scripts/egress_firewall_hook.py"}"'
         hooks["PreToolUse"].append({"matcher": "Bash|WebFetch", "hooks": [{"type": "command", "command": cmd, "_managed_by": HARDFENCE_MARKER}]})
+        hooks["PostToolUse"].append({"matcher": "Bash", "hooks": [{"type": "command", "command": cmd, "_managed_by": HARDFENCE_MARKER}]})
     if "atomic-edit-guard" in skills:
         cmd_r = f'"{py}" "{runtime_root / "skills/atomic-edit-guard/scripts/cas_hook.py"}" --mode read'
         cmd_w = f'"{py}" "{runtime_root / "skills/atomic-edit-guard/scripts/cas_hook.py"}" --mode write'
@@ -132,7 +133,28 @@ def _build_claude_hooks(skills: List[str], runtime_root: Path) -> Dict[str, List
     return {k: v for k, v in hooks.items() if v}
 
 
-def _merge_claude_settings(settings_path: Path, new_hooks: Dict[str, List[Dict[str, Any]]]) -> None:
+def _without_selected_hooks(groups: list, skills: List[str]) -> list:
+    """Keep other skills and unowned commands, even inside a shared matcher."""
+    def selected(hook: Any) -> bool:
+        if not isinstance(hook, dict) or hook.get("_managed_by") != HARDFENCE_MARKER:
+            return False
+        # Also recognize the paths written by pre-1.1.8 installers on Windows.
+        command = str(hook.get("command", "")).replace("\\", "/")
+        return any(f"/skills/{slug}/scripts/" in command for slug in skills)
+
+    kept = []
+    for group in groups:
+        commands = group.get("hooks") if isinstance(group, dict) else None
+        if not isinstance(commands, list) or not commands:
+            kept.append(group)
+            continue
+        remaining = [h for h in commands if not selected(h)]
+        if remaining:
+            kept.append({**group, "hooks": remaining})
+    return kept
+
+
+def _merge_claude_settings(settings_path: Path, new_hooks: Dict[str, List[Dict[str, Any]]], skills: List[str]) -> None:
     data = _load_json(settings_path)
     existing_hooks = data.setdefault("hooks", {})
     if not isinstance(existing_hooks, dict):
@@ -143,23 +165,11 @@ def _merge_claude_settings(settings_path: Path, new_hooks: Dict[str, List[Dict[s
         cur_list = existing_hooks.get(event, [])
         if not isinstance(cur_list, list):
             cur_list = []
-        # Remove previous hardfence-managed entries before re-inserting idempotently
-        cleaned = [
-            item for item in cur_list
-            if not (
-                isinstance(item, dict)
-                and any(
-                    isinstance(h, dict) and h.get("_managed_by") == HARDFENCE_MARKER
-                    for h in item.get("hooks", [])
-                )
-            )
-        ]
-        cleaned.extend(entries)
-        existing_hooks[event] = cleaned
+        existing_hooks[event] = _without_selected_hooks(cur_list, skills) + entries
     _save_json(settings_path, data)
 
 
-def _strip_claude_settings(settings_path: Path) -> None:
+def _strip_claude_settings(settings_path: Path, skills: List[str]) -> None:
     if not settings_path.exists():
         return
     data = _load_json(settings_path)
@@ -169,16 +179,7 @@ def _strip_claude_settings(settings_path: Path) -> None:
     for event in list(existing_hooks.keys()):
         cur_list = existing_hooks.get(event, [])
         if isinstance(cur_list, list):
-            existing_hooks[event] = [
-                item for item in cur_list
-                if not (
-                    isinstance(item, dict)
-                    and any(
-                        isinstance(h, dict) and h.get("_managed_by") == HARDFENCE_MARKER
-                        for h in item.get("hooks", [])
-                    )
-                )
-            ]
+            existing_hooks[event] = _without_selected_hooks(cur_list, skills)
     _save_json(settings_path, data)
 
 
@@ -213,7 +214,7 @@ def install_skills(
                 installed_paths.append(str(dest))
             if with_hooks:
                 settings = (home / ".claude" / "settings.json") if scope == "user" else (project_dir / ".claude" / "settings.json")
-                _merge_claude_settings(settings, _build_claude_hooks(skills, runtime_root))
+                _merge_claude_settings(settings, _build_claude_hooks(skills, runtime_root), skills)
                 installed_paths.append(str(settings))
         elif client == "cursor":
             rules_dir = (home / ".cursor" / "rules") if scope == "user" else (project_dir / ".cursor" / "rules")
@@ -263,7 +264,7 @@ def remove_skills(
                     shutil.rmtree(p)
                     removed.append(str(p))
             settings = (home / ".claude" / "settings.json") if scope == "user" else (project_dir / ".claude" / "settings.json")
-            _strip_claude_settings(settings)
+            _strip_claude_settings(settings, skills)
         elif client == "cursor":
             rules_dir = (home / ".cursor" / "rules") if scope == "user" else (project_dir / ".cursor" / "rules")
             for slug in skills:

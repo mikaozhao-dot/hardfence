@@ -308,7 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_attest.add_argument("--full-path", action="store_true", help="Show unmasked file paths.")
     p_attest.set_defaults(func=_cmd_attest)
 
-    p_hook = sub.add_parser("hook", help="Run PreToolUse egress firewall hook reading JSON from stdin.")
+    p_hook = sub.add_parser("hook", help="Run PreToolUse / PostToolUse egress hook reading JSON from stdin.")
     p_hook.add_argument("--json", action="store_true", help="Emit JSON hook decision payload.")
     p_hook.set_defaults(func=_cmd_hook)
 
