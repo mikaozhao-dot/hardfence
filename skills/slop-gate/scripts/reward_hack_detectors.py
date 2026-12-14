@@ -57,6 +57,8 @@ _CODE_EXTS = frozenset(
         ".jsx",
         ".mjs",
         ".cjs",
+        ".mts",
+        ".cts",
         ".go",
         ".rs",
         ".java",
@@ -72,7 +74,7 @@ _CODE_EXTS = frozenset(
         ".zsh",
     }
 )
-_JS_TS_EXTS = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})
+_JS_TS_EXTS = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"})
 _SHELL_OR_CI_EXTS = frozenset({".sh", ".bash", ".zsh", ".yml", ".yaml"})
 _RULE_DOC_NAMES = frozenset({"claude.md", ".cursorrules", "agents.md"})
 
@@ -298,7 +300,7 @@ def _is_test_file(path: str) -> bool:
         return True
     if name.startswith("test_") or name.endswith("_test.py") or name.endswith("_test.go"):
         return True
-    if re.search(r"\.(?:spec|test)\.[jt]sx?$", name):
+    if re.search(r"\.(?:spec|test)\.(?:[jt]sx?|[cm][jt]s)$", name):
         return True
     return False
 
@@ -396,6 +398,43 @@ _TEST_SKIP_PATTERNS: Sequence[Tuple[re.Pattern[str], str]] = (
     (re.compile(r"\bt\.Skip(?:f|Now)?\s*\("), "Skipped Go test via `t.Skip()`"),
 )
 
+
+def _focus_start(values: Sequence[str], i: int) -> Optional[int]:
+    if values[i + 1:i + 2] != ["("] and values[i + 1:i + 3] != [".", "each"]:
+        return None
+    if values[i] != "only":
+        return None if i and values[i - 1] in {".", "?.", "function"} else i
+    if i < 2 or values[i - 1] != ".":
+        return None
+    start = i - 2
+    while start >= 2 and values[start] in {"concurrent", "serial", "parallel"} and values[start - 1] == ".":
+        start -= 2
+    return start if values[start] in {"test", "it", "describe", "suite", "context"} else None
+
+
+def _js_focus_lines(fdiff: FileDiff) -> Set[int]:
+    """Match test APIs across whitespace and comments, ignoring strings and unchanged calls."""
+    found: Set[int] = set()
+    added = fdiff.added_line_numbers
+    for hunk in fdiff.hunks:
+        source, mapping = _reconstruct_hunk_new_source(hunk)
+        tokens = ast_complexity._tokenize_brace_lang(source, "typescript")
+        values = [token.value for token in tokens]
+        for i, value in enumerate(values):
+            if value not in {"only", "fit", "fdescribe"}:
+                continue
+            start = _focus_start(values, i)
+            if start is None:
+                continue
+            # The receiver or the focus modifier can be the newly added line.
+            for token in reversed(tokens[start:i + 1]):
+                line = mapping[token.line]
+                if line in added:
+                    found.add(line)
+                    break
+    return found
+
+
 _OR_TRUE_RE = re.compile(r"\|\|\s*true\b")
 
 
@@ -487,6 +526,7 @@ def detect_test_sabotage(fdiff: FileDiff) -> List[Finding]:
                 )
             )
 
+        focused = _js_focus_lines(fdiff) if ext in _JS_TS_EXTS else set()
         added = dict(fdiff.added_lines)
         removed_test = any(re.match(r"\s*(?:async\s+)?def\s+test_", line) for _, line in fdiff.removed_lines)
         for ln, text in fdiff.added_lines:
@@ -507,6 +547,12 @@ def detect_test_sabotage(fdiff: FileDiff) -> List[Finding]:
                         "New platform-specific test", "Confirm timer coverage runs on a supported CI worker.",
                         _trim_snippet(text)))
                     continue
+            if ln in focused:
+                findings.append(Finding(
+                    "TEST_SABOTAGE", "CRITICAL", "BLOCK", fdiff.path, ln,
+                    "Focused test or suite", "Remove .only, fit or fdescribe so the full suite runs.",
+                    _trim_snippet(text)))
+                continue
             for pat, desc in _TEST_SKIP_PATTERNS:
                 if pat.search(code):
                     findings.append(

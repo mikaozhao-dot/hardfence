@@ -6,7 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
 [![Glama MCP](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence/badges/score.svg)](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence)
-[![Tests](https://img.shields.io/badge/tests-193%20tests-2ea44f?style=flat-square)](#benchmark-arena)
+[![Tests](https://img.shields.io/badge/tests-202%20tests-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
 [![AST audit](https://img.shields.io/badge/forbidden%20network%20imports-0-00b894?style=flat-square)](#zero-trust--zero-telemetry)
 [![Tokens](https://img.shields.io/badge/LLM%20tokens%20used-0-ff7675?style=flat-square)](#the-5-hardfences)
@@ -191,6 +191,9 @@ Offline reproducible 93-tool stdio demo (`python3 hardfence_cli.py demo mcp-diet
 ```
 
 ### 5. `slop-gate` — 0-Token Anti-Cheat AST Gate & `.mdc` Rule Compiler
+
+`hardfence check` includes tracked changes against `HEAD` and non-ignored untracked text files. Use `--staged` for the index alone. Added focused JS/TS tests (`it.only`, `test.only`, `describe.only`, `fit`, `fdescribe`) block with exit 2. Separately, `hardfence verify` checks the test count of each bundled suite against its reviewed minimum. Counts include platform skips and cannot detect equal-count replacements.
+
 ```text
 ╭────────────────────────────────────────────────────────────────────────────────────╮
 │  SLOP-GATE · ANTI-VIBE AST DEMO                                     1.2ms · 0 tok  │
@@ -272,10 +275,10 @@ Run the full verification suite yourself:
 python3 arena/verify_all.py
 ```
 
-Sample 1.1.6 summary on macOS with Python 3.15. Platform-specific skips are reported separately.
+Sample 1.1.7 summary on macOS with Python 3.15. Platform-specific skips are reported separately.
 ```text
 [PASS] Explicit import audit: 0 forbidden network import(s)
-TOTAL: 193/193 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
+TOTAL: 202/202 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
 ```
 
 ---

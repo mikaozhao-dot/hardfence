@@ -31,6 +31,15 @@ class TestVerification(unittest.TestCase):
         self.assertEqual((result.testsRun, result.passed, len(result.skipped)), (3, 1, 1))
         self.assertFalse(result.wasSuccessful())
 
+    def test_suite_baseline_rejects_partial_discovery_but_accepts_growth(self):
+        expected = {"core + installer", *(slug for slug, _, _ in verify_all.SKILLS)}
+        self.assertEqual(set(verify_all.TEST_BASELINES), expected)
+        for name, count in verify_all.TEST_BASELINES.items():
+            with self.subTest(suite=name), contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(verify_all.meets_test_baseline(name, count - 1))
+                self.assertTrue(verify_all.meets_test_baseline(name, count))
+                self.assertTrue(verify_all.meets_test_baseline(name, count + 1))
+
     def test_empty_suite_is_not_success(self):
         result, _ = self.run_suite(unittest.TestSuite())
         self.assertFalse(result.wasSuccessful())

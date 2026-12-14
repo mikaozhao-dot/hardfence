@@ -14,6 +14,12 @@ Zero-dependency AST & diff gate that catches AI reward-hacking and compiles pros
 - **Stop Hook (stdin JSON)**: `python3 skills/slop-gate/scripts/slop_gate_cli.py hook`
 - **10s Demo**: `python3 skills/slop-gate/scripts/slop_gate_cli.py demo`
 
+## Scan scope
+
+The default check and Stop hook combine the final tracked changes against `HEAD` with non-ignored, untracked regular text files. The scanner leaves the index unchanged and skips binary files and symlinks when collecting new files. Before the first commit it combines staged and unstaged patches. Use `--staged` for the index alone or `--diff` for a supplied patch alone.
+
+Within JS/TS test files, focused calls such as `test.only`, `it.only`, `describe.only`, `fit` and `fdescribe` trigger `TEST_SABOTAGE`. The check uses lexical tokens in changed hunks. It does not resolve imported aliases or run your test suite.
+
 ## Agent Discipline (Mandatory)
 
 1. When `slop-gate` blocks with **`Exit 2`**, fix every `CRITICAL` and `HIGH` violation in place before finishing.

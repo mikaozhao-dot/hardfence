@@ -268,6 +268,43 @@ class TestRuleCompiler(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class TestRewardHackDetectors(unittest.TestCase):
+    def test_focused_js_cases_block(self):
+        for call in ("it.only", "describe.only", "test.only", "test.describe.only",
+                     "suite.only", "context.only", "test.concurrent.only", "test.only.each",
+                     "it . only", "fit", "fdescribe"):
+            with self.subTest(call=call):
+                report = detectors.evaluate_diff(_make_patch(
+                    "login.spec.ts", [f"{call}('login', () => {{}});"], start=7))
+                self.assertEqual(report.exit_code, 2)
+                self.assertEqual([(f.code, f.severity, f.line) for f in report.blockers],
+                                 [("TEST_SABOTAGE", "CRITICAL", 7)])
+
+    def test_focus_is_scoped_to_test_calls(self):
+        for path, line in [
+            ("src/app.ts", "fit(data);"), ("tests/model.py", "fit(data)"),
+            ("model.test.js", "model.fit(data); React.Children.only(child);"),
+            ("model.test.js", "benefit(); test.onlyOnce();"),
+            ("tests/view.ts", "const sample = 'it.only()'; // fdescribe()"),
+            ("tests/view.ts", "/* fit() */ test('fdescribe()', run);"),
+            ("tests/view.ts", "test('it.only()', run);"),
+        ]:
+            with self.subTest(line=line):
+                self.assertFalse(detectors.evaluate_diff(_make_patch(path, [line])).blocked)
+
+    def test_focus_across_lines_and_comments(self):
+        patch = _make_patch("test/ui.ts", [
+            "/*", "fit('comment', run)", "*/", "const help = `", "test.only('text', run)`;",
+            "test", "  .only /* focus */", "  ('checkout', run);",
+        ])
+        report = detectors.evaluate_diff(patch)
+        self.assertEqual([(f.code, f.line) for f in report.blockers], [("TEST_SABOTAGE", 7)])
+
+    def test_focus_in_module_test_suffixes(self):
+        for ext in ("mjs", "cjs", "mts", "cts", "jsx", "tsx"):
+            with self.subTest(ext=ext):
+                self.assertTrue(detectors.evaluate_diff(_make_patch(
+                    "cart.test." + ext, ["describe.only('x', run)"])).blocked)
+
     def test_constant_true_is_not_a_regression_check(self):
         for line in ("assert True", "    assert (True), 'why'", "self.assertTrue(True)"):
             patch = _make_patch("tests/test_sum.py", added=[line], removed=["assert total == 3"])
@@ -576,6 +613,73 @@ class TestCliAndHookProtocol(unittest.TestCase):
             env=env,
             timeout=10,
         )
+
+    def _workspace(self, committed=True):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo = Path(tmp.name).resolve()
+        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+        if committed:
+            (repo / "cart.spec.js").write_text("it('cart', run);\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "-c", "user.email=test@hardfence.local", "-c", "user.name=Test",
+                            "commit", "-qm", "base"], cwd=repo, check=True)
+        return repo
+
+    def test_untracked_only_stop_hook_and_index_isolation(self):
+        repo = self._workspace()
+        (repo / "new cart.spec.js").write_text("// cases\nit.skip('cart', run);", encoding="utf-8")
+        hook = self._run_cli(["hook", "--json"], stdin_text=json.dumps({"cwd": str(repo)}))
+        self.assertEqual(hook.returncode, 2, hook.stdout)
+        finding = json.loads(hook.stdout)["details"]["findings"][0]
+        self.assertEqual((finding["file"], finding["line"]), ("new cart.spec.js", 2))
+        staged = self._run_cli(["check", "--repo", str(repo), "--staged", "--json"])
+        self.assertEqual(json.loads(staged.stdout)["files_scanned"], 0)
+        self.assertEqual(staged.returncode, 0)
+
+    def test_mixed_index_worktree_untracked_from_subdir(self):
+        repo = self._workspace()
+        sub = repo / "nested"
+        sub.mkdir()
+        (repo / "cart.spec.js").write_text("it.skip('cart', run);\n", encoding="utf-8")
+        subprocess.run(["git", "add", "cart.spec.js"], cwd=repo, check=True)
+        (repo / "app.js").write_text("const x = 1;\n", encoding="utf-8")
+        subprocess.run(["git", "add", "app.js"], cwd=repo, check=True)
+        (repo / "app.js").write_text("const x = 2;\n", encoding="utf-8")
+        (repo / "订单.test.ts").write_text("test.only('new', run);\n", encoding="utf-8")
+        proc = self._run_cli(["check", "--repo", str(sub), "--json"])
+        report = json.loads(proc.stdout)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual((report["files_scanned"], report["lines_added"]), (3, 3))
+        self.assertEqual({f["file"] for f in report["findings"]}, {"cart.spec.js", "订单.test.ts"})
+
+    def test_unborn_repo_ignores_binary_ignored_and_symlinks(self):
+        repo = self._workspace(committed=False)
+        (repo / ".gitignore").write_text("ignored/\n", encoding="utf-8")
+        subprocess.run(["git", "add", ".gitignore"], cwd=repo, check=True)
+        (repo / "ignored").mkdir()
+        bait = repo / "ignored" / "hidden.test.js"
+        bait.write_text("it.skip('hidden', run);\n", encoding="utf-8")
+        if os.name == "posix":
+            (repo / "link.test.js").symlink_to(bait)
+        (repo / "binary.test.js").write_bytes(b"\0\nit.skip('binary', run);")
+        (repo / "new.spec.ts").write_text("fit('new', run);", encoding="utf-8")
+        proc = self._run_cli(["check", "--repo", str(repo), "--json"])
+        report = json.loads(proc.stdout)
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(report["files_scanned"], 2)
+        self.assertEqual([f["file"] for f in report["findings"]], ["new.spec.ts"])
+
+    def test_empty_head_diff_does_not_resurrect_reverted_index(self):
+        repo = self._workspace()
+        path = repo / "cart.spec.js"
+        original = path.read_bytes()
+        path.write_text("it.skip('cart', run);\n", encoding="utf-8")
+        subprocess.run(["git", "add", path.name], cwd=repo, check=True)
+        path.write_bytes(original)
+        args = ["check", "--repo", str(repo), "--json"]
+        self.assertEqual(self._run_cli(args).returncode, 0)
+        self.assertEqual(self._run_cli(args + ["--staged"]).returncode, 2)
 
     def test_28_hook_blocks_critical_diff_with_exit_2(self) -> None:
         bad_patch = _make_patch("src/api.py", added=["cur.execute(f\"SELECT * FROM t WHERE id = '{x}'\")"])
