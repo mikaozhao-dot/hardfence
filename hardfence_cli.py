@@ -69,7 +69,7 @@ def _cmd_stats(rest: List[str]) -> int:
 
 def print_help() -> None:
     print(
-        """hardfence v1.1.7 — Soft prompts get ignored. Deterministic zero-token guardrails.
+        """hardfence v1.1.8 — Soft prompts get ignored. Deterministic zero-token guardrails.
 
 Usage:
   hardfence stats [--days 30|--all] [--json] [--reset]  (Show estimated tokens & USD saved)
@@ -77,7 +77,7 @@ Usage:
   hardfence mcp-audit [--config <mcp.json>] [--json]
   hardfence mcp-diet <enable|restore|proxy> [--config <mcp.json>]
   hardfence attest [paths...] [--json]
-  hardfence shield [--json]                  (PreToolUse egress firewall hook)
+  hardfence shield [--json]                  (PreToolUse / PostToolUse egress hook)
   hardfence timeline [--dir <workspace>] [--limit 20] [--json]
   hardfence undo [steps] [--file <path>] [--dir <workspace>]
   hardfence compile-rules [--repo <dir>] [--json]
@@ -103,7 +103,7 @@ def main(argv: List[str] | None = None) -> int:
         print_help()
         return 0
     if args[0] in {"-v", "--version", "version"}:
-        print("hardfence 1.1.7")
+        print("hardfence 1.1.8")
         return 0
 
     cmd, rest = args[0], args[1:]

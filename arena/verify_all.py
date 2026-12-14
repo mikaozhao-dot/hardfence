@@ -43,10 +43,10 @@ SKILLS = [
 # Reviewed lower bounds for this distribution, including platform skips.
 # Keep suites separate so extra tests elsewhere cannot hide a missing suite.
 TEST_BASELINES = {
-    "core + installer": 21,
+    "core + installer": 23,
     "token-autopsy": 29,
     "mcp-diet": 41,
-    "egress-shield": 39,
+    "egress-shield": 49,
     "atomic-edit-guard": 26,
     "slop-gate": 46,
 }

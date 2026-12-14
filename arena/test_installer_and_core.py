@@ -136,6 +136,38 @@ class TestWatchdogEdgeCases(unittest.TestCase):
 
 
 class TestNonDestructiveInstaller(unittest.TestCase):
+    def test_partial_refresh_keeps_other_guards_and_installs_bash_once(self):
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            settings = home / ".claude" / "settings.json"
+            installer.install_skills(["token-autopsy", "atomic-edit-guard"], ["claude"], home=home)
+            for _ in range(2):
+                installer.install_skills(["egress-shield"], ["claude"], home=home)
+            hooks = json.loads(settings.read_text(encoding="utf-8"))["hooks"]
+            self.assertCountEqual([g["matcher"] for g in hooks["PostToolUse"]], ["Read", "Bash"])
+            self.assertCountEqual([g["matcher"] for g in hooks["PreToolUse"]],
+                                  ["Bash|WebFetch", "Read", "Edit|MultiEdit|Write"])
+            script = home / ".hardfence/runtime/skills/egress-shield/scripts/egress_firewall_hook.py"
+            post = next(g for g in hooks["PostToolUse"] if g["matcher"] == "Bash")
+            self.assertIn(str(script), post["hooks"][0]["command"])
+            self.assertTrue(script.is_file())
+
+    def test_partial_remove_preserves_mixed_group(self):
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td)
+            installer.install_skills(["egress-shield", "atomic-edit-guard"], ["claude"], home=home)
+            settings = home / ".claude" / "settings.json"
+            data = json.loads(settings.read_text(encoding="utf-8"))
+            post = next(g for g in data["hooks"]["PostToolUse"] if g["matcher"] == "Bash")
+            other = {"type": "command", "command": "echo keep"}
+            post["hooks"].append(other)
+            settings.write_text(json.dumps(data), encoding="utf-8")
+            installer.remove_skills(["egress-shield"], ["claude"], home=home)
+            hooks = json.loads(settings.read_text(encoding="utf-8"))["hooks"]
+            self.assertNotIn("egress_firewall_hook", json.dumps(hooks))
+            self.assertIn("cas_hook", json.dumps(hooks))
+            self.assertIn({"matcher": "Bash", "hooks": [other]}, hooks["PostToolUse"])
+
     def test_install_preserves_existing_claude_settings_and_removes_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             home = Path(td) / "home"

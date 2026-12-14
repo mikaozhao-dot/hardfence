@@ -5,7 +5,7 @@
 **软提示词总被 AI 阳奉阴违。给你的 AI 编程 Agent 装上零 Token 消耗的确定性本地硬护栏。**
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
-[![Tests](https://img.shields.io/badge/tests-202%20tests-2ea44f?style=flat-square)](#运行测试与静态检查)
+[![Tests](https://img.shields.io/badge/tests-214%20tests-2ea44f?style=flat-square)](#运行测试与静态检查)
 [![Dependencies](https://img.shields.io/badge/外部依赖-0%20(纯%20Python%20标准库)-blue?style=flat-square)](#零信任与零遥测自证)
 [![Network](https://img.shields.io/badge/指定网络库显式导入-0-00b894?style=flat-square)](#零信任与零遥测自证)
 [![Tokens](https://img.shields.io/badge/消耗%20LLM%20Token-0-ff7675?style=flat-square)](#五大确定性硬护栏)
@@ -97,6 +97,16 @@ python3 hardfence_cli.py stats --days 30
 
 ---
 
+## Claude Code 的三层凭据防护
+
+即使最终回答只有“文件存在”，上一次工具结果里也可能带着密钥。我们用 Claude Code 2.1.329、模拟密钥和本机模拟端点复测，仅做事前检查或事后只返回 `decision: "block"` 时，下一次请求仍含模拟密钥。整段替换后，该请求不再含模拟密钥，普通输出保持原样。
+
+1. **执行前**，`PreToolUse` 检查 Bash 和 WebFetch 的可疑外发行为。
+2. **执行后**，成功的 Bash 调用由 [PostToolUse](https://code.claude.com/docs/en/hooks#posttooluse-decision-control) 扫描标准输出和错误输出。命中凭据特征时，通过 `updatedToolOutput` 整段替换交给模型的结果。失败调用、其他工具、旧客户端、特征漏检和钩子超时仍可能暴露原文。已发生的外发和此前的遥测记录无法撤回。
+3. **诱饵被使用后**，可选的 [Canarytokens AWS Keys](https://docs.canarytokens.org/guide/aws-keys-token.html) 服务会在诱饵凭据被用于 AWS API 时告警。单纯打印不会触发外部告警。可[配置本地指纹](skills/egress-shield/SKILL.md#optional-canarytokens-setup)区分已登记的诱饵，Hardfence 不会联网验证。
+
+升级后，用持久安装的 Python 环境执行 `hardfence add egress-shield --client claude --scope project` 刷新钩子，然后重启 Claude Code。原来安装在用户级的请用 `--scope user`。
+
 ## 透明口径声明：真实生产机实测 vs 离线可复现靶场
 
 为了杜绝“拿理想演示数据当普遍收益”的水分，我们明确区分两类数据：
@@ -167,10 +177,10 @@ HARDFENCE_BYPASS=1 <你的命令>
 python3 arena/verify_all.py
 ```
 
-在 macOS 上用 Python 3.15 验证 1.1.7 时的摘要如下。不同平台可能跳过不适用的测试。
+在 macOS 上用 Python 3.15 验证 1.1.8 时的摘要如下。不同平台可能跳过不适用的测试。
 ```text
 [PASS] Explicit import audit: 0 forbidden network import(s)
-TOTAL: 202/202 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
+TOTAL: 214/214 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
 ```
 
 ---

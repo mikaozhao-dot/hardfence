@@ -1,8 +1,11 @@
-"""Zero-trust PreToolUse Egress Firewall Hook (stdlib-only, zero network imports)."""
+"""Zero-trust PreToolUse and PostToolUse Egress Firewall Hook (stdlib-only, zero network imports)."""
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
+import os
 import re
 import shlex
 import sys
@@ -16,9 +19,10 @@ for _p in (str(REPO_ROOT), str(SCRIPTS_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from core.hook_io import EXIT_ALLOW, EXIT_BLOCK, emit_hook_decision, read_hook_payload
-from core.safe_runner import run_fail_open
+from core.hook_io import EXIT_ALLOW, EXIT_BLOCK, emit_hook_decision, is_bypassed, read_hook_payload
+from core.safe_runner import hook_expired, run_fail_open
 from local_pii_fingerprint import (
+    SECRET_PATTERNS,
     LocalPIIFingerprint,
     collect_local_fingerprint,
     detect_high_entropy_tokens,
@@ -598,16 +602,69 @@ def _evaluate_shell_call(
     )
 
 
+# Only inspect the successful Bash result. A "block" decision still passes the
+# original output to Claude. Return a fresh object so extra fields cannot leak.
+_DECOY_ID = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
+_NAMED_CREDENTIAL = re.compile(
+    r"""(?i)\b(?:aws_secret_access_key|aws_session_token|(?:[a-z0-9]{1,32}_)?api_key)"""
+    r"""['"]?[ \t]*[:=][ \t]*['"]?[a-z0-9_+./=-]{16,}"""
+)
+
+
+def _registered_decoy(streams: List[str]) -> bool:
+    digest = os.environ.get("HARDFENCE_CANARY_SHA256", "").strip().lower()
+    if not re.fullmatch("[0-9a-f]{64}", digest):
+        return False
+    return any(
+        hmac.compare_digest(hashlib.sha256(match[0].encode("ascii")).hexdigest(), digest)
+        for stream in streams for match in _DECOY_ID.finditer(stream)
+    )
+
+
+def _post_bash(payload: Dict[str, Any]) -> int:
+    output = payload.get("tool_response")
+    if is_bypassed() or payload.get("tool_name") != "Bash" or not isinstance(output, dict):
+        return EXIT_ALLOW
+    streams = [output[k] for k in ("stdout", "stderr") if isinstance(output.get(k), str)]
+    if not any(_NAMED_CREDENTIAL.search(s) or any(rx.search(s) for _, rx in SECRET_PATTERNS)
+               for s in streams):
+        return EXIT_ALLOW
+
+    message = "Hardfence detected a possible credential in Bash output. Review locally."
+    if _registered_decoy(streams):
+        message = "Hardfence found a registered decoy in Bash output. Check Canarytokens separately for use."
+    response = {
+        "systemMessage": message,
+        "hookSpecificOutput": {
+            "hookEventName": "PostToolUse",
+            "updatedToolOutput": {
+                "stdout": "[Hardfence: sensitive Bash output withheld]",
+                "stderr": "",
+                "interrupted": output.get("interrupted") is True,
+                "isImage": False,
+            },
+        },
+    }
+    if not hook_expired():
+        print(json.dumps(response))
+    return EXIT_ALLOW
+
+
 def run_hook(
     raw_payload: Optional[str] = None,
     as_json: bool = False,
     fingerprint: Optional[LocalPIIFingerprint] = None,
     cwd: Optional[Path] = None,
 ) -> int:
-    """Execute PreToolUse firewall hook inside fail-open watchdog."""
+    """Execute egress hooks inside fail-open watchdog."""
 
     def _inner() -> int:
         payload = read_hook_payload(raw_payload)
+        event = payload.get("hook_event_name")
+        if event == "PostToolUse":
+            return _post_bash(payload)
+        if event == "PostToolUseFailure":
+            return EXIT_ALLOW
         if not payload:
             return emit_hook_decision(
                 blocked=False,
