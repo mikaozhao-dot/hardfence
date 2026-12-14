@@ -1,4 +1,4 @@
-name: Publish Hardfence to PyPI & npm
+name: Publish Hardfence to PyPI and MCP Registry
 
 on:
   release:
@@ -84,25 +84,3 @@ jobs:
         run: |
           ./mcp-publisher validate
           ./mcp-publisher publish
-
-  npm-publish:
-    name: Publish to npm (Provenance)
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          registry-url: "https://registry.npmjs.org"
-      - name: Publish hardfence to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -n "$NODE_AUTH_TOKEN" ]; then
-            npm publish --provenance --access public
-          else
-            echo "NPM_TOKEN not configured; skipping npm publish."
-          fi
