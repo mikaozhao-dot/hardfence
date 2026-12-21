@@ -96,8 +96,12 @@ PROXY_MICROKERNEL_TOOLS: List[Dict[str, Any]] = [
 ]
 
 
-def read_framed_message(stream: Any) -> Tuple[Optional[Dict[str, Any]], str]:
-    """Read one JSON-RPC message from a binary stream (supports NDJSON and Content-Length)."""
+def read_framed_message(stream: Any, allow_batch: bool = False) -> Tuple[Optional[Any], str]:
+    """Read one JSON-RPC message from a binary stream (supports NDJSON and Content-Length).
+
+    With ``allow_batch`` a JSON-RPC batch (JSON array) is returned as a list
+    instead of being rejected (Content-Length) or skipped (NDJSON).
+    """
     while True:
         line = stream.readline()
         if not line:
@@ -124,6 +128,8 @@ def read_framed_message(stream: Any) -> Tuple[Optional[Dict[str, Any]], str]:
                 body.extend(chunk)
             text = body.decode("utf-8", errors="replace")
             msg = json.loads(text)
+            if allow_batch and isinstance(msg, list):
+                return msg, "content-length"
             if not isinstance(msg, dict):
                 raise ValueError("MCP frame must contain a JSON object")
             return msg, "content-length"
@@ -132,11 +138,57 @@ def read_framed_message(stream: Any) -> Tuple[Optional[Dict[str, Any]], str]:
         text = stripped.decode("utf-8", errors="replace")
         try:
             msg = json.loads(text)
-            if isinstance(msg, dict):
+            if isinstance(msg, dict) or (allow_batch and isinstance(msg, list)):
                 return msg, "ndjson"
         except json.JSONDecodeError:
             # Skip non-JSON banner lines emitted accidentally by noisy servers
             continue
+
+
+class _ChunkedPipeReader:
+    """readline()/read(n) over an unbuffered pipe without one-byte syscalls.
+
+    ``FileIO.readline()`` issues one read(2) per byte (a 5 MB reply took ~2 s).
+    Unlike ``io.BufferedReader`` this holds no lock, so ``close()`` from another
+    thread cannot block behind a pump thread stuck in read().
+    """
+
+    def __init__(self, raw: Any, chunk_size: int = 64 * 1024) -> None:
+        self._raw = raw
+        self._buf = bytearray()
+        self._chunk_size = chunk_size
+        self._eof = False
+
+    def _fill(self) -> bool:
+        if self._eof:
+            return False
+        data = self._raw.read(self._chunk_size)
+        if not data:
+            self._eof = True
+            return False
+        self._buf.extend(data)
+        return True
+
+    def readline(self) -> bytes:
+        scanned = 0
+        while True:
+            idx = self._buf.find(b"\n", scanned)
+            if idx >= 0:
+                line = bytes(self._buf[: idx + 1])
+                del self._buf[: idx + 1]
+                return line
+            scanned = len(self._buf)
+            if not self._fill():
+                line = bytes(self._buf)
+                self._buf.clear()
+                return line
+
+    def read(self, size: int) -> bytes:
+        if not self._buf:
+            self._fill()
+        data = bytes(self._buf[:size])
+        del self._buf[:size]
+        return data
 
 
 def write_framed_message(stream: Any, payload: Dict[str, Any], framing: str = "ndjson") -> None:
@@ -225,6 +277,7 @@ class StdioJsonRpcClient:
         self._lock = threading.Lock()
         self._reader_thread: Optional[threading.Thread] = None
         self._stderr_thread: Optional[threading.Thread] = None
+        self._reader_done = False
 
     @property
     def pid(self) -> Optional[int]:
@@ -233,11 +286,16 @@ class StdioJsonRpcClient:
     def is_alive(self) -> bool:
         return self._proc is not None and self._proc.poll() is None
 
+    def reader_alive(self) -> bool:
+        """False once the stdout pump has stopped (EOF or an unparseable frame)."""
+        return not self._reader_done
+
     def start(self) -> None:
         if self.is_alive():
             return
         self._msg_queue = queue.Queue()
         self._stderr_lines = []
+        self._reader_done = False
         self._proc = subprocess.Popen(
             self.argv,
             stdin=subprocess.PIPE,
@@ -262,9 +320,10 @@ class StdioJsonRpcClient:
 
     def _stdout_pump(self) -> None:
         assert self._proc is not None and self._proc.stdout is not None
+        stream = _ChunkedPipeReader(self._proc.stdout)
         try:
             while True:
-                msg, detected_framing = read_framed_message(self._proc.stdout)
+                msg, detected_framing = read_framed_message(stream)
                 if msg is None:
                     break
                 if detected_framing:
@@ -273,13 +332,16 @@ class StdioJsonRpcClient:
         except Exception:
             pass
         finally:
+            # Set before the sentinel so a requester that sees None also sees this.
+            self._reader_done = True
             self._msg_queue.put(None)
 
     def _stderr_pump(self) -> None:
         assert self._proc is not None and self._proc.stderr is not None
+        stream = _ChunkedPipeReader(self._proc.stderr)
         try:
             while True:
-                line = self._proc.stderr.readline()
+                line = stream.readline()
                 if not line:
                     break
                 if len(self._stderr_lines) < 40:

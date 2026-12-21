@@ -43,20 +43,26 @@ def _run_script(script: Path, args: List[str], demo_mode: bool = False) -> int:
 def _cmd_stats(rest: List[str]) -> int:
     import argparse
     import json
-    from core.savings_ledger import get_ledger_path, render_stats_box, summarize_savings
+    from core.savings_ledger import archive_ledger, get_ledger_path, render_stats_box, summarize_savings
 
     parser = argparse.ArgumentParser(prog="hardfence stats", description="Live cumulative savings & guard ledger")
     parser.add_argument("--days", type=int, default=30, help="Rolling window in days (default: 30)")
     parser.add_argument("--all", action="store_true", help="Include all historical events")
     parser.add_argument("--json", action="store_true", help="Output JSON")
-    parser.add_argument("--reset", action="store_true", help="Clear local savings ledger")
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Start a fresh ledger (the old one is archived next to it, never deleted)",
+    )
     ns = parser.parse_args(rest)
 
     lp = get_ledger_path()
     if ns.reset:
-        if lp.exists():
-            lp.unlink()
-        print(f"Cleared savings ledger: {lp}")
+        archived = archive_ledger(lp)
+        if archived is None:
+            print(f"Savings ledger already empty: {lp}")
+        else:
+            print(f"Cleared savings ledger: {lp}\nPrevious entries archived to: {archived}")
         return 0
 
     summary = summarize_savings(days=None if ns.all else ns.days, ledger_path=lp)
@@ -69,10 +75,11 @@ def _cmd_stats(rest: List[str]) -> int:
 
 def print_help() -> None:
     print(
-        """hardfence v1.1.8 — Soft prompts get ignored. Deterministic zero-token guardrails.
+        """hardfence v1.2.0 — Soft prompts get ignored. Deterministic zero-token guardrails.
 
 Usage:
   hardfence stats [--days 30|--all] [--json] [--reset]  (Show estimated tokens & USD saved)
+  hardfence dashboard [--detach|--stop|--status] [--demo] [--no-browser]  (Desktop savings dashboard, local only)
   hardfence autopsy [--days 7] [--fix] [--full-path] [--json]
   hardfence mcp-audit [--config <mcp.json>] [--json]
   hardfence mcp-diet <enable|restore|proxy> [--config <mcp.json>]
@@ -103,13 +110,19 @@ def main(argv: List[str] | None = None) -> int:
         print_help()
         return 0
     if args[0] in {"-v", "--version", "version"}:
-        print("hardfence 1.1.8")
+        print("hardfence 1.2.0")
         return 0
 
     cmd, rest = args[0], args[1:]
 
     if cmd == "stats":
         return _cmd_stats(rest)
+    if cmd == "dashboard":
+        # Imported lazily: the dashboard is the only component that opens a
+        # (loopback-only) socket, so guardrail engines never load it.
+        from dashboard.app import main as dashboard_main
+
+        return dashboard_main(rest)
     if cmd == "autopsy":
         return _run_script(SKILL_SCRIPTS["token-autopsy"], rest)
     if cmd == "mcp-audit":

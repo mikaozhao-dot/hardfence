@@ -23,7 +23,7 @@ from scripts.flock_ledger import (
     LeaseLedger,
     compute_bytes_sha256,
     compute_text_sha256,
-    hardfence_dir,
+    guardrail_dir,
     load_blob_text,
     normalize_file_path,
     resolve_workspace,
@@ -32,6 +32,9 @@ from scripts.shadow_ring import snapshot_before_write
 from scripts.template_armor import ArmorResult, check_template_armor
 
 PREWRITE_LOCK_NAME = "prewrite.lock"
+# Explicit ledger attribution: core.hook_io otherwise guesses the engine from the reason
+# text, which embeds the user's diff (a file mentioning "email" was booked as egress-shield).
+SKILL_NAME = "atomic-edit-guard"
 MAX_DIFF_LINES = 80
 
 
@@ -73,7 +76,10 @@ def _extract_context(
     ws = resolve_workspace(workspace=ws_hint, file_path=file_path_str or None)
 
     if file_path_str and not Path(file_path_str).is_absolute():
-        file_path_str = str((ws / file_path_str).resolve())
+        # Relative paths are relative to the caller's cwd/--dir, not to the discovered
+        # workspace root (which may be a parent directory holding `.git`).
+        base = Path(str(ws_hint)).resolve() if ws_hint else Path.cwd().resolve()
+        file_path_str = str((base / file_path_str).resolve())
 
     return {
         "tool_name": tool_name,
@@ -320,7 +326,7 @@ def handle_pre_write(
     norm_path = normalize_file_path(file_path_str)
     target = Path(norm_path)
     display_path = mask_path(norm_path, full_path=full_path)
-    lock_path = hardfence_dir(ws) / PREWRITE_LOCK_NAME
+    lock_path = guardrail_dir(ws) / PREWRITE_LOCK_NAME
 
     with ExclusiveFileLock(lock_path):
         ledger = LeaseLedger(ws)
@@ -394,6 +400,7 @@ def handle_pre_write(
                     blocked=True,
                     reason=panel,
                     details={
+                        "skill": SKILL_NAME,
                         "conflict": "CAS_STALE_LEASE",
                         "cas": cas.to_dict(),
                         "unified_diff": delta_diff,
@@ -407,6 +414,7 @@ def handle_pre_write(
                 blocked=True,
                 reason=panel,
                 details={
+                    "skill": SKILL_NAME,
                     "conflict": "CAS_STALE_LEASE",
                     "cas": cas.to_dict(),
                     "unified_diff": delta_diff,
@@ -436,6 +444,7 @@ def handle_pre_write(
                     blocked=True,
                     reason=panel,
                     details={
+                        "skill": SKILL_NAME,
                         "conflict": "TEMPLATE_ARMOR",
                         "armor": armor.to_dict(),
                         "snapshot": snap,
@@ -446,6 +455,7 @@ def handle_pre_write(
                 blocked=True,
                 reason=panel,
                 details={
+                    "skill": SKILL_NAME,
                     "conflict": "TEMPLATE_ARMOR",
                     "armor": armor.to_dict(),
                 },

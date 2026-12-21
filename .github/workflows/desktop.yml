@@ -1,0 +1,42 @@
+name: Windows desktop
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Build desktop app and exercise both languages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install "pyinstaller==6.16.0"
+          if ($LASTEXITCODE) { throw "PyInstaller setup failed" }
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name Hardfence --paths . dashboard/windows/main.py
+          if ($LASTEXITCODE) { throw "Desktop build failed" }
+          Copy-Item LICENSE, dashboard/windows/README.txt dist/Hardfence/
+          Compress-Archive -Path dist/Hardfence -DestinationPath Hardfence-Windows-x64.zip
+          Expand-Archive Hardfence-Windows-x64.zip -DestinationPath "test folder"
+          foreach ($language in 'en','zh') {
+            $proc = Start-Process -FilePath 'test folder/Hardfence/Hardfence.exe' -ArgumentList '--self-test','--lang',$language -PassThru
+            if (!$proc.WaitForExit(45000) -or $proc.ExitCode -ne 0) { throw "Desktop test failed ($language)" }
+            Write-Host "Packaged Windows UI passed ($language)"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hardfence-Windows-x64
+          path: Hardfence-Windows-x64.zip
+          if-no-files-found: error

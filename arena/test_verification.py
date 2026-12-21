@@ -32,7 +32,7 @@ class TestVerification(unittest.TestCase):
         self.assertFalse(result.wasSuccessful())
 
     def test_suite_baseline_rejects_partial_discovery_but_accepts_growth(self):
-        expected = {"core + installer", *(slug for slug, _, _ in verify_all.SKILLS)}
+        expected = {"core + installer", "dashboard", *(slug for slug, _, _ in verify_all.SKILLS)}
         self.assertEqual(set(verify_all.TEST_BASELINES), expected)
         for name, count in verify_all.TEST_BASELINES.items():
             with self.subTest(suite=name), contextlib.redirect_stdout(io.StringIO()):
@@ -53,3 +53,20 @@ class TestVerification(unittest.TestCase):
             hits = verify_all.audit_zero_network_imports()
             self.assertEqual(len(hits), 1)
             self.assertIn("core", hits[0])
+
+
+class TestDashboardIsolationAudit(unittest.TestCase):
+    def test_flags_unlisted_network_import_and_engine_importing_dashboard(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(verify_all, "ROOT", Path(tmp)):
+            (Path(tmp) / "dashboard").mkdir()
+            (Path(tmp) / "dashboard" / "server.py").write_text("import http.server\nimport urllib.parse\n", encoding="utf-8")
+            (Path(tmp) / "dashboard" / "data.py").write_text("import socket\n", encoding="utf-8")
+            (Path(tmp) / "core").mkdir()
+            (Path(tmp) / "core" / "x.py").write_text("from dashboard import server\n", encoding="utf-8")
+            hits = verify_all.audit_dashboard_isolation()
+            self.assertEqual(len(hits), 2, hits)
+            self.assertTrue(any("dashboard/data.py" in h for h in hits))
+            self.assertTrue(any("core/x.py" in h for h in hits))
+
+    def test_real_tree_is_clean(self):
+        self.assertEqual(verify_all.audit_dashboard_isolation(), [])

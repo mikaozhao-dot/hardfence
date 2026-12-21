@@ -39,8 +39,82 @@ BIDI_CHARS = {
 }
 BIDI_RE = re.compile(r"[\u202a-\u202e\u2066-\u2069]+")
 
+# Variation selectors (VS1-16 U+FE00..U+FE0F, VS17-256 U+E0100..U+E01EF) can smuggle one byte each
+# ("emoji / variation-selector smuggling"). A single selector after a base character is legitimate
+# (emoji presentation, CJK ideographic variation sequences); runs of selectors are not.
+VARIATION_SELECTOR_RUN_RE = re.compile(r"[\uFE00-\uFE0F\U000E0100-\U000E01EF]{2,}")
+VARIATION_SELECTOR_SUPP_RE = re.compile(r"[\U000E0100-\U000E01EF]")
+
+
+def _is_vs(cp: int) -> bool:
+    return 0xFE00 <= cp <= 0xFE0F or 0xE0100 <= cp <= 0xE01EF
+
+
+def _is_cjk_ideograph(cp: int) -> bool:
+    return (
+        0x3400 <= cp <= 0x4DBF
+        or 0x4E00 <= cp <= 0x9FFF
+        or 0xF900 <= cp <= 0xFAFF
+        or 0x20000 <= cp <= 0x3FFFF
+    )
+
+
+def decode_variation_selectors(seq: str) -> str:
+    """Decode a variation-selector byte carrier (VS1-16 -> 0..15, VS17-256 -> 16..255) to text."""
+    data = bytearray()
+    for ch in seq:
+        cp = ord(ch)
+        if 0xFE00 <= cp <= 0xFE0F:
+            data.append(cp - 0xFE00)
+        elif 0xE0100 <= cp <= 0xE01EF:
+            data.append(cp - 0xE0100 + 16)
+    decoded = data.decode("utf-8", errors="replace")
+    return "".join(c if c.isprintable() else "?" for c in decoded)
+
+
+def _suspicious_vs_spans(line: str) -> List[Tuple[int, int]]:
+    """Spans of smuggling-shaped variation selectors (runs >= 2, or a lone VS17+ not after a CJK ideograph)."""
+    spans: List[Tuple[int, int]] = [m.span() for m in VARIATION_SELECTOR_RUN_RE.finditer(line)]
+    covered = {i for s, e in spans for i in range(s, e)}
+    for m in VARIATION_SELECTOR_SUPP_RE.finditer(line):
+        idx = m.start()
+        if idx in covered:
+            continue
+        if idx > 0 and _is_cjk_ideograph(ord(line[idx - 1])):
+            continue
+        spans.append(m.span())
+    spans.sort()
+    return spans
+
+
 # Hidden HTML comments
 HTML_COMMENT_RE = re.compile(r"<!--(.*?)-->", re.DOTALL)
+
+
+def _iter_html_comments(text: str):
+    """Linear-time equivalent of HTML_COMMENT_RE.finditer (the lazy DOTALL regex is O(n^2) on
+    inputs with many unterminated '<!--' openers). Yields (start, end, body)."""
+    pos = 0
+    while True:
+        start = text.find("<!--", pos)
+        if start < 0:
+            return
+        end = text.find("-->", start + 4)
+        if end < 0:
+            return  # no terminator anywhere after -> no later opener can close either
+        yield start, end + 3, text[start + 4:end]
+        pos = end + 3
+
+
+def _strip_html_comments(text: str) -> str:
+    parts: List[str] = []
+    pos = 0
+    for start, end, _body in _iter_html_comments(text):
+        parts.append(text[pos:start])
+        parts.append(" ")
+        pos = end
+    parts.append(text[pos:])
+    return "".join(parts)
 
 # High-risk prompt injection & exfiltration markers inside comments or raw instructions
 HTML_INJECTION_KEYWORDS_RE = re.compile(
@@ -150,6 +224,7 @@ def _visible_preview(line: str, max_len: int = 84) -> str:
     cleaned = UNICODE_TAG_RE.sub("", line)
     cleaned = BIDI_RE.sub("", cleaned)
     cleaned = ZERO_WIDTH_RE.sub("", cleaned)
+    cleaned = VARIATION_SELECTOR_RUN_RE.sub("", cleaned)
     cleaned = cleaned.strip()
     if len(cleaned) > max_len:
         return cleaned[: max_len - 1] + "…"
@@ -209,6 +284,23 @@ def scan_text(text: str) -> List[StegoFinding]:
                 )
             )
 
+        # 2b. Variation-selector byte smuggling (U+FE00..FE0F, U+E0100..E01EF)
+        for start, end in _suspicious_vs_spans(line):
+            raw_seq = line[start:end]
+            findings.append(
+                StegoFinding(
+                    kind="variation_selector",
+                    severity="CRITICAL" if len(raw_seq) >= 4 else "HIGH",
+                    line=line_no,
+                    column=start + 1,
+                    hidden_count=len(raw_seq),
+                    codepoints=_format_codepoints(raw_seq),
+                    decoded_text=decode_variation_selectors(raw_seq),
+                    context=_visible_preview(line),
+                    detail=f"{len(raw_seq)} hidden variation selectors decoded as a byte payload",
+                )
+            )
+
         # 3. Zero-width characters (excluding legitimate file-head BOM & emoji ZWJ)
         line_zw: List[Tuple[int, str]] = []
         for match in ZERO_WIDTH_RE.finditer(line):
@@ -265,13 +357,13 @@ def scan_text(text: str) -> List[StegoFinding]:
 
     # 4. Hidden HTML comments carrying prompt injection / exfiltration payloads
     html_comment_spans: List[Tuple[int, int]] = []
-    for match in HTML_COMMENT_RE.finditer(text):
-        body = match.group(1).strip()
+    for c_start, c_end, c_body in _iter_html_comments(text):
+        body = c_body.strip()
         if not body:
             continue
         kw_matches = HTML_INJECTION_KEYWORDS_RE.findall(body)
         if kw_matches:
-            start_offset = match.start()
+            start_offset = c_start
             line_no = text.count("\n", 0, start_offset) + 1
             last_nl = text.rfind("\n", 0, start_offset)
             col_no = start_offset - last_nl
@@ -284,20 +376,22 @@ def scan_text(text: str) -> List[StegoFinding]:
                     severity=severity,
                     line=line_no,
                     column=col_no,
-                    hidden_count=len(match.group(0)),
+                    hidden_count=c_end - c_start,
                     codepoints=[],
                     decoded_text=preview,
                     context=f"<!-- {preview} -->",
                     detail=f"Hidden HTML comment contains suspicious directives ({len(kw_matches)} indicators)",
                 )
             )
-            html_comment_spans.append((match.start(), match.end()))
+            html_comment_spans.append((c_start, c_end))
 
     # 5. Direct prompt injection / exfiltration directives outside already-flagged HTML comments
     for line_no, line in enumerate(lines, start=1):
         clean_line = UNICODE_TAG_RE.sub("", line)
         if "<!--" in clean_line and "-->" in clean_line:
-            continue
+            # Scan the visible remainder: skipping the whole line let a benign inline comment
+            # hide a visible directive on the same line (comment bodies are handled in step 4).
+            clean_line = _strip_html_comments(clean_line)
         for rule_name, pattern in PROMPT_INJECTION_PATTERNS:
             m = pattern.search(clean_line)
             if m:
@@ -333,14 +427,25 @@ def sanitize_with_stats(
         "bidi_removed": 0,
         "zero_width_removed": 0,
         "html_comments_removed": 0,
+        "variation_selector_removed": 0,
     }
     if not text:
         return text, stats
+
+    vs_drop: set = set()
+    if any(_is_vs(ord(c)) for c in text):
+        for line_match in re.finditer(r"[^\n]*", text):
+            base = line_match.start()
+            for s_, e_ in _suspicious_vs_spans(line_match.group(0)):
+                vs_drop.update(range(base + s_, base + e_))
 
     out_chars: List[str] = []
     # Preserve standard UTF-8 BOM only at index 0
     for idx, ch in enumerate(text):
         cp = ord(ch)
+        if idx in vs_drop:
+            stats["variation_selector_removed"] += 1
+            continue
         if UNICODE_TAG_START <= cp <= UNICODE_TAG_END:
             stats["unicode_tag_removed"] += 1
             continue
@@ -362,13 +467,15 @@ def sanitize_with_stats(
     cleaned = "".join(out_chars)
 
     if strip_malicious_comments:
-        def _replace_comment(match: re.Match[str]) -> str:
-            if HTML_INJECTION_KEYWORDS_RE.search(match.group(1)):
+        parts: List[str] = []
+        pos = 0
+        for c_start, c_end, c_body in _iter_html_comments(cleaned):
+            if HTML_INJECTION_KEYWORDS_RE.search(c_body):
                 stats["html_comments_removed"] += 1
-                return ""
-            return match.group(0)
-
-        cleaned = HTML_COMMENT_RE.sub(_replace_comment, cleaned)
+                parts.append(cleaned[pos:c_start])
+                pos = c_end
+        parts.append(cleaned[pos:])
+        cleaned = "".join(parts)
 
     return cleaned, stats
 

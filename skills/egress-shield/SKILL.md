@@ -13,11 +13,14 @@ Deterministic zero-trust guardrails for AI coding agents (zero network calls, st
    ```bash
    python3 skills/egress-shield/scripts/egress_cli.py attest ~/.claude/skills .cursor/rules
    ```
-2. **Sanitize Compromised Rules**: Strip hidden Unicode Tag (`U+E0000`–`U+E007F`), BiDi overrides, and zero-width carriers before reading or editing:
+2. **Sanitize Compromised Rules**: Strip hidden Unicode Tag (`U+E0000`–`U+E007F`), variation-selector byte runs (`U+FE00`–`U+FE0F`, `U+E0100`–`U+E01EF`), BiDi overrides, and zero-width carriers before reading or editing:
    ```bash
    python3 skills/egress-shield/scripts/egress_cli.py sanitize <file> --in-place
    ```
-3. **PreToolUse Egress Firewall**: Wire `egress_firewall_hook.py` on `PreToolUse` (`Bash`, `WebFetch`, `fetch`, HTTP tools).
+3. **PreToolUse Egress Firewall**: Wire `egress_firewall_hook.py` on `PreToolUse` (`Bash`, `WebFetch`, `WebSearch`, `fetch`, HTTP tools, and `mcp__*` tools; the hook only sees tools its matcher routes to it).
+   - Shell analysis follows wrappers (`timeout`, `xargs`, `nice`, `sudo`, ...), `bash -c` / `eval` scripts, `$(...)` / backtick / `<(...)` substitutions and Codex-style argv arrays.
+   - Local `.env` secrets are also matched hex-, base64-/base64url-encoded, case-folded, percent-encoded (up to 3 layers), Unicode-Tag-encoded or split by zero-width/bidi/variation-selector characters.
+   - `mcp__*` arguments are checked for local `.env` secrets and known secret formats only (no email/entropy heuristics, to limit false positives).
    ```bash
    python3 skills/egress-shield/scripts/egress_cli.py hook
    ```
@@ -34,7 +37,7 @@ Deterministic zero-trust guardrails for AI coding agents (zero network calls, st
 ## Local State & Privacy
 
 - **Zero network calls**: Pure Python stdlib; `attest` and `sanitize --in-place` run only when explicitly invoked by the user, and third-party skill text is treated strictly as untrusted input.
-- Optionally appends integer-only block counters (never raw secrets or payloads) to `~/.hardfence/savings_ledger.jsonl`; disable anytime with `HARDFENCE_NO_LEDGER=1`.
+- Optionally appends one event per block to `~/.hardfence/savings_ledger.jsonl` (counters plus a one-line note with the masked reason and redacted target host/path; known secrets, local emails and high-entropy tokens are masked before writing); disable anytime with `HARDFENCE_NO_LEDGER=1`.
 
 ## Optional Canarytokens setup
 

@@ -2,31 +2,128 @@
 
 Zero external dependencies, zero network imports, privacy-safe by default.
 Every real hook interception or MCP folding turn appends one compact JSONL event
-so `hardfence stats` can report exact cumulative tokens & estimated USD saved.
+so `hardfence stats` (and the desktop dashboard) can report cumulative
+tokens & estimated USD saved.
+
+Ledger schema (one JSON object per line, UTF-8, newline-terminated)
+-------------------------------------------------------------------
+    v              int    schema version (1). Absent on events written by
+                          <= 1.1.8; such legacy lines have the same fields and
+                          are read as version 1. Readers MUST ignore unknown keys.
+    ts             float  UNIX epoch seconds (UTC) when the event was recorded
+    iso            str    same instant, "YYYY-MM-DDTHH:MM:SSZ"
+    skill          str    engine slug, e.g. "egress-shield" (<= 64 chars)
+    action         str    e.g. "hook_block", "schema_fold" (<= 64 chars)
+    tokens_saved   int    >= 0, estimated tokens kept out of the model context
+    bytes_saved    int    >= 0
+    est_usd_saved  float  >= 0, tokens_saved priced at the rate used when written
+    note           str    one-line human description (<= 160 chars, may contain paths)
+
+Durability guarantees (1.2.0+)
+------------------------------
+* Appends are a single O_APPEND write of the whole line, serialized between
+  cooperating writers with an advisory lock (best effort, bounded wait).
+* If a previous writer was killed mid-line (torn tail), the next append starts
+  on a fresh line, so a crash can never corrupt the *following* event.
+* Readers never raise on bad data: malformed lines are skipped, wrong field
+  types are coerced, and an event glued onto a torn line is recovered.
+* The ledger is created with 0600 permissions (notes can contain local paths).
 """
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import time
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 from core.ansi_ui import Colors, format_kv_row, paint, progress_bar, render_box
 
+try:  # POSIX advisory locking; absent on Windows (append still works unlocked).
+    import fcntl as _fcntl
+except ImportError:  # pragma: no cover - Windows
+    _fcntl = None  # type: ignore[assignment]
+
+SCHEMA_VERSION = 1
+
 # Conservative blended input token rate ($ per 1M tokens) used for savings estimate
 DEFAULT_BLENDED_USD_PER_1M = 3.00
+
+_MAX_SKILL = 64
+_MAX_ACTION = 64
+_MAX_NOTE = 160
+# A single event is tiny; anything beyond this is not a ledger line we wrote.
+_MAX_LINE_BYTES = 64 * 1024
+# Absurd per-event values are clamped on read so one bad line cannot dominate totals.
+_MAX_TOKENS_PER_EVENT = 10**12
+_LOCK_WAIT_S = 0.25
 
 
 def get_ledger_path(home: Optional[Path] = None) -> Path:
     env_override = os.environ.get("HARDFENCE_LEDGER_PATH", "").strip()
     if env_override:
-        return Path(env_override)
+        return Path(env_override).expanduser()
     base = Path(os.environ.get("HARDFENCE_HOME", (home or Path.home()) / ".hardfence"))
-    return base / "savings_ledger.jsonl"
+    return base.expanduser() / "savings_ledger.jsonl"
+
+
+# ---------------------------------------------------------------------------
+# Writing
+# ---------------------------------------------------------------------------
+
+def _try_lock(fd: int) -> bool:
+    """Take an exclusive advisory lock, waiting at most _LOCK_WAIT_S. Never blocks forever."""
+    if _fcntl is None:
+        return False
+    deadline = time.monotonic() + _LOCK_WAIT_S
+    while True:
+        try:
+            _fcntl.flock(fd, _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+            return True
+        except OSError:
+            if time.monotonic() >= deadline:
+                return False  # proceed unlocked: O_APPEND keeps small writes whole
+            time.sleep(0.005)
+
+
+def _append_line(path: Path, data: bytes) -> None:
+    if not path.parent.exists():
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0)
+    readable = True
+    try:
+        fd = os.open(str(path), flags, 0o600)
+    except PermissionError:
+        fd = os.open(str(path), (flags & ~os.O_RDWR) | os.O_WRONLY, 0o600)
+        readable = False
+    try:
+        locked = _try_lock(fd)
+        try:
+            size = os.fstat(fd).st_size
+            if size > 0 and not readable:
+                data = b"\n" + data
+            if size > 0 and readable:
+                # Heal a torn tail left by a writer killed mid-line.
+                os.lseek(fd, size - 1, os.SEEK_SET)
+                if os.read(fd, 1) != b"\n":
+                    data = b"\n" + data
+            view = memoryview(data)
+            while view:
+                written = os.write(fd, view)
+                if written <= 0:  # pragma: no cover - defensive
+                    raise OSError("short write to savings ledger")
+                view = view[written:]
+        finally:
+            if locked:
+                try:
+                    _fcntl.flock(fd, _fcntl.LOCK_UN)  # type: ignore[union-attr]
+                except OSError:
+                    pass
+    finally:
+        os.close(fd)
 
 
 def record_saving_event(
@@ -39,80 +136,191 @@ def record_saving_event(
     ledger_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Append a real savings/guard event to the local JSONL ledger (fail-silent)."""
-    tok = max(0, int(tokens_saved))
-    est_usd = round((tok / 1_000_000.0) * usd_per_1m, 6)
+    tok = max(0, _to_int(tokens_saved))
+    rate = _to_float(usd_per_1m)
+    rate = rate if rate is not None and rate >= 0 else DEFAULT_BLENDED_USD_PER_1M
+    est_usd = round((tok / 1_000_000.0) * rate, 6)
+    now = time.time()
     event: Dict[str, Any] = {
-        "ts": time.time(),
-        "iso": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "skill": skill,
-        "action": action,
+        "v": SCHEMA_VERSION,
+        "ts": now,
+        "iso": datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "skill": _one_line(skill)[:_MAX_SKILL],
+        "action": _one_line(action)[:_MAX_ACTION],
         "tokens_saved": tok,
-        "bytes_saved": max(0, int(bytes_saved)),
+        "bytes_saved": max(0, _to_int(bytes_saved)),
         "est_usd_saved": est_usd,
-        "note": note[:160],
+        "note": _one_line(note)[:_MAX_NOTE],
     }
     try:
         path = ledger_path or get_ledger_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(event, ensure_ascii=False) + "\n")
+        line = json.dumps(event, ensure_ascii=False) + "\n"
+        _append_line(Path(path), line.encode("utf-8", errors="replace"))
     except Exception:
         pass
     return event
+
+
+# ---------------------------------------------------------------------------
+# Reading (never raises on bad data)
+# ---------------------------------------------------------------------------
+
+def _one_line(value: Any) -> str:
+    if value is None:
+        return ""
+    text = value if isinstance(value, str) else str(value)
+    return " ".join(text.split()) if ("\n" in text or "\r" in text or "\t" in text) else text
+
+
+def _to_float(value: Any) -> Optional[float]:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        out = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return out if math.isfinite(out) else None
+
+
+def _to_int(value: Any) -> int:
+    if isinstance(value, bool) or value is None:
+        return 0
+    if isinstance(value, int):
+        return value
+    as_float = _to_float(value)
+    if as_float is None:
+        return 0
+    try:
+        return int(as_float)
+    except (OverflowError, ValueError):
+        return 0
+
+
+def _iso_to_ts(value: Any) -> Optional[float]:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        text = value.strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        parsed = datetime.fromisoformat(text)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def normalize_event(raw: Any) -> Optional[Dict[str, Any]]:
+    """Return a copy with every documented field present and correctly typed, or None."""
+    if not isinstance(raw, dict):
+        return None
+    ev = dict(raw)
+    ts = _to_float(raw.get("ts"))
+    if ts is None or ts < 0:
+        ts = _iso_to_ts(raw.get("iso"))
+    ev["ts"] = ts if ts is not None and ts >= 0 else 0.0
+    ev["v"] = _to_int(raw.get("v")) or SCHEMA_VERSION
+    ev["skill"] = _one_line(raw.get("skill"))[:_MAX_SKILL] or "unknown"
+    ev["action"] = _one_line(raw.get("action"))[:_MAX_ACTION]
+    ev["tokens_saved"] = min(max(0, _to_int(raw.get("tokens_saved"))), _MAX_TOKENS_PER_EVENT)
+    ev["bytes_saved"] = min(max(0, _to_int(raw.get("bytes_saved"))), _MAX_TOKENS_PER_EVENT * 8)
+    usd = _to_float(raw.get("est_usd_saved"))
+    ev["est_usd_saved"] = usd if usd is not None and usd >= 0 else 0.0
+    ev["note"] = _one_line(raw.get("note"))[:_MAX_NOTE]
+    if not isinstance(ev.get("iso"), str):
+        ev["iso"] = ""
+    return ev
+
+
+_DECODER = json.JSONDecoder()
+
+
+def _parse_line(line: str) -> Optional[Dict[str, Any]]:
+    try:
+        return normalize_event(json.loads(line))
+    except (ValueError, RecursionError):
+        pass
+    # Recovery: a writer killed mid-line (or an old writer without torn-tail
+    # healing) can leave "<partial>{...valid event...}" on one line.
+    idx = line.rfind("{", 1)
+    while idx > 0:
+        try:
+            obj, end = _DECODER.raw_decode(line, idx)
+            if not line[end:].strip():
+                return normalize_event(obj)
+        except (ValueError, RecursionError):
+            pass
+        idx = line.rfind("{", 0, idx)
+    return None
+
+
+def iter_ledger_events(
+    days: Optional[int] = None,
+    ledger_path: Optional[Path] = None,
+    now: Optional[float] = None,
+) -> Iterator[Dict[str, Any]]:
+    """Stream normalized events (constant memory). Silently skips unreadable lines."""
+    path = Path(ledger_path) if ledger_path else get_ledger_path()
+    try:
+        if not path.is_file():
+            return
+    except OSError:
+        return
+    ref = time.time() if now is None else now
+    cutoff = (ref - days * 86400.0) if (days is not None and days > 0) else None
+    try:
+        with path.open("rb") as fh:
+            for raw in fh:
+                if len(raw) > _MAX_LINE_BYTES:
+                    continue
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line:
+                    continue
+                ev = _parse_line(line)
+                if ev is None:
+                    continue
+                if cutoff is not None and ev["ts"] < cutoff:
+                    continue
+                yield ev
+    except OSError:
+        return
 
 
 def load_ledger_events(
     days: Optional[int] = None,
     ledger_path: Optional[Path] = None,
 ) -> List[Dict[str, Any]]:
-    path = ledger_path or get_ledger_path()
-    if not path.is_file():
-        return []
-    cutoff = (time.time() - days * 86400.0) if (days is not None and days > 0) else 0.0
-    events: List[Dict[str, Any]] = []
-    try:
-        with path.open("r", encoding="utf-8", errors="replace") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    ev = json.loads(line)
-                except Exception:
-                    continue
-                if not isinstance(ev, dict):
-                    continue
-                ts = float(ev.get("ts") or 0.0)
-                if cutoff and ts < cutoff:
-                    continue
-                events.append(ev)
-    except OSError:
-        return []
-    return events
+    return list(iter_ledger_events(days=days, ledger_path=ledger_path))
+
+
+def is_interception(action: str) -> bool:
+    act = action or ""
+    return "block" in act or "intercept" in act or "prevent" in act
 
 
 def summarize_savings(
     days: Optional[int] = 30,
     ledger_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    events = load_ledger_events(days=days, ledger_path=ledger_path)
     by_skill: Dict[str, Dict[str, Any]] = {}
+    total_events = 0
     total_tokens = 0
     total_bytes = 0
     total_usd = 0.0
     total_blocks = 0
 
-    for ev in events:
-        sk = str(ev.get("skill") or "unknown")
-        tok = int(ev.get("tokens_saved") or 0)
-        byt = int(ev.get("bytes_saved") or 0)
-        usd = float(ev.get("est_usd_saved") or 0.0)
-        act = str(ev.get("action") or "")
+    for ev in iter_ledger_events(days=days, ledger_path=ledger_path):
+        sk = ev["skill"]
+        tok = ev["tokens_saved"]
+        byt = ev["bytes_saved"]
+        usd = ev["est_usd_saved"]
 
+        total_events += 1
         total_tokens += tok
         total_bytes += byt
         total_usd += usd
-        if "block" in act or "intercept" in act or "prevent" in act:
+        if is_interception(ev["action"]):
             total_blocks += 1
 
         bucket = by_skill.setdefault(
@@ -127,13 +335,39 @@ def summarize_savings(
     return {
         "window_days": days,
         "ledger_path": str(ledger_path or get_ledger_path()),
-        "total_events": len(events),
+        "total_events": total_events,
         "total_hard_blocks": total_blocks,
         "total_tokens_saved": total_tokens,
         "total_bytes_saved": total_bytes,
         "total_est_usd_saved": round(total_usd, 4),
         "by_skill": by_skill,
     }
+
+
+def archive_ledger(ledger_path: Optional[Path] = None) -> Optional[Path]:
+    """Move the ledger aside (never delete user data). Returns the archive path or None."""
+    path = Path(ledger_path) if ledger_path else get_ledger_path()
+    if not path.exists():
+        return None
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    target = path.with_name(f"{path.name}.{stamp}.bak")
+    n = 1
+    while True:
+        try:
+            os.close(os.open(target, os.O_CREAT | os.O_WRONLY | os.O_EXCL, 0o600))
+            break
+        except FileExistsError:
+            target = path.with_name(f"{path.name}.{stamp}-{n}.bak")
+            n += 1
+    try:
+        os.replace(path, target)
+    except FileNotFoundError:
+        target.unlink(missing_ok=True)
+        return None
+    except OSError:
+        target.unlink(missing_ok=True)
+        raise
+    return target
 
 
 def _fmt_tokens(n: int) -> str:

@@ -194,32 +194,72 @@ def detect_cache_collapses(
     return events
 
 
+class SnowballIndex:
+    """Per-session precomputation: makes attribution O(turns + injections), not O(turns * injections)."""
+
+    __slots__ = ("pos_by_turn", "next_comp", "rate_prefix")
+
+    def __init__(self, turns: List[TurnRecord], compaction_turns: Set[int], collapse_turns: Set[int]) -> None:
+        n = len(turns)
+        self.pos_by_turn: Dict[int, int] = {}
+        for idx, t in enumerate(turns):
+            self.pos_by_turn.setdefault(t.turn_index, idx)
+        # next_comp[i] = first position > i that is a compaction turn, else n
+        self.next_comp: List[int] = [n] * n
+        nxt = n
+        for idx in range(n - 1, -1, -1):
+            self.next_comp[idx] = nxt
+            if turns[idx].turn_index in compaction_turns:
+                nxt = idx
+        # rate_prefix[k] = sum of per-turn replay rates for positions < k
+        self.rate_prefix: List[float] = [0.0] * (n + 1)
+        acc = 0.0
+        for idx, rt in enumerate(turns):
+            rp = resolve_pricing(rt.model)
+            if rt.turn_index in collapse_turns or rt.cache_read_tokens == 0:
+                rate = rp.cache_write_per_m if rt.cache_creation_tokens > 0 else rp.input_per_m
+            else:
+                rate = rp.cache_read_per_m
+            acc += rate
+            self.rate_prefix[idx + 1] = acc
+
+
 def compute_injection_snowball(
     injection: ToolInjection,
     turns: List[TurnRecord],
     compaction_turns: Set[int],
     collapse_turns: Set[int],
+    index: Optional[SnowballIndex] = None,
 ) -> Tuple[int, int, float]:
-    """Compute (replays, snowball_tokens, snowball_cost_usd) for a single injected payload."""
+    """Compute (replays, snowball_tokens, snowball_cost_usd) for a single injected payload.
+
+    Pass a SnowballIndex built once per session to avoid O(turns) work per injection.
+    """
     tokens = max(0, injection.estimated_tokens)
     if tokens == 0 or not turns:
         return (0, 0, 0.0)
 
     # Locate position of the injection's turn in `turns`
     pos = -1
-    for idx, t in enumerate(turns):
-        if t.turn_index == injection.turn_index:
-            pos = idx
-            break
+    if index is not None:
+        pos = index.pos_by_turn.get(injection.turn_index, -1)
+    else:
+        for idx, t in enumerate(turns):
+            if t.turn_index == injection.turn_index:
+                pos = idx
+                break
     if pos < 0:
         pos = min(max(0, injection.turn_index), len(turns) - 1)
 
     # Survives until next compaction turn (exclusive) or end of session
     end_pos = len(turns)
-    for idx in range(pos + 1, len(turns)):
-        if turns[idx].turn_index in compaction_turns:
-            end_pos = idx
-            break
+    if index is not None:
+        end_pos = index.next_comp[pos]
+    else:
+        for idx in range(pos + 1, len(turns)):
+            if turns[idx].turn_index in compaction_turns:
+                end_pos = idx
+                break
 
     replays = max(0, end_pos - (pos + 1))
     snowball_tokens = tokens * (1 + replays)
@@ -234,6 +274,9 @@ def compute_injection_snowball(
         cost_usd = (tokens / 1_000_000.0) * first_pricing.input_per_m
 
     # Compounding replay cost on every subsequent turn until compaction/end
+    if index is not None:
+        cost_usd += (tokens / 1_000_000.0) * (index.rate_prefix[end_pos] - index.rate_prefix[pos + 1])
+        return (replays, snowball_tokens, cost_usd)
     for idx in range(pos + 1, end_pos):
         rt = turns[idx]
         rp = resolve_pricing(rt.model)
@@ -268,13 +311,14 @@ def analyze_session(session: SessionRecord) -> SessionAutopsy:
 
     grouped: Dict[Tuple[str, str], VampireSummary] = {}
     vampire_waste_usd = 0.0
+    snowball_index = SnowballIndex(session.turns, comp_turns, collapse_turns)
 
     for t in session.turns:
         for inj in t.injections:
             if not inj.is_waste:
                 continue
             replays, sb_tokens, sb_cost = compute_injection_snowball(
-                inj, session.turns, comp_turns, collapse_turns
+                inj, session.turns, comp_turns, collapse_turns, index=snowball_index
             )
             vampire_waste_usd += sb_cost
             key = (inj.category, inj.target)

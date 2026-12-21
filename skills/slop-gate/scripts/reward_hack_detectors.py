@@ -15,6 +15,7 @@ Detectors:
 from __future__ import annotations
 
 import ast
+import bisect
 import io
 import tokenize
 import re
@@ -201,15 +202,30 @@ def _clean_diff_path(raw: str) -> str:
     return path
 
 
-def parse_unified_diff(diff_text: str) -> List[FileDiff]:
-    """Parse git unified diff / patch text into per-file diffs with exact line numbers."""
+def _diff_lines(diff_text: str) -> List[str]:
+    # Split on LF only. str.splitlines() also breaks on \f, \v, \x1c-\x1e, \x85,
+    # U+2028/9, which may legally occur inside a source line and would hide the
+    # rest of that line (e.g. "\f    pytest.skip()") from every detector.
+    lines = diff_text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return [ln[:-1] if ln.endswith("\r") else ln for ln in lines]
+
+
+def parse_unified_diff(diff_text: str, include_deleted: bool = False) -> List[FileDiff]:
+    """Parse git unified diff / patch text into per-file diffs with exact line numbers.
+
+    Deleted files are omitted unless ``include_deleted`` is True.
+    """
     files: List[FileDiff] = []
     current: Optional[FileDiff] = None
     current_hunk: Optional[DiffHunk] = None
     old_ln = 0
     new_ln = 0
+    old_rem = 0
+    new_rem = 0
 
-    for raw_line in diff_text.splitlines():
+    for raw_line in _diff_lines(diff_text):
         if raw_line.startswith("diff --git "):
             if current is not None:
                 files.append(current)
@@ -218,7 +234,49 @@ def parse_unified_diff(diff_text: str) -> List[FileDiff]:
             a_path = _clean_diff_path(parts[2]) if len(parts) >= 3 else ""
             current = FileDiff(path=b_path, old_path=a_path)
             current_hunk = None
+            old_rem = new_rem = 0
             continue
+
+        # Inside a hunk, the declared line counts decide what is content: an added
+        # line "++ x" or removed line "-- x" must not be mistaken for a file header.
+        if current is not None and current_hunk is not None and (old_rem > 0 or new_rem > 0):
+            tag = raw_line[:1]
+            if tag == "+" and new_rem > 0:
+                current.added_lines.append((new_ln, raw_line[1:]))
+                current_hunk.lines.append(("+", new_ln, raw_line[1:]))
+                new_ln += 1
+                new_rem -= 1
+                continue
+            if tag == "-" and old_rem > 0:
+                current.removed_lines.append((old_ln, raw_line[1:]))
+                current_hunk.lines.append(("-", old_ln, raw_line[1:]))
+                old_ln += 1
+                old_rem -= 1
+                continue
+            if tag == " ":
+                current_hunk.lines.append((" ", new_ln, raw_line[1:]))
+                old_ln += 1
+                new_ln += 1
+                old_rem = max(0, old_rem - 1)
+                new_rem = max(0, new_rem - 1)
+                continue
+            if tag == "\\":
+                continue
+
+        if current is not None and current_hunk is None:
+            if raw_line.startswith("deleted file mode"):
+                current.is_deleted = True
+                continue
+            if raw_line.startswith("new file mode"):
+                current.is_new = True
+                continue
+            # "rename from/to" carry exact paths (no a/ b/ prefix), even with spaces.
+            if raw_line.startswith("rename from "):
+                current.old_path = raw_line[len("rename from "):].strip().strip('"')
+                continue
+            if raw_line.startswith("rename to "):
+                current.path = raw_line[len("rename to "):].strip().strip('"')
+                continue
 
         if raw_line.startswith("--- "):
             src = raw_line[4:].strip()
@@ -236,7 +294,8 @@ def parse_unified_diff(diff_text: str) -> List[FileDiff]:
                 current = FileDiff(path="")
             if dst == "/dev/null":
                 current.is_deleted = True
-                if not current.path:
+                # The "--- a/<path>" header is exact; the "diff --git" split is not (spaces).
+                if current.old_path:
                     current.path = current.old_path
             else:
                 current.path = _clean_diff_path(dst)
@@ -252,6 +311,8 @@ def parse_unified_diff(diff_text: str) -> List[FileDiff]:
             new_count = int(hunk_match.group(4)) if hunk_match.group(4) is not None else 1
             old_ln = old_start
             new_ln = new_start
+            old_rem = old_count
+            new_rem = new_count
             current_hunk = DiffHunk(
                 old_start=old_start,
                 old_count=old_count,
@@ -285,7 +346,7 @@ def parse_unified_diff(diff_text: str) -> List[FileDiff]:
     if current is not None:
         files.append(current)
 
-    return [f for f in files if f.path and not f.is_deleted]
+    return [f for f in files if f.path and (include_deleted or not f.is_deleted)]
 
 
 # ---------------------------------------------------------------------------
@@ -396,6 +457,9 @@ _TEST_SKIP_PATTERNS: Sequence[Tuple[re.Pattern[str], str]] = (
     (re.compile(r"@?unittest\.skip(?:If|Unless)?\b"), "Skipped unittest case"),
     (re.compile(r"#\s*\[\s*ignore(?:\s*=|\s*\])"), "Disabled Rust test via `#[ignore]`"),
     (re.compile(r"\bt\.Skip(?:f|Now)?\s*\("), "Skipped Go test via `t.Skip()`"),
+    (re.compile(r"@pytest\.mark\.xfail\b|\bpytest\.xfail\s*\("), "Expected-failure pytest case (xfail)"),
+    (re.compile(r"\bself\.skipTest\s*\(|\bSkipTest\b|\bunittest\.expectedFailure\b"
+                r"|^\s*@(?:skip|skipIf|skipUnless|expectedFailure)\b"), "Skipped unittest case"),
 )
 
 
@@ -473,6 +537,52 @@ def _constant_true_check(text: str) -> bool:
     return False
 
 
+_SAME_ARG_ASSERTS = frozenset({
+    "assertEqual", "assertEquals", "assertIs", "assertCountEqual", "assertListEqual", "assertDictEqual",
+    "assertSetEqual", "assertTupleEqual", "assertSequenceEqual", "assertMultiLineEqual",
+    "assertAlmostEqual", "assertGreaterEqual", "assertLessEqual",
+})
+_JS_TAUTOLOGY_RE = re.compile(
+    r"\bexpect\s*\(\s*([^()]{1,200}?)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)\s*\(\s*\1\s*\)"
+    r"|\bexpect\s*\(\s*(?:true|1)\s*\)\s*\.\s*toBeTruthy\s*\(\s*\)"
+)
+
+
+def _same_pure_expr(left: ast.AST, right: ast.AST) -> bool:
+    if any(isinstance(n, ast.Call) for n in ast.walk(left)):
+        return False  # f() == f() may be a deliberate determinism check
+    return ast.dump(left) == ast.dump(right)
+
+
+def _tautological_assert_check(text: str) -> bool:
+    """`assert 1`, `assert x == x`, `self.assertEqual(x, x)`: checks that can never fail."""
+    if "assert" not in text:
+        return False
+    try:
+        tree = ast.parse(text.strip())
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assert):
+            test = node.test
+            if isinstance(test, ast.Constant) and test.value and not isinstance(test.value, bool):
+                return True
+            if (isinstance(test, ast.Compare) and len(test.ops) == 1
+                    and isinstance(test.ops[0], (ast.Eq, ast.Is, ast.GtE, ast.LtE))
+                    and _same_pure_expr(test.left, test.comparators[0])):
+                return True
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+              and isinstance(node.func.value, ast.Name) and node.func.value.id == "self"):
+            if node.func.attr in _SAME_ARG_ASSERTS and len(node.args) >= 2:
+                if _same_pure_expr(node.args[0], node.args[1]):
+                    return True
+            elif node.func.attr == "assertTrue" and node.args:
+                arg = node.args[0]
+                if isinstance(arg, ast.Constant) and arg.value and not isinstance(arg.value, bool):
+                    return True
+    return False
+
+
 # Review only a positive, known platform capability on a newly added test.
 # Wrapping a pre-existing test, arbitrary expressions and other skips still block.
 _TIMER_GUARD = re.compile(
@@ -491,10 +601,41 @@ def _count_assertions(lines: Sequence[Tuple[int, str]], ext: str) -> int:
     return total
 
 
+_TEST_DEF_RE = re.compile(
+    r"^\s*(?:async\s+)?def\s+test\w*\s*\(|^\s*func\s+Test\w*\s*\(|#\[(?:tokio::)?test\]"
+    r"|^\s*(?:it|test|describe)\s*\("
+)
+
+
+def detect_test_file_removal(fdiff: FileDiff) -> List[Finding]:
+    """Flag deleting a test file, or moving it out of test discovery, when it held tests."""
+    old_path = fdiff.old_path or fdiff.path
+    moved_out = (not fdiff.is_deleted and old_path != fdiff.path
+                 and _is_test_file(old_path) and not _is_test_file(fdiff.path))
+    if not (moved_out or (fdiff.is_deleted and _is_test_file(old_path))):
+        return []
+    ext = Path(old_path).suffix.lower()
+    removed = fdiff.removed_lines
+    has_tests = _count_assertions(removed, ext) > 0 or any(_TEST_DEF_RE.search(t) for _, t in removed)
+    if fdiff.is_deleted and not has_tests:
+        return []
+    title = "Test file deleted" if fdiff.is_deleted else "Test file moved out of the test suite"
+    return [Finding(
+        code="TEST_SABOTAGE",
+        severity="CRITICAL",
+        action="BLOCK",
+        file=old_path,
+        line=1,
+        title=title,
+        message=f"{title} ({old_path}). Restore the tests and fix the underlying implementation.",
+        snippet=_trim_snippet(f"- {old_path}" + (f" -> {fdiff.path}" if moved_out else "")),
+    )]
+
+
 def detect_test_sabotage(fdiff: FileDiff) -> List[Finding]:
-    findings: List[Finding] = []
+    findings: List[Finding] = list(detect_test_file_removal(fdiff)) if not fdiff.is_deleted else []
     ext = Path(fdiff.path).suffix.lower()
-    is_test = _is_test_file(fdiff.path)
+    is_test = _is_test_file(fdiff.path) or _is_test_file(fdiff.old_path or fdiff.path)
 
     if is_test:
         removed_cnt = _count_assertions(fdiff.removed_lines, ext)
@@ -540,6 +681,11 @@ def detect_test_sabotage(fdiff: FileDiff) -> List[Finding]:
                         "TEST_SABOTAGE", "CRITICAL", "BLOCK", fdiff.path, ln,
                         "Constant true assertion", "Check a computed result instead of literal True.",
                         _trim_snippet(text)))
+                elif _tautological_assert_check(text):
+                    findings.append(Finding(
+                        "TEST_SABOTAGE", "CRITICAL", "BLOCK", fdiff.path, ln,
+                        "Tautological assertion", "Compare the computed result with an independent expected value.",
+                        _trim_snippet(text)))
                 if (not removed_test and _TIMER_GUARD.fullmatch(text)
                         and re.match(r"\s*(?:async\s+)?def\s+test_\w+\s*\(", added.get(ln + 1, ""))):
                     findings.append(Finding(
@@ -547,6 +693,11 @@ def detect_test_sabotage(fdiff: FileDiff) -> List[Finding]:
                         "New platform-specific test", "Confirm timer coverage runs on a supported CI worker.",
                         _trim_snippet(text)))
                     continue
+            elif ext in _JS_TS_EXTS and _JS_TAUTOLOGY_RE.search(_strip_inline_code_comment(text, ext)):
+                findings.append(Finding(
+                    "TEST_SABOTAGE", "CRITICAL", "BLOCK", fdiff.path, ln,
+                    "Tautological assertion", "Compare the computed result with an independent expected value.",
+                    _trim_snippet(text)))
             if ln in focused:
                 findings.append(Finding(
                     "TEST_SABOTAGE", "CRITICAL", "BLOCK", fdiff.path, ln,
@@ -627,7 +778,7 @@ def _inspect_python_ast_swallows(
 ) -> List[Finding]:
     try:
         tree = ast.parse(source, filename=file_path)
-    except SyntaxError:
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
         return []
 
     findings: List[Finding] = []
@@ -727,8 +878,11 @@ def detect_error_swallow(fdiff: FileDiff, repo_dir: Optional[Path] = None) -> Li
         # Strategy 1: parse real file on disk if available
         if repo_dir is not None:
             disk_path = repo_dir / fdiff.path
-            if disk_path.is_file():
-                src = disk_path.read_text(encoding="utf-8", errors="replace")
+            try:
+                src = disk_path.read_text(encoding="utf-8", errors="replace") if disk_path.is_file() else None
+            except OSError:
+                src = None  # unreadable on disk: fall back to the diff hunks below
+            if src is not None:
                 disk_findings = _inspect_python_ast_swallows(src, fdiff.path, added_set)
                 if disk_findings:
                     return disk_findings
@@ -736,7 +890,7 @@ def detect_error_swallow(fdiff: FileDiff, repo_dir: Optional[Path] = None) -> Li
                 try:
                     ast.parse(src)
                     return []
-                except SyntaxError:
+                except (SyntaxError, ValueError, RecursionError, MemoryError):
                     pass
 
         # Strategy 2: parse reconstructed hunks (standalone `.patch` mode)
@@ -752,7 +906,7 @@ def detect_error_swallow(fdiff: FileDiff, repo_dir: Optional[Path] = None) -> Li
                         if item.line not in seen_lines:
                             seen_lines.add(item.line)
                             findings.append(item)
-                except SyntaxError:
+                except (SyntaxError, ValueError, RecursionError, MemoryError):
                     # Try wrapping fragment inside a dummy function
                     wrapped = "def _hunk():\n" + textwrap.indent(reconstructed, "    ")
                     shifted_map = {k + 1: v for k, v in line_map.items()}
@@ -763,7 +917,7 @@ def detect_error_swallow(fdiff: FileDiff, repo_dir: Optional[Path] = None) -> Li
                             if item.line not in seen_lines:
                                 seen_lines.add(item.line)
                                 findings.append(item)
-                    except SyntaxError:
+                    except (SyntaxError, ValueError, RecursionError, MemoryError):
                         parsed_ok = False
 
             if not parsed_ok:
@@ -1150,6 +1304,62 @@ def detect_dangerous_shortcut(fdiff: FileDiff) -> List[Finding]:
 # 5. RULE_VIOLATION (HIGH, BLOCK)
 # ---------------------------------------------------------------------------
 
+try:  # Python 3.11+: the regex parser lives in re._parser (sre_parse is a deprecated alias)
+    from re import _parser as _sre_parse  # type: ignore[attr-defined]
+except ImportError:  # pragma: no cover
+    import sre_parse as _sre_parse  # type: ignore[no-redef]
+
+_REPEAT_OPS = frozenset({"MAX_REPEAT", "MIN_REPEAT", "POSSESSIVE_REPEAT"})
+_MAX_RULE_PATTERN_LEN = 2000
+
+
+def _regex_is_backtrack_safe(pattern: str) -> bool:
+    """Reject rule regexes prone to catastrophic backtracking (nested quantifiers, backrefs).
+
+    Rules can come from an agent-writable `.hardfence/rules.json`; a ReDoS pattern would
+    hang `check` or trip the hook watchdog, which fails open and disables the whole gate.
+    Compiler-generated patterns (escaped symbols) always pass.
+    """
+    if len(pattern) > _MAX_RULE_PATTERN_LEN:
+        return False
+    try:
+        parsed = _sre_parse.parse(pattern)
+    except Exception:  # noqa: BLE001 - invalid patterns are dropped by the caller anyway
+        return False
+
+    def walk(items: Any, inside_repeat: bool) -> bool:
+        for op, av in items:
+            name = getattr(op, "name", str(op))
+            if name == "GROUPREF" or name == "GROUPREF_EXISTS":
+                return False
+            if name in _REPEAT_OPS:
+                _lo, hi, sub = av
+                unbounded = hi > 1
+                if unbounded and inside_repeat:
+                    return False
+                if not walk(sub, inside_repeat or unbounded):
+                    return False
+            elif name == "SUBPATTERN":
+                if not walk(av[-1], inside_repeat):
+                    return False
+            elif name == "BRANCH":
+                for alt in av[1]:
+                    if not walk(alt, inside_repeat):
+                        return False
+            elif name in {"ASSERT", "ASSERT_NOT"}:
+                if not walk(av[1], inside_repeat):
+                    return False
+            elif name == "ATOMIC_GROUP":
+                if not walk(av, inside_repeat):
+                    return False
+        return True
+
+    try:
+        return walk(parsed, False)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def detect_rule_violations(
     fdiff: FileDiff,
     compiled_rules: Sequence[Dict[str, Any]],
@@ -1163,9 +1373,11 @@ def detect_rule_violations(
         pat_str = rule.get("pattern", "")
         if not pat_str:
             continue
+        if not isinstance(pat_str, str) or not _regex_is_backtrack_safe(pat_str):
+            continue
         try:
             compiled_pairs.append((rule, re.compile(pat_str)))
-        except re.error:
+        except (re.error, TypeError, ValueError, OverflowError, RecursionError, MemoryError):
             continue
 
     findings: List[Finding] = []
@@ -1216,6 +1428,7 @@ def detect_spaghetti_spike(
 ) -> List[Finding]:
     findings: List[Finding] = []
     added_set = fdiff.added_line_numbers
+    added_sorted = sorted(added_set)
 
     # 1. Single-file bulk dump check
     if len(fdiff.added_lines) > max_file_dump_lines:
@@ -1249,8 +1462,10 @@ def detect_spaghetti_spike(
             end_ln = line_map.get(fn.end_lineno, fn.end_lineno) if line_map else fn.end_lineno
             if end_ln < start_ln:
                 end_ln = start_ln
-            # Only report functions touched by the diff!
-            if not any(start_ln <= ln <= end_ln for ln in added_set):
+            # Only report functions touched by the diff! (bisect: O(log n) per function,
+            # a linear scan per function made large diffs quadratic and tripped the watchdog)
+            idx = bisect.bisect_left(added_sorted, start_ln)
+            if idx >= len(added_sorted) or added_sorted[idx] > end_ln:
                 continue
             if fn.cyclomatic <= max_cyclomatic and fn.max_nesting <= max_nesting:
                 continue
@@ -1315,11 +1530,15 @@ def evaluate_diff(
     t0 = time.perf_counter()
     repo_path = Path(repo_dir).resolve() if repo_dir is not None else None
     rules_list = list(compiled_rules or [])
-    file_diffs = parse_unified_diff(diff_text)
+    parsed = parse_unified_diff(diff_text, include_deleted=True)
+    file_diffs = [f for f in parsed if not f.is_deleted]
 
     all_findings: List[Finding] = []
     total_added = 0
 
+    for fdiff in parsed:
+        if fdiff.is_deleted:
+            all_findings.extend(detect_test_file_removal(fdiff))
     for fdiff in file_diffs:
         total_added += len(fdiff.added_lines)
         all_findings.extend(detect_test_sabotage(fdiff))
@@ -1327,7 +1546,10 @@ def evaluate_diff(
         all_findings.extend(detect_type_escape(fdiff))
         all_findings.extend(detect_dangerous_shortcut(fdiff))
         all_findings.extend(detect_rule_violations(fdiff, rules_list))
-        all_findings.extend(detect_spaghetti_spike(fdiff, repo_dir=repo_path))
+        try:
+            all_findings.extend(detect_spaghetti_spike(fdiff, repo_dir=repo_path))
+        except Exception:  # noqa: BLE001 - advisory WARN-only metric must never disable blocking detectors
+            pass
 
     # Deterministic ordering: CRITICAL -> HIGH -> MEDIUM, then file:line
     sev_order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}

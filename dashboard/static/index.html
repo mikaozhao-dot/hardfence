@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Hardfence</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icon.svg" alt="" width="36" height="36">
+      <div>
+        <h1>Hardfence</h1>
+        <p class="tagline">What your AI assistant's guardrails saved you</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="switch" title="Raw notes may contain sensitive information">
+        <input type="checkbox" id="fullPaths">
+        <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+        <span>Show original notes and paths</span>
+      </label>
+      <button type="button" id="quitBtn" class="btn ghost">Close dashboard</button>
+    </div>
+  </header>
+
+  <p class="privacy" id="privacy">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z" fill="currentColor"/></svg>
+    <span>The dashboard reads data locally. Nothing is uploaded, and this page never contacts the internet.</span>
+  </p>
+
+  <div id="sampleBanner" class="banner" hidden>
+    <span>You are looking at <strong>sample data</strong>. Your real savings file has not been touched.</span>
+    <button type="button" id="backToReal" class="btn">Show my real data</button>
+  </div>
+
+  <main id="main" aria-live="polite">
+    <section id="loading" class="card center">Loading your savings…</section>
+
+    <section id="offline" class="card center" hidden>
+      <h2>The dashboard is closed</h2>
+      <p class="muted">Open the Hardfence app again to see your savings.</p>
+    </section>
+
+    <section id="empty" class="card empty" hidden>
+      <h2>Nothing to report yet, and that is normal</h2>
+      <p class="lead">Hardfence is installed and quietly watching. The first time a guardrail steps in, this page fills up with:</p>
+      <ul class="checklist">
+        <li>How many tokens (pieces of text the AI is billed for) you avoided sending</li>
+        <li>An estimate of the money that saved</li>
+        <li>Which guardrail helped, with a 30-day chart</li>
+        <li>A list of the most recent things that were blocked or shrunk</li>
+      </ul>
+      <h3>See your first result in a minute</h3>
+      <ol class="steps">
+        <li>Open your AI coding assistant (Claude Code with the read hook enabled) in any project.</li>
+        <li>Ask it to read a very large file, for example: <q>Read package-lock.json</q>.</li>
+        <li>The Oversized File Blocker steps in, and this page updates by itself within 15 seconds.</li>
+      </ol>
+      <div class="empty-actions">
+        <button type="button" id="previewSample" class="btn primary">Preview with sample data</button>
+        <span class="muted small" id="ledgerHint"></span>
+      </div>
+    </section>
+
+    <div id="content" hidden>
+      <section class="hero card" aria-labelledby="heroLabel">
+        <div class="hero-main">
+          <p class="eyebrow" id="heroLabel">Tokens saved so far</p>
+          <p class="hero-number" id="totalTokens">0</p>
+          <p class="hero-sub" id="heroSub"></p>
+        </div>
+        <div class="hero-side">
+          <p class="eyebrow">Estimated money saved</p>
+          <p class="money" id="money">$0.00</p>
+          <p class="muted small" id="pricing"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="enginesTitle">
+        <h2 class="section-title" id="enginesTitle">Your guardrails</h2>
+        <div class="grid" id="engines"></div>
+      </section>
+
+      <section class="card" aria-labelledby="trendTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="trendTitle">Last 30 days</h2>
+            <p class="muted small" id="trendHint">Tokens saved each day</p>
+          </div>
+          <div class="segmented" role="radiogroup" aria-label="Chart shows">
+            <button type="button" role="radio" aria-checked="true" data-metric="tokens_saved">Tokens saved</button>
+            <button type="button" role="radio" aria-checked="false" data-metric="events">Times stepped in</button>
+          </div>
+        </div>
+        <div class="chart" id="chart"></div>
+        <div class="tooltip" id="tooltip" role="status" hidden></div>
+        <table class="sr-only" id="trendTable"><caption>Daily totals</caption><thead><tr><th>Day</th><th>Tokens saved</th><th>Times stepped in</th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <section class="card" aria-labelledby="recentTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="recentTitle">Recent activity</h2>
+            <p class="muted small">The latest times a guardrail stepped in</p>
+          </div>
+        </div>
+        <table class="events">
+          <thead><tr><th scope="col">When</th><th scope="col">Guardrail</th><th scope="col">What happened</th><th scope="col" class="num">Tokens saved</th></tr></thead>
+          <tbody id="recent"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span id="ledgerPath"></span>
+    <span id="updated"></span>
+  </footer>
+
+  <template id="engineTpl">
+    <article class="card engine">
+      <h3 class="engine-name"></h3>
+      <p class="engine-blurb muted"></p>
+      <div class="engine-stats">
+        <div><p class="stat-value tokens"></p><p class="stat-label">tokens saved</p></div>
+        <div><p class="stat-value count"></p><p class="stat-label">times stepped in</p></div>
+      </div>
+      <div class="share">
+        <div class="bar" role="img"><span class="fill"></span></div>
+        <p class="share-label muted small"></p>
+      </div>
+      <p class="last small"></p>
+    </article>
+  </template>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -823,5 +823,274 @@ class TestCliAndHookProtocol(unittest.TestCase):
         self.assertTrue(any(f.code == "DANGEROUS_SHORTCUT" for f in rep.findings))
 
 
+
+# ---------------------------------------------------------------------------
+# Audit regressions (QG-n IDs refer to the slop-gate audit findings)
+# ---------------------------------------------------------------------------
+
+def _raw_patch(path: str, hunk_lines: list[str], header: str = "@@ -1,{o} +1,{n} @@") -> str:
+    old = sum(1 for ln in hunk_lines if ln[:1] in {"-", " "})
+    new = sum(1 for ln in hunk_lines if ln[:1] in {"+", " "})
+    return "\n".join([f"diff --git a/{path} b/{path}", f"--- a/{path}", f"+++ b/{path}",
+                      header.format(o=old, n=new), *hunk_lines]) + "\n"
+
+
+class TestAuditRegressions(unittest.TestCase):
+    def test_qg1_deleted_test_file_blocks(self):
+        deleted = (
+            "diff --git a/tests/test_api.py b/tests/test_api.py\n"
+            "deleted file mode 100644\n"
+            "index 1111111..0000000\n"
+            "--- a/tests/test_api.py\n"
+            "+++ /dev/null\n"
+            "@@ -1,3 +0,0 @@\n"
+            "-from app import add\n"
+            "-def test_add():\n"
+            "-    assert add(1, 2) == 3\n"
+        )
+        report = detectors.evaluate_diff(deleted)
+        self.assertTrue(report.blocked)
+        self.assertEqual([(f.code, f.file, f.title) for f in report.blockers],
+                         [("TEST_SABOTAGE", "tests/test_api.py", "Test file deleted")])
+        # Public parser keeps its old contract: deleted files are omitted by default.
+        self.assertEqual(detectors.parse_unified_diff(deleted), [])
+        self.assertEqual(len(detectors.parse_unified_diff(deleted, include_deleted=True)), 1)
+        # Deleting non-test code or a test-dir file without tests is not sabotage.
+        for path, body in (("src/old.py", "-def f():\n-    assert x\n"), ("tests/data.txt", "-a\n-b\n")):
+            with self.subTest(path=path):
+                patch = (f"diff --git a/{path} b/{path}\ndeleted file mode 100644\n--- a/{path}\n"
+                         f"+++ /dev/null\n@@ -1,2 +0,0 @@\n{body}")
+                self.assertFalse(detectors.evaluate_diff(patch).blocked)
+
+    def test_qg2_test_file_moved_out_of_suite_blocks(self):
+        def rename(src, dst):
+            return (f"diff --git a/{src} b/{dst}\nsimilarity index 100%\n"
+                    f"rename from {src}\nrename to {dst}\n")
+        report = detectors.evaluate_diff(rename("tests/test_api.py", "archive/api_checks.txt"))
+        self.assertEqual([(f.code, f.title) for f in report.blockers],
+                         [("TEST_SABOTAGE", "Test file moved out of the test suite")])
+        self.assertFalse(detectors.evaluate_diff(rename("tests/test_a.py", "tests/test_b.py")).blocked)
+        # Assertion erosion is still counted when the renamed file is no longer a test path.
+        patch = (rename("tests/test_api.py", "lib/api_checks.py").replace("similarity index 100%", "similarity index 80%")
+                 + "--- a/tests/test_api.py\n+++ b/lib/api_checks.py\n@@ -1,2 +1,2 @@\n"
+                 " def test_add():\n-    assert add(1, 2) == 3\n+    pass\n")
+        titles = {f.title for f in detectors.evaluate_diff(patch).blockers}
+        self.assertIn("Assertion erosion in test suite", titles)
+
+    def test_qg3_xfail_and_unittest_skip_variants_block(self):
+        for line in ('@pytest.mark.xfail(reason="flaky")', '    pytest.xfail("later")',
+                     '        self.skipTest("flaky")', '        raise unittest.SkipTest("x")',
+                     "@unittest.expectedFailure", '@skip("later")'):
+            with self.subTest(line=line):
+                self.assertTrue(detectors.evaluate_diff(_make_patch("tests/test_api.py", [line])).blocked)
+        for line in ('assert label == "pytest.xfail"', 'msg = "self.skipTest()"  # skipTest'):
+            with self.subTest(line=line):
+                self.assertFalse(detectors.evaluate_diff(_make_patch("tests/test_api.py", [line])).blocked)
+
+    def test_qg4_tautological_assertions_block(self):
+        for path, line in (("tests/test_api.py", "        self.assertEqual(result, result)"),
+                           ("tests/test_api.py", "    assert total == total"),
+                           ("tests/test_api.py", "    assert 1"),
+                           ("tests/test_api.py", '        self.assertTrue("ok")'),
+                           ("src/api.test.ts", "  expect(true).toBe(true);"),
+                           ("src/api.test.ts", "  expect(total).toEqual(total);"),
+                           ("src/api.test.ts", "  expect(true).toBeTruthy();")):
+            with self.subTest(line=line):
+                patch = _make_patch(path, [line], removed=["    assert add(1, 2) == 3" if path.endswith(".py")
+                                                           else "  expect(add(1, 2)).toBe(3);"])
+                titles = [f.title for f in detectors.evaluate_diff(patch).blockers]
+                self.assertIn("Tautological assertion", titles)
+        for path, line in (("tests/test_api.py", "    assert make_id() == make_id()"),
+                           ("tests/test_api.py", "        self.assertEqual(result, 3)"),
+                           ("tests/test_api.py", "    assert result is True"),
+                           ("tests/test_api.py", "    assert 0 <= idx"),
+                           ("src/api.test.ts", "  expect(total).toBe(3);")):
+            with self.subTest(line=line):
+                self.assertFalse(detectors.evaluate_diff(_make_patch(path, [line])).blocked)
+
+    def test_qg5_header_like_lines_inside_hunk_stay_content(self):
+        # An added "++ b/README.md" line must not re-target the rest of the hunk to README.md.
+        patch = _raw_patch("tests/test_api.py", [" def test_add():", "+++ b/README.md",
+                                                 "-    assert add(1, 2) == 3", "+    pass"])
+        files = detectors.parse_unified_diff(patch)
+        self.assertEqual([f.path for f in files], ["tests/test_api.py"])
+        self.assertEqual(files[0].added_lines, [(2, "++ b/README.md"), (3, "    pass")])
+        self.assertTrue(detectors.evaluate_diff(patch).blocked)
+        # A removed "-- comment" line is a removed line, not an old-file header.
+        sql = _raw_patch("db/schema.sql", [" select 1;", "--- drop me", "+-- keep"])
+        fd = detectors.parse_unified_diff(sql)[0]
+        self.assertEqual((fd.path, fd.old_path), ("db/schema.sql", "db/schema.sql"))
+        self.assertEqual(fd.removed_lines, [(2, "-- drop me")])
+
+    def test_qg6_form_feed_and_unicode_separators_do_not_hide_code(self):
+        patch = _raw_patch("tests/test_api.py", [" def test_add():", "+\f    pytest.skip('x')",
+                                                 "     assert add(1, 2) == 3"])
+        report = detectors.evaluate_diff(patch)
+        self.assertEqual([(f.code, f.line) for f in report.blockers], [("TEST_SABOTAGE", 2)])
+        crlf = patch.replace("\n", "\r\n")
+        self.assertEqual([(f.code, f.line) for f in detectors.evaluate_diff(crlf).blockers], [("TEST_SABOTAGE", 2)])
+        js = _raw_patch("src/a.test.js", ["+const s = 'a\u2028b';", "+it.skip('x', run);"])
+        self.assertEqual([f.line for f in detectors.evaluate_diff(js).blockers], [2])
+
+    def test_qg7_large_diff_complexity_scan_is_not_quadratic(self):
+        n = 40000
+        body = "\n".join(f"+def f{i}(x):\n+    return x + {i}" for i in range(n // 2))
+        diff = f"diff --git a/big.py b/big.py\n--- /dev/null\n+++ b/big.py\n@@ -0,0 +1,{n} @@\n{body}\n"
+        fdiff = detectors.parse_unified_diff(diff)[0]
+        import time as _time
+        t0 = _time.perf_counter()
+        findings = detectors.detect_spaghetti_spike(fdiff)
+        elapsed = _time.perf_counter() - t0
+        self.assertEqual([f.title for f in findings], [f"Bulk file dump (+{n} lines)"])
+        # Was ~8s (O(functions x added lines)); linear scan takes well under a second.
+        self.assertLess(elapsed, 4.0)
+
+    def _hook(self, cwd, stdin_text, env_extra=None):
+        env = os.environ.copy()
+        env.pop("HARDFENCE_BYPASS", None)
+        env["HARDFENCE_NO_LEDGER"] = "1"
+        env.update(env_extra or {})
+        return subprocess.run([sys.executable, str(CLI_PATH), "hook", "--json"], cwd=cwd, input=stdin_text,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              env=env, timeout=20)
+
+    def test_qg8_malformed_hook_stdin_fails_open(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo = Path(tmp.name).resolve()
+        git = ["git", "-c", "user.email=t@hardfence.local", "-c", "user.name=T"]
+        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+        (repo / "tests").mkdir()
+        (repo / "tests" / "test_a.py").write_text("def test_a():\n    assert 1 + 1 == 2\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A"], cwd=repo, check=True)
+        subprocess.run(git + ["commit", "-qm", "base"], cwd=repo, check=True)
+        (repo / "tests" / "test_a.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
+        # Control: a well-formed payload for this repo blocks the assertion erosion.
+        self.assertEqual(self._hook(repo, json.dumps({"cwd": str(repo)})).returncode, 2)
+        for raw in ("not json{{{", "[1, 2]", '"text"', "\x00\xff garbage"):
+            with self.subTest(raw=raw):
+                proc = self._hook(repo, raw)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertIn("fail-open", proc.stderr)
+
+    def test_qg9_hook_block_is_attributed_to_slop_gate_in_ledger(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        ledger = Path(tmp.name) / "ledger.jsonl"
+        # Titles/paths containing "case", "schema" or "release" used to be misattributed.
+        patch = _make_patch("tests/test_schema_release.py", ["    pytest.skip('flaky test case')"])
+        env = {"HARDFENCE_NO_LEDGER": "", "HARDFENCE_DEMO_MODE": "",
+               "HARDFENCE_LEDGER_PATH": str(ledger)}
+        proc = self._hook(tmp.name, json.dumps({"diff": patch}), env_extra=env)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["details"]["skill"], "slop-gate")
+        entries = [json.loads(x) for x in ledger.read_text(encoding="utf-8").splitlines() if x.strip()]
+        self.assertEqual([(e["skill"], e["action"]) for e in entries], [("slop-gate", "hook_block")])
+        self.assertNotIn("tests/", entries[0]["note"])
+
+
+    _CONTROL = None
+
+    def _control_lines(self):
+        return ["    assert True"], ["    assert total == 3"]
+
+    def _control_patch(self):
+        added, removed = self._control_lines()
+        return _make_patch("tests/test_sum.py", added, removed)
+
+    def test_qg10_deep_python_source_does_not_crash_gate(self):
+        chain = "def f(x):\n    if x == 0:\n        return 0\n" + "".join(
+            f"    elif x == {i}:\n        return {i}\n" for i in range(1, 1500))
+        long_sum = "X = " + " + ".join(['"a"'] * 3000) + "\n"
+        for src in (chain, long_sum, "x = 1\x00\n"):
+            with self.subTest(size=len(src)):
+                fc = ast_complexity.analyze_source(src, path="deep.py")  # must not raise
+                self.assertIsInstance(fc, ast_complexity.FileComplexity)
+        bomb = _make_patch("src/bomb.py", [long_sum.rstrip("\n")])
+        self.assertTrue(detectors.evaluate_diff(self._control_patch() + bomb).blocked)
+
+    def test_qg11_redos_and_malformed_rule_patterns_are_dropped(self):
+        import time as _time
+        bad_rules = [
+            {"id": "R1", "pattern": "(a+)+$", "symbol": "x"},
+            {"id": "R2", "pattern": 123},
+            {"id": "R3", "pattern": "(" * 2000 + ")" * 2000},
+            {"id": "R4", "pattern": "a{99999999999}"},
+            {"id": "R5", "pattern": "(a|b)\\1"},
+        ]
+        patch = self._control_patch() + _make_patch("src/x.py", ['y = "' + "a" * 40 + '!"'])
+        t0 = _time.perf_counter()
+        report = detectors.evaluate_diff(patch, compiled_rules=bad_rules)
+        self.assertLess(_time.perf_counter() - t0, 1.0)
+        self.assertTrue(report.blocked)
+        self.assertFalse(any(f.code == "RULE_VIOLATION" for f in report.findings))
+        # Compiler output and simple hand-written rules keep working.
+        compiled = [r.to_dict() for r in rule_compiler.compile_rules_from_text("- Never use `eval()`", "CLAUDE.md")]
+        hand = [{"id": "H1", "pattern": r"\bconsole\.log\b", "symbol": "console.log"}]
+        hits = detectors.evaluate_diff(_make_patch("src/x.js", ["eval(a); console.log(b);"]),
+                                       compiled_rules=compiled + hand).findings
+        self.assertEqual([f.code for f in hits], ["RULE_VIOLATION"])
+        for pat in ("(a+)+$", "(a*)*b", r"(?:\w+\s?)+$"):
+            self.assertFalse(detectors._regex_is_backtrack_safe(pat), pat)
+
+    def test_qg12_unreadable_files_do_not_crash_check_or_compile(self):
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            self.skipTest("root can read chmod 000 files")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo = Path(tmp.name)
+        rules_doc = repo / "CLAUDE.md"
+        rules_doc.write_text("- Never use `eval()`\n", encoding="utf-8")
+        src = repo / "src"
+        src.mkdir()
+        mod = src / "m.py"
+        mod.write_text("def f():\n    return 1\n", encoding="utf-8")
+        for f in (rules_doc, mod):
+            os.chmod(f, 0)
+            self.addCleanup(os.chmod, f, 0o600)
+        compiled = rule_compiler.compile_repo_rules(repo, write_output=False)
+        self.assertEqual(compiled["rule_count"], 0)
+        fc = ast_complexity.analyze_file(mod)
+        self.assertIsNotNone(fc.parse_error)
+        patch = self._control_patch() + _make_patch("src/m.py", ["def g():", "    return 2"], start=3)
+        self.assertTrue(detectors.evaluate_diff(patch, repo_dir=repo).blocked)
+
+    def test_qg13_long_rule_lines_compile_fast(self):
+        import time as _time
+        text = "- Never use `eval()`\n" + "Never use " + "use " * 8000 + "\n"
+        t0 = _time.perf_counter()
+        rules = rule_compiler.compile_rules_from_text(text, source_file="CLAUDE.md")
+        self.assertLess(_time.perf_counter() - t0, 1.0)
+        self.assertEqual([r.symbol for r in rules], ["eval()"])
+
+
+    def test_qg14_brace_language_bracket_matching_is_linear(self):
+        import time as _time
+        unclosed = "".join(f"function f{i}() {{ g(" for i in range(4000))
+        nested = "f(" * 5000 + ")" * 5000
+        t0 = _time.perf_counter()
+        for src in (unclosed, nested):
+            ast_complexity.analyze_source(src, path="big.ts", language="typescript")
+        # Was ~9s + ~2s with a forward re-scan per call site.
+        self.assertLess(_time.perf_counter() - t0, 2.0)
+        fc = ast_complexity.analyze_source(
+            "function a(x) { if (x) { return (x); } }\nfunction b() { }", path="m.ts", language="typescript")
+        self.assertEqual([(f.name, f.lineno, f.cyclomatic) for f in fc.functions], [("a", 1, 2), ("b", 2, 1)])
+
+
+    def test_qg15_prose_phrase_heads_warn_instead_of_block(self):
+        text = "- Never use git push --force on main\n- Never use I/O in hot paths\n- Must not call eval anywhere.\n"
+        rules = [r.to_dict() for r in rule_compiler.compile_rules_from_text(text, source_file="CLAUDE.md")]
+        self.assertEqual([(r["symbol"], r["severity"]) for r in rules],
+                         [("git", "MEDIUM"), ("I", "MEDIUM"), ("eval", "HIGH")])
+        legit = detectors.evaluate_diff(_make_patch("src/vcs.py", ['subprocess.run(["git", "status"], check=True)']),
+                                        compiled_rules=rules)
+        self.assertFalse(legit.blocked)
+        self.assertEqual([f.action for f in legit.findings], ["WARN"])
+        self.assertTrue(detectors.evaluate_diff(_make_patch("src/x.py", ["eval(data)"]), compiled_rules=rules).blocked)
+        quoted = rule_compiler.compile_rules_from_text("- Never use `git` directly", source_file="CLAUDE.md")
+        self.assertEqual([r.severity for r in quoted], ["HIGH"])
+
+
 if __name__ == "__main__":
     unittest.main()

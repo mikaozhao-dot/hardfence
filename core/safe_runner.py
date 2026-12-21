@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import os
 import signal
+import sys
 import threading
 import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, List
+from typing import Callable, List, Optional
+
+# Extra time a hook process gets after its soft deadline before it is force-exited.
+HARD_EXIT_GRACE_MS = 1000
 
 
 class _WatchdogTimeout(BaseException):
@@ -41,12 +45,65 @@ def _log_error(skill_name: str, exc: BaseException) -> None:
         pass
 
 
+def _is_hook_process() -> bool:
+    """True when this interpreter exists only to run a guardrail script (i.e. a hook).
+
+    Override with HARDFENCE_HARD_EXIT=1/0. Library callers (tests, the MCP
+    proxy, the dashboard) are never force-exited.
+    """
+    flag = os.environ.get("HARDFENCE_HARD_EXIT", "").strip().lower()
+    if flag in {"1", "true", "yes", "on"}:
+        return True
+    if flag in {"0", "false", "no", "off"}:
+        return False
+    main_file = getattr(sys.modules.get("__main__"), "__file__", None)
+    if not main_file:
+        return False
+    try:
+        script = Path(main_file).resolve()
+    except (OSError, RuntimeError):
+        return False
+    return script.parent.name == "scripts" and script.parent.parent.parent.name == "skills"
+
+
+def _arm_hard_exit(skill_name: str, timeout_ms: int) -> Optional[threading.Timer]:
+    """Backstop for hooks that swallow the watchdog exception or hang in cleanup.
+
+    The soft deadline (SIGALRM / join timeout) is cooperative. If the hook is still
+    running HARD_EXIT_GRACE_MS later, exit the process with status 0 (allow) so the
+    host tool can never be blocked by a guardrail.
+    """
+    def _fire() -> None:
+        os._exit(0)
+
+    timer = threading.Timer((timeout_ms + HARD_EXIT_GRACE_MS) / 1000.0, _fire)
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
 def run_fail_open(
     skill_name: str,
     fn: Callable[[], int],
     timeout_ms: int = 1500,
+    hard_exit: Optional[bool] = None,
 ) -> int:
-    """Return 0 on error or timeout. A thread deadline cannot cancel arbitrary work."""
+    """Return 0 on error or timeout. A thread deadline cannot cancel arbitrary work.
+
+    hard_exit: force-exit the process (status 0) if *fn* is still running
+    HARD_EXIT_GRACE_MS after the deadline. Default: auto (only in hook processes).
+    """
+    backstop: Optional[threading.Timer] = None
+    if timeout_ms > 0 and (_is_hook_process() if hard_exit is None else hard_exit):
+        backstop = _arm_hard_exit(skill_name, timeout_ms)
+    try:
+        return _run_fail_open(skill_name, fn, timeout_ms)
+    finally:
+        if backstop is not None:
+            backstop.cancel()
+
+
+def _run_fail_open(skill_name: str, fn: Callable[[], int], timeout_ms: int) -> int:
     has_alarm = (
         hasattr(signal, "SIGALRM")
         and hasattr(signal, "setitimer")

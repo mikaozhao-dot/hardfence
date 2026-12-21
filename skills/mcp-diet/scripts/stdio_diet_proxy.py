@@ -111,6 +111,10 @@ def truncate_tool_result(
     return capped
 
 
+class _StopServing(Exception):
+    """Raised by the SIGTERM/SIGINT handler to break a blocking stdin read."""
+
+
 class UpstreamPool:
     """Lazy-spawning, connection-reusing pool of upstream stdio MCP servers."""
 
@@ -130,7 +134,7 @@ class UpstreamPool:
         with self._lock:
             existing = self._clients.get(server_name)
             if existing is not None:
-                if existing.is_alive():
+                if existing.is_alive() and existing.reader_alive():
                     return existing
                 del self._clients[server_name]
                 existing.close()
@@ -169,7 +173,7 @@ class UpstreamPool:
         except (RuntimeError, OSError):
             # A lost reply can follow a committed mutation. Only a future,
             # explicit call may spawn a replacement and issue another request.
-            if not client.is_alive():
+            if not client.is_alive() or not client.reader_alive():
                 with self._lock:
                     if self._clients.get(server_name) is client:
                         del self._clients[server_name]
@@ -440,16 +444,41 @@ class StdioDietProxy:
             },
         }
 
+    def _safe_handle(self, msg: Any) -> Optional[Dict[str, Any]]:
+        """handle_message() that turns proxy crashes into JSON-RPC errors."""
+        if not isinstance(msg, dict):
+            return {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32600, "message": "Invalid Request: expected a JSON object"},
+            }
+        try:
+            return self.handle_message(msg)
+        except Exception as exc:
+            req_id = msg.get("id")
+            if req_id is None:
+                return None
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32603, "message": f"Internal proxy error: {exc}"},
+            }
+
     def serve_stdio(self, in_stream: Any = None, out_stream: Any = None) -> int:
         """Serve JSON-RPC 2.0 over stdio until EOF or termination signal."""
         stdin = in_stream if in_stream is not None else sys.stdin.buffer
         stdout = out_stream if out_stream is not None else sys.stdout.buffer
 
         stop_requested = False
+        blocked_in_read = False
 
         def _handle_signal(_signum: int, _frame: Any) -> None:
             nonlocal stop_requested
             stop_requested = True
+            # PEP 475 retries an interrupted read(), so an idle proxy would
+            # otherwise ignore SIGTERM until the host sent another message.
+            if blocked_in_read:
+                raise _StopServing()
 
         prev_sigterm = None
         prev_sigint = None
@@ -461,24 +490,48 @@ class StdioDietProxy:
 
         try:
             while not stop_requested:
-                msg, framing = read_framed_message(stdin)
+                blocked_in_read = True
+                try:
+                    msg, framing = read_framed_message(stdin, allow_batch=True)
+                except EOFError:
+                    break
+                except (ValueError, UnicodeError) as exc:
+                    # A malformed Content-Length frame was fully consumed; report
+                    # a JSON-RPC parse error and keep serving instead of dying.
+                    blocked_in_read = False
+                    write_framed_message(
+                        stdout,
+                        {
+                            "jsonrpc": "2.0",
+                            "id": None,
+                            "error": {"code": -32700, "message": f"Parse error: {exc}"},
+                        },
+                        framing="content-length",
+                    )
+                    continue
+                finally:
+                    blocked_in_read = False
                 if msg is None:
                     break
-                try:
-                    response = self.handle_message(msg)
-                except Exception as exc:
-                    req_id = msg.get("id")
-                    if req_id is not None:
-                        response = {
+                if isinstance(msg, list):
+                    # JSON-RPC 2.0 batch: answer every request in one array,
+                    # never silently drop it (the host would wait forever).
+                    replies = [r for r in (self._safe_handle(m) for m in msg) if r is not None]
+                    if not msg:
+                        replies = {
                             "jsonrpc": "2.0",
-                            "id": req_id,
-                            "error": {"code": -32603, "message": f"Internal proxy error: {exc}"},
+                            "id": None,
+                            "error": {"code": -32600, "message": "Invalid Request: empty batch"},
                         }
-                    else:
-                        response = None
+                    if replies:
+                        write_framed_message(stdout, replies, framing=framing)
+                    continue
+                response = self._safe_handle(msg)
 
                 if response is not None:
                     write_framed_message(stdout, response, framing=framing)
+        except _StopServing:
+            pass
         finally:
             self.pool.close_all()
             try:

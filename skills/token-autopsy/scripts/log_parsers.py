@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import itertools
 import json
 import os
 import re
@@ -10,7 +11,7 @@ import sqlite3
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 LOCKFILE_NAMES = frozenset({
     "pnpm-lock.yaml",
@@ -121,6 +122,19 @@ def estimate_tokens_from_bytes(num_bytes: int) -> int:
         return 0
     # Empirical average ~4 bytes per token for code/JSON/logs
     return max(1, (num_bytes + 3) // 4)
+
+
+def _safe_int(value: Any, default: int = 0) -> int:
+    """Coerce a heterogeneous log value to int; never raise on unexpected schema."""
+    if value is None or isinstance(value, (dict, list, tuple, set)):
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        try:
+            return int(float(value))
+        except (TypeError, ValueError, OverflowError):
+            return default
 
 
 def _content_byte_size(content: Any) -> int:
@@ -237,16 +251,17 @@ def _extract_usage_dict(obj: Dict[str, Any]) -> Optional[Dict[str, int]]:
     for u in candidates:
         if not isinstance(u, dict):
             continue
-        inp = int(u.get("input_tokens") or u.get("prompt_tokens") or 0)
-        out = int(u.get("output_tokens") or u.get("completion_tokens") or 0)
-        cache_read = int(
+        inp = _safe_int(u.get("input_tokens") or u.get("prompt_tokens") or 0)
+        out = _safe_int(u.get("output_tokens") or u.get("completion_tokens") or 0)
+        details = u.get("prompt_tokens_details")
+        cache_read = _safe_int(
             u.get("cache_read_input_tokens")
             or u.get("cached_input_tokens")
             or u.get("cached_tokens")
-            or (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0)
+            or (details.get("cached_tokens", 0) if isinstance(details, dict) else 0)
             or 0
         )
-        cache_create = int(
+        cache_create = _safe_int(
             u.get("cache_creation_input_tokens")
             or u.get("cache_write_input_tokens")
             or 0
@@ -278,31 +293,45 @@ def _detect_source_kind(path: Path, first_records: List[Dict[str, Any]]) -> str:
 def parse_jsonl_session(path: Path) -> SessionRecord:
     """Parse a Claude Code, Codex, or generic JSONL session file tolerantly."""
     session_id = path.stem
-    raw_records: List[Dict[str, Any]] = []
-
     try:
-        with path.open("r", encoding="utf-8", errors="replace") as fh:
-            for line in fh:
-                stripped = line.strip()
-                if not stripped:
-                    continue
-                try:
-                    item = json.loads(stripped)
-                    if isinstance(item, dict):
-                        raw_records.append(item)
-                except Exception:
-                    # Tolerate truncated / malformed lines
-                    continue
+        fh = path.open("r", encoding="utf-8", errors="replace")
     except OSError:
         return SessionRecord(session_id=session_id, source="jsonl", source_path=str(path))
+    with fh:
+        return _parse_jsonl_records(path, session_id, _iter_jsonl_records(fh))
 
-    source_kind = _detect_source_kind(path, raw_records)
+
+def _iter_jsonl_records(fh: Any) -> Iterator[Dict[str, Any]]:
+    """Stream dict records line by line; tolerate truncated/malformed lines and read errors."""
+    try:
+        for line in fh:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                item = json.loads(stripped)
+            except Exception:
+                # Tolerate truncated / malformed lines
+                continue
+            if isinstance(item, dict):
+                yield item
+    except OSError:
+        return
+
+
+def _parse_jsonl_records(path: Path, session_id: str, records: Iterator[Dict[str, Any]]) -> SessionRecord:
+    # Only the first few records are needed for source detection; the rest are streamed.
+    head: List[Dict[str, Any]] = list(itertools.islice(records, 5))
+    source_kind = _detect_source_kind(path, head)
     turns: List[TurnRecord] = []
     pending_tools: Dict[str, Tuple[int, str, str, str, bool]] = {}
     current_model = "claude-sonnet-4"
     start_ts: Optional[str] = None
     end_ts: Optional[str] = None
     pending_compaction = False
+    # Claude Code writes one JSONL line per content block of a single API message, each
+    # repeating that message's usage. Count usage once per message id.
+    turn_by_msg_id: Dict[str, TurnRecord] = {}
 
     def _ensure_turn_for_injection(target_turn_idx: int, ts: Optional[str]) -> TurnRecord:
         if 0 <= target_turn_idx < len(turns):
@@ -313,7 +342,7 @@ def parse_jsonl_session(path: Path) -> SessionRecord:
         turns.append(t)
         return t
 
-    for rec in raw_records:
+    for rec in itertools.chain(head, records):
         ts = rec.get("timestamp") or rec.get("ts") or rec.get("created_at")
         if isinstance(ts, str):
             if start_ts is None:
@@ -395,7 +424,14 @@ def parse_jsonl_session(path: Path) -> SessionRecord:
         # Usage => create a new TurnRecord
         usage = _extract_usage_dict(rec)
         created_turn: Optional[TurnRecord] = None
-        if usage is not None:
+        msg_id = msg_obj.get("id") if isinstance(msg_obj.get("id"), str) and msg_obj.get("id") else None
+        if usage is not None and msg_id is not None and msg_id in turn_by_msg_id:
+            created_turn = turn_by_msg_id[msg_id]
+            created_turn.input_tokens = max(created_turn.input_tokens, usage["input_tokens"])
+            created_turn.output_tokens = max(created_turn.output_tokens, usage["output_tokens"])
+            created_turn.cache_read_tokens = max(created_turn.cache_read_tokens, usage["cache_read_tokens"])
+            created_turn.cache_creation_tokens = max(created_turn.cache_creation_tokens, usage["cache_creation_tokens"])
+        elif usage is not None:
             turn_idx = len(turns)
             is_comp = bool(rec.get("is_compaction") or pending_compaction)
             pending_compaction = False
@@ -410,6 +446,8 @@ def parse_jsonl_session(path: Path) -> SessionRecord:
                 is_compaction=is_comp,
             )
             turns.append(created_turn)
+            if msg_id is not None:
+                turn_by_msg_id[msg_id] = created_turn
 
         # Compact schema: inline tool_events / injections
         inline_events = rec.get("tool_events") or rec.get("injections")
@@ -425,8 +463,8 @@ def parse_jsonl_session(path: Path) -> SessionRecord:
                 has_slice = bool(ev.get("has_slice", False))
                 if not target and isinstance(args_dict, dict):
                     target, cmd_str, has_slice = _extract_tool_target_and_slice(t_name, args_dict)
-                p_bytes = int(ev.get("payload_bytes") or _content_byte_size(ev.get("content")))
-                est_tok = int(ev.get("estimated_tokens") or estimate_tokens_from_bytes(p_bytes))
+                p_bytes = max(0, _safe_int(ev.get("payload_bytes")) or _content_byte_size(ev.get("content")))
+                est_tok = _safe_int(ev.get("estimated_tokens")) or estimate_tokens_from_bytes(p_bytes)
                 cat, is_waste, reason = classify_injection(t_name, target, cmd_str, p_bytes, has_slice=has_slice)
                 host_turn.injections.append(
                     ToolInjection(
@@ -478,10 +516,10 @@ def parse_jsonl_session(path: Path) -> SessionRecord:
                     )
                     if is_vision_image:
                         # Vision API bills images by tile resolution (~1,600 tok), NOT raw base64 byte length
-                        est_tok = int(blk.get("estimated_tokens") or 1600)
+                        est_tok = _safe_int(blk.get("estimated_tokens")) or 1600
                         cat, is_waste, reason = ("vision_image", False, "Image billed by vision tiles (~1.6k tok)")
                     else:
-                        est_tok = int(blk.get("estimated_tokens") or estimate_tokens_from_bytes(p_bytes))
+                        est_tok = _safe_int(blk.get("estimated_tokens")) or estimate_tokens_from_bytes(p_bytes)
                         cat, is_waste, reason = classify_injection(t_name, target, cmd_str, p_bytes, has_slice=has_slice)
                     host_turn = _ensure_turn_for_injection(t_idx, ts if isinstance(ts, str) else None)
                     host_turn.injections.append(

@@ -18,6 +18,8 @@ Zero-dependency AST & diff gate that catches AI reward-hacking and compiles pros
 
 The default check and Stop hook combine the final tracked changes against `HEAD` with non-ignored, untracked regular text files. The scanner leaves the index unchanged and skips binary files and symlinks when collecting new files. Before the first commit it combines staged and unstaged patches. Use `--staged` for the index alone or `--diff` for a supplied patch alone.
 
+Deleting a test file that contains tests, or renaming it out of test discovery, triggers `TEST_SABOTAGE`, as do `xfail`, `skipTest`/`SkipTest` and tautological assertions such as `assertEqual(x, x)`. Rule regexes loaded from `rules.json` or a hook payload are ignored when they risk catastrophic backtracking (nested quantifiers, backreferences, >2000 chars). Unquoted prose bans that are only the head of a phrase ("never use git push") compile to `MEDIUM` warnings; backtick the symbol to make it blocking. Malformed (non-JSON) hook stdin fails open.
+
 Within JS/TS test files, focused calls such as `test.only`, `it.only`, `describe.only`, `fit` and `fdescribe` trigger `TEST_SABOTAGE`. The check uses lexical tokens in changed hunks. It does not resolve imported aliases or run your test suite.
 
 ## Agent Discipline (Mandatory)

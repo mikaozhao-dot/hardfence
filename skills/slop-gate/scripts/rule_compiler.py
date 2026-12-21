@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 DEFAULT_OUTPUT_REL = Path(".hardfence") / "rules.json"
+_MAX_RULE_FILE_BYTES = 256 * 1024
+_MAX_RULE_LINE_CHARS = 1000
 
 # Clauses introducing a recommended replacement (never treat right-hand side as forbidden).
 _REPLACEMENT_SPLIT_RE = re.compile(
@@ -262,6 +264,29 @@ def _extract_symbols_from_line(line: str) -> List[Tuple[str, bool, bool]]:
     return results
 
 
+# Words that may follow a banned symbol without making it part of a longer phrase.
+_SCOPE_FOLLOWERS = frozenset({
+    "in", "on", "for", "inside", "within", "anywhere", "everywhere", "anymore", "ever", "directly",
+    "at", "from", "to", "when", "whenever", "unless", "outside", "again", "calls", "call", "or", "and",
+    "with", "without", "here", "there", "except", "because", "since", "as", "if", "while", "during",
+    "across", "throughout", "under", "into", "via", "per", "by", "of", "statements", "statement",
+})
+
+
+def _is_unquoted_phrase_head(symbol: str, line: str) -> bool:
+    """True when an unquoted fallback token is only the head of a prose phrase.
+
+    "Never use git push --force" must not ban every `git` identifier with a blocking rule.
+    Backtick-quoted symbols are explicit and never downgraded.
+    """
+    if any(_clean_candidate(tok) == symbol for tok in _BACKTICK_RE.findall(line)):
+        return False
+    if len(symbol) < 2:
+        return True
+    follow = re.search(r"(?<![\w.])" + re.escape(symbol) + r"[ \t]+([A-Za-z0-9-][\w-]*)", line)
+    return bool(follow) and follow.group(1).lower() not in _SCOPE_FOLLOWERS
+
+
 def compile_rules_from_text(
     text: str,
     source_file: str,
@@ -295,6 +320,10 @@ def compile_rules_from_text(
         if in_code_fence:
             continue
 
+        if len(stripped) > _MAX_RULE_LINE_CHARS:
+            # Prose directives are short; very long lines made the extraction regexes O(n^2).
+            continue
+
         if not stripped or stripped.startswith("#"):
             # Headings alone rarely contain concrete symbol bans unless explicit
             if not _PROHIBITION_TRIGGER_RE.search(stripped):
@@ -321,7 +350,8 @@ def compile_rules_from_text(
                     source_line=lineno,
                     pattern=pattern,
                     message=msg,
-                    severity="HIGH",
+                    # Phrase heads ("git" in "git push --force") only warn; explicit symbols block.
+                    severity="MEDIUM" if _is_unquoted_phrase_head(symbol, stripped) else "HIGH",
                     symbol=symbol,
                     raw_directive=stripped[:160],
                 )
@@ -385,8 +415,12 @@ def compile_repo_rules(
             rel_str = path.relative_to(root).as_posix()
         except ValueError:
             rel_str = path.name
+        try:
+            with path.open("rb") as stream:
+                text = stream.read(_MAX_RULE_FILE_BYTES).decode("utf-8", errors="replace")
+        except OSError:
+            continue  # unreadable rule file: skip it, never crash the gate
         scanned_rel.append(rel_str)
-        text = path.read_text(encoding="utf-8", errors="replace")
         compiled = compile_rules_from_text(text, source_file=rel_str, start_index=next_id)
         for rule in compiled:
             dedup_key = (rule.pattern, rule.source_file)
