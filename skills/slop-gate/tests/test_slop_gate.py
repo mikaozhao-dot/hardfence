@@ -1034,8 +1034,6 @@ class TestAuditRegressions(unittest.TestCase):
             self.assertFalse(detectors._regex_is_backtrack_safe(pat), pat)
 
     def test_qg12_unreadable_files_do_not_crash_check_or_compile(self):
-        if hasattr(os, "geteuid") and os.geteuid() == 0:
-            self.skipTest("root can read chmod 000 files")
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         repo = Path(tmp.name)
@@ -1045,9 +1043,24 @@ class TestAuditRegressions(unittest.TestCase):
         src.mkdir()
         mod = src / "m.py"
         mod.write_text("def f():\n    return 1\n", encoding="utf-8")
-        for f in (rules_doc, mod):
-            os.chmod(f, 0)
-            self.addCleanup(os.chmod, f, 0o600)
+        if os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0):
+            # Windows chmod only toggles the read-only attribute. Exercise the
+            # same error path without changing an ACL or relying on uid 0.
+            from unittest.mock import patch as patch_method
+            original_open = Path.open
+
+            def denied(path, *args, **kwargs):
+                if path in (rules_doc, mod):
+                    raise PermissionError(str(path))
+                return original_open(path, *args, **kwargs)
+
+            denial = patch_method.object(Path, "open", denied)
+            denial.start()
+            self.addCleanup(denial.stop)
+        else:
+            for f in (rules_doc, mod):
+                os.chmod(f, 0)
+                self.addCleanup(os.chmod, f, 0o600)
         compiled = rule_compiler.compile_repo_rules(repo, write_output=False)
         self.assertEqual(compiled["rule_count"], 0)
         fc = ast_complexity.analyze_file(mod)

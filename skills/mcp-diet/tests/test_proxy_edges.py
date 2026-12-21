@@ -165,7 +165,7 @@ for line in sys.stdin:
     if 'id' not in req:
         continue
     if req['method'] == 'tools/call' and req['params']['name'] == 'bad':
-        sys.stdout.write('Content-Length: 5\r\n\r\nhello')
+        sys.stdout.buffer.write(b'Content-Length: 5\r\n\r\nhello')
         sys.stdout.flush()
         continue
     result = {'content': [{'type': 'text', 'text': 'ok'}], 'isError': False}

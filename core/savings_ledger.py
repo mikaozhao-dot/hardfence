@@ -42,10 +42,17 @@ from typing import Any, Dict, Iterator, List, Optional
 
 from core.ansi_ui import Colors, format_kv_row, paint, progress_bar, render_box
 
-try:  # POSIX advisory locking; absent on Windows (append still works unlocked).
+try:  # POSIX advisory locking.
     import fcntl as _fcntl
 except ImportError:  # pragma: no cover - Windows
     _fcntl = None  # type: ignore[assignment]
+
+if os.name == "nt":
+    import msvcrt
+
+# Windows byte-range locks also block readers. Lock a byte far beyond EOF
+# so the dashboard can read the actual events while a writer holds the lock.
+_WINDOWS_LOCK_POSITION = 1 << 60
 
 SCHEMA_VERSION = 1
 
@@ -76,16 +83,22 @@ def get_ledger_path(home: Optional[Path] = None) -> Path:
 
 def _try_lock(fd: int) -> bool:
     """Take an exclusive advisory lock, waiting at most _LOCK_WAIT_S. Never blocks forever."""
-    if _fcntl is None:
+    if _fcntl is None and os.name != "nt":
         return False
     deadline = time.monotonic() + _LOCK_WAIT_S
     while True:
         try:
-            _fcntl.flock(fd, _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+            if os.name == "nt":
+                os.lseek(fd, _WINDOWS_LOCK_POSITION, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                _fcntl.flock(fd, _fcntl.LOCK_EX | _fcntl.LOCK_NB)
             return True
         except OSError:
             if time.monotonic() >= deadline:
-                return False  # proceed unlocked: O_APPEND keeps small writes whole
+                if os.name == "nt":
+                    raise
+                return False  # POSIX still has atomic O_APPEND.
             time.sleep(0.005)
 
 
@@ -110,6 +123,8 @@ def _append_line(path: Path, data: bytes) -> None:
                 os.lseek(fd, size - 1, os.SEEK_SET)
                 if os.read(fd, 1) != b"\n":
                     data = b"\n" + data
+            if os.name == "nt":
+                os.lseek(fd, 0, os.SEEK_END)
             view = memoryview(data)
             while view:
                 written = os.write(fd, view)
@@ -119,7 +134,11 @@ def _append_line(path: Path, data: bytes) -> None:
         finally:
             if locked:
                 try:
-                    _fcntl.flock(fd, _fcntl.LOCK_UN)  # type: ignore[union-attr]
+                    if os.name == "nt":
+                        os.lseek(fd, _WINDOWS_LOCK_POSITION, os.SEEK_SET)
+                        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+                    else:
+                        _fcntl.flock(fd, _fcntl.LOCK_UN)
                 except OSError:
                     pass
     finally:

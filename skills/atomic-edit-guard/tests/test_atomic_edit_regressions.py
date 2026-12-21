@@ -242,7 +242,7 @@ class TestLeaseBlobGrowthBounded(_WorkspaceCase):
     def test_expired_lease_blobs_are_collected_but_recent_and_cas_survive(self) -> None:
         target = self.ws / "big.txt"
         for i in range(6):
-            target.write_text(f"version {i}\n" * 200, encoding="utf-8")
+            target.write_bytes((f"version {i}\n" * 200).encode("utf-8"))
             _quiet(
                 handle_post_read,
                 {"tool_name": "Read", "session_id": f"sess-{i}", "tool_input": {"file_path": str(target)}},
