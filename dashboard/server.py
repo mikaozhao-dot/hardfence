@@ -24,6 +24,7 @@ import time
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from typing import Any, Callable, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
 
@@ -99,6 +100,12 @@ class DashboardServer(ThreadingHTTPServer):
         if host != LOOPBACK:  # pragma: no cover - defensive, constructor pins LOOPBACK
             self.server_close()
             raise RuntimeError(f"refusing to serve on non-loopback address {host}")
+
+    def server_bind(self) -> None:
+        # HTTPServer.server_bind performs a reverse DNS lookup for the server
+        # name. The address is fixed and startup must work offline.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     # -- lifecycle ---------------------------------------------------------
     @property

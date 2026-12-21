@@ -165,7 +165,8 @@ class TestServer(unittest.TestCase):
         self.ledger = Path(self.td.name) / "ledger.jsonl"
         write_sample_ledger(self.ledger)
 
-    def test_binds_loopback_only_and_serves_page_with_csp(self):
+    @patch("socket.getfqdn", side_effect=AssertionError("loopback should require no DNS"))
+    def test_binds_loopback_only_and_serves_page_with_csp(self, _dns):
         with _Running(ledger_path=self.ledger) as srv:
             self.assertEqual(srv.server_address[0], "127.0.0.1")
             status, headers, body = _request(srv, "GET", "/")
