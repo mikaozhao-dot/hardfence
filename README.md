@@ -6,7 +6,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
 [![Glama MCP](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence/badges/score.svg)](https://glama.ai/mcp/servers/mikaozhao-dot/hardfence)
-[![Tests](https://img.shields.io/badge/tests-214%20tests-2ea44f?style=flat-square)](#benchmark-arena)
+[![Tests](https://img.shields.io/badge/tests-303%20tests-2ea44f?style=flat-square)](#benchmark-arena)
 [![Dependencies](https://img.shields.io/badge/external%20deps-0%20(Python%20stdlib)-blue?style=flat-square)](#zero-trust--zero-telemetry)
 [![AST audit](https://img.shields.io/badge/forbidden%20network%20imports-0-00b894?style=flat-square)](#zero-trust--zero-telemetry)
 [![Tokens](https://img.shields.io/badge/LLM%20tokens%20used-0-ff7675?style=flat-square)](#the-5-hardfences)
@@ -28,6 +28,21 @@
 [Hardfence Arena · Inspect the regression results](https://mikaozhao-dot.github.io/hardfence/arena/index.html)
 
 </div>
+
+## Hardfence 1.2.0 desktop
+
+[Windows x64](https://github.com/mikaozhao-dot/hardfence/releases/download/v1.2.0/Hardfence-Windows-x64.zip) · [macOS Universal](https://github.com/mikaozhao-dot/hardfence/releases/download/v1.2.0/Hardfence-macOS-universal.zip) · [SHA-256](https://github.com/mikaozhao-dot/hardfence/releases/download/v1.2.0/SHA256SUMS.txt)
+
+Read the local ledger in English or Simplified Chinese. The free desktop apps show five guardrails, a 30-day chart, recent events and estimated savings. They refresh every 15 seconds. Choose **Sample data** to explore without changing the ledger. The example below uses generated events. Estimates assume $3 per million input tokens by default. Check your provider's bill for actual charges.
+
+![Hardfence desktop with generated sample events](https://raw.githubusercontent.com/mikaozhao-dot/hardfence/v1.2.0/assets/dashboard-en.png)
+
+- **Windows** — Extract the entire ZIP and open `Hardfence.exe`. Keep the adjacent `_internal` folder. Python is included.
+- **macOS 13+** — Extract `Hardfence.app`. Supports Apple silicon and Intel. Requires Python 3.11+ from Homebrew or python.org. Reopening from the Dock brings the window back to the primary display.
+- **Distribution** — The Windows build is unsigned and the Mac build is ad hoc signed without notarization. Your OS may block the downloaded app. You can also run `hardfence dashboard` for the English browser view on the local loopback interface. Neither native app requires a web server.
+- **Existing users** — The apps read `~/.hardfence/savings_ledger.jsonl`. Install or upgrade the CLI separately. To refresh existing Claude Code hooks, run `hardfence add atomic-edit-guard egress-shield --client claude --scope user` with your original scope and selected guards, then restart Claude Code. Check custom skill directories before reinstalling.
+
+The edit guard checks for changes since the last read. Simultaneous writes after both checks can still race. Output replacement requires a compatible client and cannot undo earlier side effects.
 
 ---
 
@@ -163,7 +178,7 @@ Offline reproducible 93-tool stdio demo (`python3 hardfence_cli.py demo mcp-diet
 
 A final answer like “the file exists” tells you little about what reached the model. In a local Claude Code 2.1.329 test with a synthetic key and a loopback model endpoint, the next request contained the key with pre-checks alone and with a post-hook returning `decision: "block"`. Replacing the result kept the key out of that request. Clean text passed through.
 
-1. **Before execution** the Claude Code `PreToolUse` hook checks Bash and WebFetch for risky outbound calls.
+1. **Before execution** the Claude Code `PreToolUse` hook checks Bash, WebFetch, WebSearch and MCP tool arguments for risky outbound calls.
 2. **After successful Bash execution** the [PostToolUse hook](https://code.claude.com/docs/en/hooks#posttooluse-decision-control) checks stdout and stderr for recognizable credentials. A match replaces the entire result sent to Claude via `updatedToolOutput`. Failed calls, other tools, unsupported clients, missed patterns and hook timeouts can still expose output. Earlier telemetry and completed side effects remain.
 3. **After decoy use** an optional [AWS Keys Canarytoken](https://docs.canarytokens.org/guide/aws-keys-token.html) alerts through the external service when the decoy is used against the AWS API. Printing the ID alone does not trigger that alert. [Optional local fingerprint setup](skills/egress-shield/SKILL.md#optional-canarytokens-setup) distinguishes a known decoy without sending anything.
 
@@ -263,7 +278,7 @@ HARDFENCE_BYPASS=1 <your-command>
 
 ## Zero-Trust & Zero-Telemetry
 
-The local verifier checks Hardfence Python modules, entry points and tests.
+The verifier checks the guardrail engines separately from the browser dashboard. Only the browser view starts an HTTP server on 127.0.0.1.
 
 1. **0 pip dependencies, 0 npm runtime dependencies** — pure Python 3.11+ standard library.
 2. **Static check for forbidden explicit Python imports** — enforced automatically by `arena/verify_all.py` using Python's `ast` module across scanned `.py` files (`urllib`, `socket`, `http`, `requests`, `httpx`, `ssl`, etc. are strictly forbidden).
@@ -284,10 +299,10 @@ Run the full verification suite yourself:
 python3 arena/verify_all.py
 ```
 
-Sample 1.1.8 summary on macOS with Python 3.15. Platform-specific skips are reported separately.
+Sample 1.2.0 summary on macOS with Python 3.12. Platform-specific skips are reported separately.
 ```text
 [PASS] Explicit import audit: 0 forbidden network import(s)
-TOTAL: 214/214 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
+TOTAL: 303/303 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
 ```
 
 ---

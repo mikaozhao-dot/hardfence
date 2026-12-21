@@ -43,12 +43,13 @@ SKILLS = [
 # Reviewed lower bounds for this distribution, including platform skips.
 # Keep suites separate so extra tests elsewhere cannot hide a missing suite.
 TEST_BASELINES = {
-    "core + installer": 23,
-    "token-autopsy": 29,
-    "mcp-diet": 41,
-    "egress-shield": 49,
-    "atomic-edit-guard": 26,
-    "slop-gate": 46,
+    "core + installer": 38,
+    "dashboard": 23,
+    "token-autopsy": 35,
+    "mcp-diet": 47,
+    "egress-shield": 61,
+    "atomic-edit-guard": 38,
+    "slop-gate": 61,
 }
 
 
@@ -58,6 +59,49 @@ def meets_test_baseline(suite: str, count: int) -> bool:
         print(f"[FAIL] {suite} ran {count} tests, below the reviewed baseline of {minimum}")
         return False
     return True
+
+
+# The desktop dashboard is the single, isolated exception to the zero-network rule:
+# it serves itself on 127.0.0.1 and never connects anywhere. Only these files may
+# import networking modules; tests may use a loopback client to exercise it.
+DASHBOARD_NET_ALLOWLIST = {
+    "dashboard/server.py": {"http.client", "http.server", "urllib.parse"},
+    "dashboard/tests/test_dashboard.py": {"http.client", "socket"},
+}
+
+
+def _imported_modules(py_file: Path) -> List[Tuple[int, str]]:
+    tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+    found: List[Tuple[int, str]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found.extend((node.lineno, alias.name) for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            found.extend((node.lineno, node.module) for _ in [0])
+    return found
+
+
+def audit_dashboard_isolation() -> List[str]:
+    """Networking only where allowlisted; guardrail engines and core never import the dashboard."""
+    violations: List[str] = []
+    dash = ROOT / "dashboard"
+    if dash.is_dir():
+        for py_file in sorted(dash.rglob("*.py")):
+            if "__pycache__" in py_file.parts:
+                continue
+            rel = py_file.relative_to(ROOT).as_posix()
+            allowed = DASHBOARD_NET_ALLOWLIST.get(rel, set())
+            for lineno, mod in _imported_modules(py_file):
+                if mod.split(".")[0] in FORBIDDEN_NET_MODULES and mod not in allowed:
+                    violations.append(f"{rel}:{lineno} imports '{mod}' (not allowlisted)")
+    sources = [ROOT / "install.py"]
+    for folder in ("core", "skills"):
+        sources.extend((ROOT / folder).rglob("*.py"))
+    for py_file in sorted(p for p in sources if p.is_file() and "__pycache__" not in p.parts):
+        for lineno, mod in _imported_modules(py_file):
+            if mod.split(".")[0] == "dashboard":
+                violations.append(f"{py_file.relative_to(ROOT).as_posix()}:{lineno} imports the dashboard")
+    return violations
 
 
 def audit_zero_network_imports() -> List[str]:
@@ -153,6 +197,21 @@ def main() -> int:
     core_status = "PASS" if core_ok else "FAIL"
     print(f"[{core_status}] {'core + installer':<19} | {core.passed:>2}/{core.testsRun:<2} tests ({len(core.skipped)} skips) | Suite: {core_ms:6.1f} ms")
 
+    # 1b. Desktop dashboard tests (loopback-only server, view model, packaging)
+    dash_dir = ROOT / "dashboard" / "tests"
+    if dash_dir.is_dir():
+        dash, dash_ms = run_unittest_dir(dash_dir)
+        total_run += dash.testsRun
+        passed += dash.passed
+        skipped += len(dash.skipped)
+        dash_ok = meets_test_baseline("dashboard", dash.testsRun) and dash.wasSuccessful()
+    else:
+        dash_ok, dash_ms = False, 0.0
+        print("[FAIL] dashboard           | missing test directory dashboard/tests")
+    failed_suites += int(not dash_ok)
+    if dash_dir.is_dir():
+        print(f"[{'PASS' if dash_ok else 'FAIL'}] {'dashboard':<19} | {dash.passed:>2}/{dash.testsRun:<2} tests ({len(dash.skipped)} skips) | Suite: {dash_ms:6.1f} ms")
+
     # 2. All 5 skills tests + live demo replay
     for slug, rel_tests, demo_cmd in SKILLS:
         test_path = ROOT / rel_tests
@@ -183,6 +242,11 @@ def main() -> int:
     print(f"[{net_status}] Explicit import audit: {len(net_violations)} forbidden network import(s)")
     for v in net_violations:
         print(f"       VIOLATION: {v}")
+    iso_violations = audit_dashboard_isolation()
+    iso_status = "PASS" if not iso_violations else "FAIL"
+    print(f"[{iso_status}] Dashboard isolation: loopback server confined to dashboard/server.py; engines never import it")
+    for v in iso_violations:
+        print(f"       VIOLATION: {v}")
 
     print("-" * 76)
     print(
@@ -192,7 +256,7 @@ def main() -> int:
     )
     print("=" * 76)
 
-    if failed_suites > 0 or demo_failures > 0 or net_violations:
+    if failed_suites > 0 or demo_failures > 0 or net_violations or iso_violations:
         return 1
     return 0
 

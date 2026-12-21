@@ -23,6 +23,10 @@ from log_parsers import LOCKFILE_NAMES, MINIFIED_RE, SOURCEMAP_RE, estimate_toke
 
 DEFAULT_MAX_READ_BYTES = 32_768  # 32 KB
 MAX_SKELETON_CHARS = 1_650  # Strictly < 500 tokens including wrapper instructions
+# ast.parse on multi-MB files exceeds the 1.5s hook watchdog, which fails OPEN and
+# silently allows the very read we must block. Bound the work done per hook call.
+MAX_AST_PARSE_BYTES = 1_000_000  # larger .py files use the linear regex fallback
+MAX_SKELETON_SOURCE_BYTES = 4_000_000  # only the head of giant files is scanned for symbols
 
 READ_TOOL_NAMES = frozenset({
     "read",
@@ -209,19 +213,38 @@ def _extract_regex_skeleton(source: str, ext: str) -> List[str]:
 def extract_code_skeleton(path: Path, max_chars: int = MAX_SKELETON_CHARS) -> Tuple[str, int, int]:
     """Extract a compact (<500 tokens) symbol + line-range skeleton for a source file."""
     try:
-        source = path.read_text(encoding="utf-8", errors="replace")
+        with path.open("rb") as fh:
+            data = fh.read(MAX_SKELETON_SOURCE_BYTES)
+            newlines = data.count(b"\n")
+            last_byte = data[-1:]
+            truncated = False
+            while True:  # count remaining lines without decoding/holding the whole file
+                chunk = fh.read(1 << 20)
+                if not chunk:
+                    break
+                truncated = True
+                newlines += chunk.count(b"\n")
+                last_byte = chunk[-1:]
     except OSError:
         return ("", 0, 0)
 
-    total_lines = source.count("\n") + (1 if source and not source.endswith("\n") else 0)
+    total_lines = newlines + (1 if last_byte and last_byte != b"\n" else 0)
+    if truncated:
+        cut = data.rfind(b"\n")
+        if cut >= 0:
+            data = data[: cut + 1]
+    source = data.decode("utf-8", errors="replace")
     ext = path.suffix.lower()
     entries: List[str] = []
 
     if ext == ".py":
-        try:
-            entries = _extract_python_ast_skeleton(source)
-        except SyntaxError:
+        if truncated or len(data) > MAX_AST_PARSE_BYTES:
             entries = _extract_regex_skeleton(source, ".py")
+        else:
+            try:
+                entries = _extract_python_ast_skeleton(source)
+            except (SyntaxError, ValueError, RecursionError, MemoryError):
+                entries = _extract_regex_skeleton(source, ".py")
     elif ext in {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".go", ".rs"}:
         entries = _extract_regex_skeleton(source, ext)
 

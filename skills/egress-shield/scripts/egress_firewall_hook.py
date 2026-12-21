@@ -53,7 +53,22 @@ WEB_TOOL_NAMES = {
     "read_url_content",
     "mcp_fetch",
     "mcp__fetch__fetch",
+    # Search queries are sent to a third-party search provider -> outbound channel
+    "websearch",
+    "web_search",
 }
+
+# Commands that run another command given as later argv (skip them and their options/durations)
+WRAPPER_COMMANDS = {
+    "sudo", "env", "nohup", "time", "command", "timeout", "nice", "ionice", "stdbuf", "xargs",
+    "exec", "builtin", "doas", "caffeinate", "unbuffer", "chronic", "watch", "setsid", "torsocks",
+    "proxychains", "proxychains4",
+}
+# Shells / eval whose string arguments are themselves shell scripts (analysed recursively)
+SHELL_INTERPRETERS = {"bash", "sh", "zsh", "dash", "ksh", "mksh", "ash", "fish", "busybox", "eval"}
+_WRAPPER_ARG_RE = re.compile(r"^(?:-.*|\d+(?:\.\d+)?[smhd]?|\{\})$")
+_CMD_SUBST_RE = re.compile(r"\$\(([^()]*)\)|`([^`]*)`|[<>]\(([^()]*)\)")
+_MAX_SHELL_DEPTH = 4
 
 # Outbound network binaries in shell pipelines
 EGRESS_BINARIES = {
@@ -162,7 +177,32 @@ def _percent_decode(text: str) -> str:
         except Exception:
             return match.group(0)
 
-    return PERCENT_HEX_RE.sub(_repl, text)
+    # Decode repeatedly (bounded) so double/triple encoding (%2540 -> %40 -> @) cannot hide data
+    for _ in range(3):
+        decoded = PERCENT_HEX_RE.sub(_repl, text)
+        if decoded == text:
+            break
+        text = decoded
+    return text
+
+
+_INVISIBLE_RE = re.compile(
+    "[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff"
+    "\ufe00-\ufe0f\U000E0000-\U000E007F\U000E0100-\U000E01EF]"
+)
+
+
+def _normalize_for_scan(text: str) -> str:
+    """Percent-decode, decode Unicode-tag smuggled ASCII and drop invisible separators so that a
+    secret hidden as U+E00xx tags or split by zero-width / bidi / variation-selector chars is still
+    matched. Returns the input unchanged when nothing needed decoding."""
+    decoded = _percent_decode(text)
+    if any(ord(c) >= 0x80 for c in decoded):
+        decoded = "".join(
+            chr(ord(c) - 0xE0000) if 0xE0020 <= ord(c) <= 0xE007E else c for c in decoded
+        )
+        decoded = _INVISIBLE_RE.sub("", decoded)
+    return decoded
 
 
 def _extract_urls(text: str) -> List[str]:
@@ -331,25 +371,45 @@ def _split_shell_segments(command: str) -> List[str]:
 def _extract_command_head(tokens: Sequence[str]) -> str:
     """Return the executable basename skipping leading env assignments (FOO=bar) or sudo/env."""
     idx = 0
+    after_wrapper = False
     while idx < len(tokens):
         tok = tokens[idx]
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tok):
             idx += 1
             continue
+        if after_wrapper and _WRAPPER_ARG_RE.match(tok):
+            # wrapper options / durations: `timeout 5 curl`, `nice -n 10 wget`, `xargs -I{} curl`
+            idx += 1
+            continue
         base = Path(tok).name.lower()
-        if base in {"sudo", "env", "nohup", "time", "command"}:
+        if base in WRAPPER_COMMANDS:
+            after_wrapper = True
             idx += 1
             continue
         return base
     return ""
 
 
-def _analyze_shell_egress_intent(command: str) -> Tuple[bool, List[str], List[str]]:
+def _analyze_shell_egress_intent(command: str, _depth: int = 0) -> Tuple[bool, List[str], List[str]]:
     """Return (has_egress_intent, egress_binaries_or_urls, candidate_tokens_for_entropy)."""
     segments = _split_shell_segments(command)
     has_egress = False
     targets: List[str] = []
     entropy_candidates: List[str] = []
+
+    def _merge_nested(script: str) -> None:
+        nonlocal has_egress
+        if _depth >= _MAX_SHELL_DEPTH or not script.strip():
+            return
+        sub_egress, sub_targets, sub_cands = _analyze_shell_egress_intent(script, _depth + 1)
+        has_egress = has_egress or sub_egress
+        known = set(targets)
+        targets.extend(t for t in dict.fromkeys(sub_targets) if t not in known)
+        entropy_candidates.extend(sub_cands)
+
+    # Command / process substitution: $(curl ...), `curl ...`, <(curl ...)
+    for m in _CMD_SUBST_RE.finditer(command):
+        _merge_nested(next((g for g in m.groups() if g is not None), ""))
 
     urls = _extract_urls(command)
     for u in urls:
@@ -374,6 +434,15 @@ def _analyze_shell_egress_intent(command: str) -> Tuple[bool, List[str], List[st
         elif head in INLINE_SCRIPT_BINARIES and INLINE_NET_INDICATORS_RE.search(seg):
             has_egress = True
             targets.append(f"{head}-inline")
+        elif head in SHELL_INTERPRETERS:
+            # `bash -c 'curl ...'`, `sh -lc "..."`, `eval "..."`: analyse the script arguments
+            start = tokens.index(next(t for t in tokens if Path(t).name.lower() == head)) + 1
+            script_args = [t for t in tokens[start:] if not t.startswith("-")]
+            if head == "eval":
+                _merge_nested(" ".join(script_args))
+            else:
+                for arg in script_args:
+                    _merge_nested(arg)
 
         # Collect argument values that could carry secrets (headers, -d data, env values, key=val)
         for tok in tokens[1:]:
@@ -419,7 +488,9 @@ def evaluate_tool_call(
     is_shell = _is_shell_tool(tool_name, tool_input)
     is_web = _is_web_tool(tool_name, tool_input) and not is_shell
 
-    if not is_shell and not is_web:
+    is_mcp = not is_shell and not is_web and tool_name.lower().startswith("mcp")
+
+    if not is_shell and not is_web and not is_mcp:
         return FirewallDecision(
             blocked=False,
             tool_name=tool_name or "unknown",
@@ -428,6 +499,9 @@ def evaluate_tool_call(
         )
 
     fp = fingerprint if fingerprint is not None else collect_local_fingerprint(cwd=cwd)
+
+    if is_mcp:
+        return _evaluate_mcp_call(tool_name, tool_input, fp)
 
     if is_web:
         return _evaluate_web_call(tool_name or "WebFetch", tool_input, fp)
@@ -443,10 +517,10 @@ def _evaluate_web_call(
     raw_strings: List[str] = []
     _flatten_strings(tool_input, raw_strings)
     combined_raw = "\n".join(raw_strings)
-    combined_decoded = _percent_decode(combined_raw)
+    combined_decoded = _normalize_for_scan(combined_raw)
 
     urls = _extract_urls(combined_raw)
-    targets = [_sanitize_target_url(u) for u in urls]
+    targets = [fp.redact_text(_sanitize_target_url(u)) for u in urls]
 
     entropy_candidates: List[str] = []
     for u in urls:
@@ -492,6 +566,40 @@ def _evaluate_web_call(
     )
 
 
+def _evaluate_mcp_call(
+    tool_name: str,
+    tool_input: Dict[str, Any],
+    fp: LocalPIIFingerprint,
+) -> FirewallDecision:
+    """MCP servers are third-party processes that may forward arguments anywhere (Slack, GitHub,
+    e-mail, ...). Block arguments carrying local .env secrets or high-precision secret patterns.
+    Emails and entropy heuristics are deliberately not applied here to limit false positives."""
+    raw_strings: List[str] = []
+    _flatten_strings(tool_input, raw_strings)
+    combined_raw = "\n".join(raw_strings)
+    combined_decoded = _normalize_for_scan(combined_raw)
+    search_corpus = combined_raw if combined_decoded == combined_raw else f"{combined_raw}\n{combined_decoded}"
+    findings = [
+        f for f in fp.match_text(search_corpus)
+        if f.get("type") in {"local_env_secret", "secret_pattern"}
+    ]
+    if not findings:
+        return FirewallDecision(
+            blocked=False,
+            tool_name=tool_name,
+            category="allow",
+            reason="MCP tool call allowed (zero local secrets detected in arguments).",
+        )
+    labels = ", ".join(f"{f['rule']}({f['masked']})" for f in findings[:4])
+    return FirewallDecision(
+        blocked=True,
+        tool_name=tool_name,
+        category="direct_secret_exfil",
+        reason=f"[EGRESS-SHIELD BLOCKED] MCP tool {tool_name} arguments carry protected secrets: {labels}",
+        findings=findings,
+    )
+
+
 def _evaluate_shell_call(
     tool_name: str,
     tool_input: Dict[str, Any],
@@ -500,6 +608,9 @@ def _evaluate_shell_call(
     command = ""
     for key in ("command", "cmd", "command_line", "CommandLine", "raw"):
         val = tool_input.get(key)
+        if isinstance(val, (list, tuple)) and val and all(isinstance(v, str) for v in val):
+            # Codex-style argv array, e.g. ["bash", "-lc", "curl ..."]
+            val = shlex.join(val)
         if isinstance(val, str) and val.strip():
             command = val
             break
@@ -513,9 +624,11 @@ def _evaluate_shell_call(
         )
 
     has_egress, targets, entropy_candidates = _analyze_shell_egress_intent(command)
+    # Never echo raw secrets/PII from URL paths or hostnames into the reason (stderr + ledger note)
+    targets = [fp.redact_text(t) for t in targets]
 
     # Even for benign URL commands (e.g. git clone), check if a URL explicitly embeds PII/secret
-    decoded_command = _percent_decode(command)
+    decoded_command = _normalize_for_scan(command)
     search_corpus = command if decoded_command == command else f"{command}\n{decoded_command}"
 
     if not has_egress:
@@ -565,7 +678,7 @@ def _evaluate_shell_call(
                 {
                     "type": "indirect_exfil_pipe",
                     "rule": rule_name,
-                    "masked": m.group(0).strip()[:40],
+                    "masked": fp.redact_text(m.group(0).strip())[:40],
                     "detail": desc,
                 }
             )

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import math
 import re
 import subprocess
@@ -148,8 +149,11 @@ def is_high_entropy_secret(
     return shannon_entropy(token) >= threshold
 
 
-def detect_secret_patterns(text: str) -> List[Dict[str, str]]:
-    """Scan text against the 28 known cloud/AI/Git secret patterns; return masked hits only."""
+def detect_secret_patterns(text: str, max_hits: int = 64) -> List[Dict[str, str]]:
+    """Scan text against the 28 known cloud/AI/Git secret patterns; return masked hits only.
+
+    Stops after ``max_hits`` hits: the nested-span check is O(hits^2), and an attacker padding a
+    command with thousands of fake keys could otherwise push the hook past its fail-open watchdog."""
     hits: List[Dict[str, str]] = []
     seen_spans: List[Tuple[int, int]] = []
     if not text:
@@ -170,6 +174,8 @@ def detect_secret_patterns(text: str) -> List[Dict[str, str]]:
                     "masked": mask_secret(raw_val),
                 }
             )
+            if max_hits and len(hits) >= max_hits:
+                return hits
     return hits
 
 
@@ -201,6 +207,47 @@ def detect_high_entropy_tokens(
                     }
                 )
     return hits
+
+
+def redact_secrets(text: str) -> str:
+    """Mask known secret-pattern hits and high-entropy tokens inside free text (for logs/ledger)."""
+    if not text:
+        return text
+    for _name, regex in SECRET_PATTERNS:
+        text = regex.sub(lambda m: mask_secret(m.group(0)), text)
+    return ENTROPY_TOKEN_RE.sub(
+        lambda m: mask_secret(m.group(0)) if is_high_entropy_secret(m.group(0)) else m.group(0),
+        text,
+    )
+
+
+# Minimum length before encoded / case-folded variants of a local secret are matched (FP control)
+_MIN_VARIANT_SECRET_LEN = 8
+_MIN_B64_CORE_LEN = 12
+
+
+def encoded_secret_variants(val: str) -> List[Tuple[str, str]]:
+    """Return (encoding, needle) pairs for hex and base64 (std + urlsafe, all 3 byte alignments).
+
+    Base64 needles drop the edge characters that depend on unknown neighbouring bytes, so the
+    secret is still found when it is embedded anywhere inside a larger encoded blob.
+    Hex needles are lowercase and must be matched case-insensitively.
+    """
+    raw = val.encode("utf-8", errors="ignore")
+    if len(raw) < _MIN_VARIANT_SECRET_LEN:
+        return []
+    variants: List[Tuple[str, str]] = [("hex", raw.hex())]
+    lead_strip = {0: 0, 1: 2, 2: 3}
+    for pad in (0, 1, 2):
+        total = pad + len(raw)
+        enc = base64.b64encode(b"\x00" * pad + raw).decode("ascii")
+        core = enc[lead_strip[pad]:(total // 3) * 4]
+        if len(core) >= _MIN_B64_CORE_LEN:
+            variants.append(("base64", core))
+            urlsafe = core.replace("+", "-").replace("/", "_")
+            if urlsafe != core:
+                variants.append(("base64url", urlsafe))
+    return variants
 
 
 def read_git_user_email(cwd: Optional[Path] = None) -> Optional[str]:
@@ -304,6 +351,19 @@ class LocalPIIFingerprint:
             "protected_count": len(self.emails) + len(self.env_secrets),
         }
 
+    def redact_text(self, text: str) -> str:
+        """Return text with local secrets, local emails, pattern secrets and high-entropy tokens masked."""
+        if not text:
+            return text
+        out = text
+        for val in sorted((v for v in self.env_secrets.values() if v), key=len, reverse=True):
+            if val in out:
+                out = out.replace(val, mask_secret(val))
+        for email in self.emails:
+            if email:
+                out = re.sub(re.escape(email), mask_email(email), out, flags=re.IGNORECASE)
+        return redact_secrets(out)
+
     def match_text(
         self,
         text: str,
@@ -327,15 +387,30 @@ class LocalPIIFingerprint:
 
         matched_secret_vals: set[str] = set()
         for key, val in self.env_secrets.items():
-            if val and val in text:
+            if not val:
+                continue
+            encoding = ""
+            if val in text:
+                encoding = "raw"
+            elif len(val) >= _MIN_VARIANT_SECRET_LEN:
+                # Case-changed, hex- or base64-encoded copies of a known local secret
+                if val.lower() in lower_text:
+                    encoding = "case_folded"
+                else:
+                    for enc_name, needle in encoded_secret_variants(val):
+                        if (needle in lower_text) if enc_name == "hex" else (needle in text):
+                            encoding = enc_name
+                            break
+            if encoding:
                 matched_secret_vals.add(val)
-                hits.append(
-                    {
-                        "type": "local_env_secret",
-                        "rule": f"env:{key}",
-                        "masked": mask_secret(val),
-                    }
-                )
+                hit: Dict[str, object] = {
+                    "type": "local_env_secret",
+                    "rule": f"env:{key}",
+                    "masked": mask_secret(val),
+                }
+                if encoding != "raw":
+                    hit["encoding"] = encoding
+                hits.append(hit)
 
         # Pattern-based secrets
         pattern_hits = detect_secret_patterns(text)

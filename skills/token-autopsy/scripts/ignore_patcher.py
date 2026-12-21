@@ -271,6 +271,9 @@ def patch_ignore_files(
     deduped_candidates: List[str] = []
     seen_norm: Set[str] = set()
     for rule in candidate_rules:
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in rule):
+            # File names may contain newlines/control chars: never let them inject extra lines.
+            continue
         nr = _normalize_rule(rule)
         if nr and nr not in seen_norm:
             seen_norm.add(nr)
@@ -291,10 +294,16 @@ def patch_ignore_files(
             written=False,
         )
 
-        if missing and not dry_run:
+        # Never append through a (possibly repo-planted) symlink or into a non-regular file.
+        unsafe_target = fpath.is_symlink() or (fpath.exists() and not fpath.is_file())
+        if missing and not dry_run and unsafe_target:
+            plan.added_rules = []
+        elif missing and not dry_run:
             # Open in a+ mode for safe cross-platform locking and lossless append
             fpath.parent.mkdir(parents=True, exist_ok=True)
-            with fpath.open("a+", encoding="utf-8", errors="replace") as fh:
+            flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+            fd = os.open(str(fpath), flags, 0o644)
+            with os.fdopen(fd, "a+", encoding="utf-8", errors="replace") as fh:
                 with _cross_platform_file_lock(fh):
                     fh.seek(0)
                     current_content = fh.read()

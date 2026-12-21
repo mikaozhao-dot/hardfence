@@ -154,3 +154,163 @@ class TestIndependentBoundaries(unittest.TestCase):
                 self.assertLessEqual(len(stream.getvalue()) - 1, cap)
                 self.assertTrue(result["isError"])
                 self.assertEqual(json.loads(stream.getvalue()), result)
+
+
+# Answers normally, except tool 'bad' gets an unparseable Content-Length frame
+# while the process stays alive.
+GARBLING_SERVER = r"""
+import json, sys
+for line in sys.stdin:
+    req = json.loads(line)
+    if 'id' not in req:
+        continue
+    if req['method'] == 'tools/call' and req['params']['name'] == 'bad':
+        sys.stdout.buffer.write(b'Content-Length: 5\r\n\r\nhello')
+        sys.stdout.flush()
+        continue
+    result = {'content': [{'type': 'text', 'text': 'ok'}], 'isError': False}
+    print(json.dumps({'jsonrpc': '2.0', 'id': req['id'], 'result': result}), flush=True)
+"""
+
+
+class TestAuditRegressions(unittest.TestCase):
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self.addCleanup(self._td.cleanup)
+        self.cfg = Path(self._td.name) / "empty.json"
+        self.cfg.write_text(json.dumps({"mcpServers": {}}))
+
+    def test_malformed_host_frame_returns_parse_error_and_keeps_serving(self):
+        # TS-1: one bad Content-Length frame used to raise out of serve_stdio.
+        gateway = proxy.StdioDietProxy(self.cfg)
+        wire_in = io.BytesIO(
+            b"Content-Length: 5\r\n\r\nhello"
+            b"Content-Length: 3\r\n\r\n{x}"
+            b'{"jsonrpc":"2.0","id":7,"method":"ping"}\n'
+        )
+        wire_out = io.BytesIO()
+        self.assertEqual(gateway.serve_stdio(wire_in, wire_out), 0)
+        wire_out.seek(0)
+        first = mcp_probe.read_framed_message(wire_out)
+        second = mcp_probe.read_framed_message(wire_out)
+        third = mcp_probe.read_framed_message(wire_out)
+        for msg, framing in (first, second):
+            self.assertEqual(framing, "content-length")
+            self.assertIsNone(msg["id"])
+            self.assertEqual(msg["error"]["code"], -32700)
+        self.assertEqual(third, ({"jsonrpc": "2.0", "id": 7, "result": {}}, "ndjson"))
+
+    def test_jsonrpc_batch_is_answered_not_dropped(self):
+        # TS-2: an NDJSON batch was skipped silently; a framed one killed the proxy.
+        gateway = proxy.StdioDietProxy(self.cfg)
+        batch = [
+            {"jsonrpc": "2.0", "id": 1, "method": "ping"},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            5,
+        ]
+        for framing in ("ndjson", "content-length"):
+            with self.subTest(framing=framing):
+                wire_in = io.BytesIO()
+                mcp_probe.write_framed_message(wire_in, batch, framing)
+                wire_in.write(b"[]\n")
+                wire_in.seek(0)
+                wire_out = io.BytesIO()
+                self.assertEqual(gateway.serve_stdio(wire_in, wire_out), 0)
+                wire_out.seek(0)
+                replies, got_framing = mcp_probe.read_framed_message(wire_out, allow_batch=True)
+                self.assertEqual(got_framing, framing)
+                self.assertEqual([r["id"] for r in replies], [1, 2, None])
+                self.assertEqual(replies[0]["result"], {})
+                self.assertEqual(len(replies[1]["result"]["tools"]), 2)
+                self.assertEqual(replies[2]["error"]["code"], -32600)
+                empty, _ = mcp_probe.read_framed_message(wire_out)
+                self.assertEqual(empty["error"]["code"], -32600)
+                self.assertEqual(mcp_probe.read_framed_message(wire_out), (None, "ndjson"))
+
+    @unittest.skipIf(sys.platform.startswith("win"), "POSIX signal semantics")
+    def test_sigterm_stops_idle_proxy(self):
+        # TS-3: PEP 475 retried the blocked stdin read, so SIGTERM was ignored.
+        import signal
+        import subprocess
+        import time
+
+        script = Path(__file__).resolve().parents[1] / "scripts" / "stdio_diet_proxy.py"
+        proc = subprocess.Popen(
+            [sys.executable, str(script), "--config", str(self.cfg)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        try:
+            proc.stdin.write(b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
+            proc.stdin.flush()
+            self.assertIn(b'"id":1', proc.stdout.readline())  # handler installed, now idle
+            time.sleep(0.2)
+            proc.send_signal(signal.SIGTERM)
+            self.assertEqual(proc.wait(timeout=5), 0)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            for pipe in (proc.stdin, proc.stdout, proc.stderr):
+                pipe.close()
+
+    def test_unparseable_upstream_frame_does_not_wedge_server(self):
+        # TS-4: the stdout pump died but the live process stayed pooled, so
+        # every later call to that server timed out.
+        cfg = Path(self._td.name) / "garble.json"
+        server = {"command": sys.executable, "args": ["-I", "-S", "-c", GARBLING_SERVER]}
+        cfg.write_text(json.dumps({"mcpServers": {"s": server}}))
+        gateway = proxy.StdioDietProxy(cfg, timeout=5)
+        try:
+            bad = gateway.handle_invoke({"tool_id": "s.bad"})
+            self.assertTrue(bad["isError"])
+            self.assertEqual(gateway.pool.active_servers(), {})
+            good = gateway.handle_invoke({"tool_id": "s.good"})
+            self.assertFalse(good["isError"])
+            self.assertEqual(good["content"][0]["text"], "ok")
+        finally:
+            gateway.pool.close_all()
+
+    def test_upstream_pipe_reads_are_chunked_not_bytewise(self):
+        # TS-5: bufsize=0 pipes made FileIO.readline() do one read(2) per byte.
+        class CountingRaw(io.BytesIO):
+            calls = 0
+
+            def read(self, n=-1):
+                CountingRaw.calls += 1
+                return super().read(min(n, 4096) if n and n > 0 else n)
+
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"t": "x" * 1_000_000}}).encode()
+        raw = CountingRaw(b"noise banner\n" + body + b"\n" + b"Content-Length: 2\r\n\r\n{}" + b"tail")
+        reader = mcp_probe._ChunkedPipeReader(raw)
+        msg, framing = mcp_probe.read_framed_message(reader)
+        self.assertEqual((len(msg["result"]["t"]), framing), (1_000_000, "ndjson"))
+        self.assertLess(CountingRaw.calls, 1000)  # ~250 chunk reads, not ~1M byte reads
+        self.assertEqual(mcp_probe.read_framed_message(reader), ({}, "content-length"))
+        self.assertEqual(reader.readline(), b"tail")
+        self.assertEqual(reader.readline(), b"")
+
+    def test_large_upstream_reply_does_not_time_out(self):
+        # TS-5 end to end: a 10 MB reply took ~4 s on the byte-wise pipe reader.
+        server_src = (
+            "import json, sys\n"
+            "for line in sys.stdin:\n"
+            "    req = json.loads(line)\n"
+            "    if 'id' not in req:\n"
+            "        continue\n"
+            "    sys.stderr.write('e' * 100 + '\\n')\n"
+            "    big = 'x' * (10_000_000 if req['method'] == 'tools/call' else 1)\n"
+            "    print(json.dumps({'jsonrpc': '2.0', 'id': req['id'],"
+            " 'result': {'content': [{'type': 'text', 'text': big}]}}), flush=True)\n"
+        )
+        cfg = Path(self._td.name) / "big.json"
+        server = {"command": sys.executable, "args": ["-I", "-S", "-c", server_src]}
+        cfg.write_text(json.dumps({"mcpServers": {"s": server}}))
+        gateway = proxy.StdioDietProxy(cfg, timeout=3)
+        try:
+            result = gateway.handle_invoke({"tool_id": "s.big"})
+        finally:
+            gateway.pool.close_all()
+        self.assertFalse(result["isError"], result["content"][-1]["text"][:200])
+        self.assertTrue(result["_mcp_diet"]["truncated"])
+        self.assertGreater(result["_mcp_diet"]["original_bytes"], 10_000_000)

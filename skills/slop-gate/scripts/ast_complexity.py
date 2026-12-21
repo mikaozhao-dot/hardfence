@@ -252,6 +252,9 @@ def analyze_python_source(source: str, path: str = "<memory>") -> FileComplexity
             language="python",
             parse_error=f"SyntaxError at line {exc.lineno}: {exc.msg}",
         )
+    except (ValueError, MemoryError, RecursionError) as exc:
+        # Deeply nested / NUL-containing source must degrade to "no metrics", never crash the gate.
+        return FileComplexity(path=path, language="python", parse_error=f"{type(exc).__name__}: unparseable source")
 
     functions: List[FunctionMetric] = []
 
@@ -278,7 +281,10 @@ def analyze_python_source(source: str, path: str = "<memory>") -> FileComplexity
             else:
                 visit(child, prefix)
 
-    visit(tree)
+    try:
+        visit(tree)
+    except (RecursionError, MemoryError) as exc:
+        return FileComplexity(path=path, language="python", parse_error=f"{type(exc).__name__}: analysis aborted")
 
     return FileComplexity(
         path=path,
@@ -618,8 +624,47 @@ def _measure_brace_body(
     return 1 + branches, max_depth
 
 
+def _bracket_table(tokens: Sequence[_Token], open_kind: str, close_kind: str) -> Dict[int, int]:
+    """Map each opening token index to its matching close (same result as a forward depth scan)."""
+    table: Dict[int, int] = {}
+    stack: List[int] = []
+    for idx, tok in enumerate(tokens):
+        if tok.kind == open_kind:
+            stack.append(idx)
+        elif tok.kind == close_kind and stack:
+            table[stack.pop()] = idx
+    return table
+
+
+def _scan_balanced(tokens: Sequence[_Token], open_idx: int, open_kind: str, close_kind: str) -> int:
+    depth = 0
+    for idx in range(open_idx, len(tokens)):
+        if tokens[idx].kind == open_kind:
+            depth += 1
+        elif tokens[idx].kind == close_kind:
+            depth -= 1
+            if depth == 0:
+                return idx
+    return -1
+
+
 def _extract_brace_functions(tokens: Sequence[_Token], language: str) -> List[Tuple[str, int, int, int]]:
     """Return list of (name, start_line, open_brace_idx, close_brace_idx)."""
+    # Precompute bracket matches once: the forward scan per call site was O(n^2) on large or
+    # unbalanced sources (thousands of calls -> tens of seconds -> hook watchdog fail-open).
+    paren_table = _bracket_table(tokens, "LPAREN", "RPAREN")
+    brace_table = _bracket_table(tokens, "LBRACE", "RBRACE")
+
+    def _match_balanced_parens(toks: Sequence[_Token], open_idx: int) -> int:
+        if 0 <= open_idx < len(toks) and toks[open_idx].kind == "LPAREN":
+            return paren_table.get(open_idx, -1)
+        return _scan_balanced(toks, open_idx, "LPAREN", "RPAREN")
+
+    def _match_balanced_braces(toks: Sequence[_Token], open_idx: int) -> int:
+        if 0 <= open_idx < len(toks) and toks[open_idx].kind == "LBRACE":
+            return brace_table.get(open_idx, -1)
+        return _scan_balanced(toks, open_idx, "LBRACE", "RBRACE")
+
     found: List[Tuple[str, int, int, int]] = []
     seen_open_braces = set()
     n = len(tokens)
@@ -836,5 +881,8 @@ def analyze_file(path: Union[str, Path]) -> FileComplexity:
     lang = detect_language(file_path)
     if lang is None:
         return FileComplexity(path=str(file_path), language="unknown")
-    source = file_path.read_text(encoding="utf-8", errors="replace")
+    try:
+        source = file_path.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return FileComplexity(path=str(file_path), language=lang, parse_error=f"unreadable: {type(exc).__name__}")
     return analyze_source(source, path=str(file_path), language=lang)

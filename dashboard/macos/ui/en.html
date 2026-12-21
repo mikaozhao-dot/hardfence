@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Hardfence</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="36" height="36">
+      <div>
+        <h1>Hardfence</h1>
+        <p class="tagline">Local guardrail activity</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="language" class="btn">中文</button>
+      <label class="switch" title="Notes may contain sensitive information">
+        <input type="checkbox" id="fullPaths">
+        <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+        <span>Show raw notes</span>
+      </label>
+      <button id="tryDemo" class="btn">Sample data</button><button type="button" id="quitBtn" class="btn ghost">Quit</button>
+    </div>
+  </header>
+
+  <p class="privacy" id="privacy">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z" fill="currentColor"/></svg>
+    <span>Data stays on this Mac. File paths and notes are hidden by default.</span>
+  </p>
+
+  <div id="sampleBanner" class="banner" hidden>
+    <span>Viewing <strong>sample data</strong>. Your ledger stays unchanged.</span>
+    <button type="button" id="backToReal" class="btn">Show my data</button>
+  </div>
+
+  <main id="main" aria-live="polite">
+    <section id="loading" class="card center">Loading local data…</section>
+
+    <section id="offline" class="card center" hidden>
+      <h2>Could not load the ledger</h2>
+      <p class="muted">Check the ledger and your Python 3.11+ installation, then reopen Hardfence.</p>
+    </section>
+
+    <section id="empty" class="card empty" hidden>
+      <h2>No events yet</h2>
+      <p>Your first recorded event will appear here. You can preview sample data now.</p>
+      <div class="empty-actions">
+        <button type="button" id="previewSample" class="btn primary">Try sample data</button>
+        <span class="muted small" id="ledgerHint"></span>
+      </div>
+    </section>
+
+    <div id="content" hidden>
+      <section class="hero card" aria-labelledby="heroLabel">
+        <div class="hero-main">
+          <p class="eyebrow" id="heroLabel">Total tokens saved</p>
+          <p class="hero-number" id="totalTokens">0</p>
+          <p class="hero-sub" id="heroSub"></p>
+        </div>
+        <div class="hero-side">
+          <p class="eyebrow">Estimated savings</p>
+          <p class="money" id="money">$0.00</p>
+          <p class="muted small" id="pricing"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="enginesTitle">
+        <h2 class="section-title" id="enginesTitle">Guardrails</h2>
+        <div class="grid" id="engines"></div>
+      </section>
+
+      <section class="card" aria-labelledby="trendTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="trendTitle">Last 30 days</h2>
+            <p class="muted small" id="trendHint">Tokens saved each day</p>
+          </div>
+          <div class="segmented" role="radiogroup" aria-label="Chart metric">
+            <button type="button" role="radio" aria-checked="true" data-metric="tokens_saved">Tokens saved</button>
+            <button type="button" role="radio" aria-checked="false" data-metric="events">Events</button>
+          </div>
+        </div>
+        <div class="chart" id="chart"></div>
+        <div class="tooltip" id="tooltip" role="status" hidden></div>
+        <table class="sr-only" id="trendTable"><caption>Daily totals</caption><thead><tr><th>Date</th><th>Tokens saved</th><th>Events</th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <section class="card" aria-labelledby="recentTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="recentTitle">Recent activity</h2>
+            <p class="muted small">Newest first</p>
+          </div>
+        </div>
+        <table class="events">
+          <thead><tr><th scope="col">Time</th><th scope="col">Guardrail</th><th scope="col">Activity</th><th scope="col" class="num">Tokens saved</th></tr></thead>
+          <tbody id="recent"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span id="ledgerPath"></span>
+    <span id="updated"></span>
+  </footer>
+
+  <template id="engineTpl">
+    <article class="card engine">
+      <h3 class="engine-name"></h3>
+      <p class="engine-blurb muted"></p>
+      <div class="engine-stats">
+        <div><p class="stat-value tokens"></p><p class="stat-label">Tokens saved</p></div>
+        <div><p class="stat-value count"></p><p class="stat-label">Events</p></div>
+      </div>
+      <div class="share">
+        <div class="bar" role="img"><span class="fill"></span></div>
+        <p class="share-label muted small"></p>
+      </div>
+      <p class="last small"></p>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

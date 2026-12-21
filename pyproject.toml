@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hardfence"
-version = "1.1.8"
+version = "1.2.0"
 description = "Soft prompts get ignored. Deterministic zero-token Python guardrails for Claude Code, Cursor, Codex & Antigravity — stop token burn, MCP bloat, secret leaks, edit races, and AI slop."
 readme = "README.md"
 license = "MIT"
@@ -48,18 +48,20 @@ Issues = "https://github.com/mikaozhao-dot/hardfence/issues"
 hardfence = "hardfence_cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["core", "arena"]
+packages = ["core", "arena", "dashboard"]
 exclude = ["**/__pycache__", "**/*.pyc", "**/*.pyo"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "hardfence_cli.py" = "hardfence_cli.py"
 "install.py" = "install.py"
 "skills" = "skills"
+"LICENSE" = "LICENSE"
 
 [tool.hatch.build.targets.sdist]
 include = [
   "core/**",
   "arena/**",
+  "dashboard/**",
   "skills/**",
   "hardfence_cli.py",
   "install.py",

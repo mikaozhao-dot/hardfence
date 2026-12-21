@@ -112,6 +112,9 @@ def _write_cursor_mdc(slug: str, rules_dir: Path) -> Path:
     return target
 
 
+EGRESS_PRE_MATCHER = "Bash|WebFetch|WebSearch|mcp__.*"
+
+
 def _build_claude_hooks(skills: List[str], runtime_root: Path) -> Dict[str, List[Dict[str, Any]]]:
     py = sys.executable
     hooks: Dict[str, List[Dict[str, Any]]] = {"PreToolUse": [], "PostToolUse": [], "Stop": []}
@@ -120,11 +123,15 @@ def _build_claude_hooks(skills: List[str], runtime_root: Path) -> Dict[str, List
         hooks["PreToolUse"].append({"matcher": "Read", "hooks": [{"type": "command", "command": cmd, "_managed_by": HARDFENCE_MARKER}]})
     if "egress-shield" in skills:
         cmd = f'"{py}" "{runtime_root / "skills/egress-shield/scripts/egress_firewall_hook.py"}"'
-        hooks["PreToolUse"].append({"matcher": "Bash|WebFetch", "hooks": [{"type": "command", "command": cmd, "_managed_by": HARDFENCE_MARKER}]})
+        # WebSearch queries and MCP tool arguments can carry secrets too (audit EG-1/EG-11).
+        hooks["PreToolUse"].append({"matcher": EGRESS_PRE_MATCHER, "hooks": [{"type": "command", "command": cmd, "_managed_by": HARDFENCE_MARKER}]})
         hooks["PostToolUse"].append({"matcher": "Bash", "hooks": [{"type": "command", "command": cmd, "_managed_by": HARDFENCE_MARKER}]})
     if "atomic-edit-guard" in skills:
-        cmd_r = f'"{py}" "{runtime_root / "skills/atomic-edit-guard/scripts/cas_hook.py"}" --mode read'
-        cmd_w = f'"{py}" "{runtime_root / "skills/atomic-edit-guard/scripts/cas_hook.py"}" --mode write'
+        # cas_hook.py is a library module without a __main__ entry point; commands that
+        # invoked it directly (<= 1.1.8) were silent no-ops. Re-running `add` migrates
+        # them, because removal matches on the /skills/<slug>/scripts/ path prefix.
+        cmd_r = f'"{py}" "{runtime_root / "skills/atomic-edit-guard/scripts/atomic_cli.py"}" hook-read'
+        cmd_w = f'"{py}" "{runtime_root / "skills/atomic-edit-guard/scripts/atomic_cli.py"}" hook-write'
         hooks["PostToolUse"].append({"matcher": "Read", "hooks": [{"type": "command", "command": cmd_r, "_managed_by": HARDFENCE_MARKER}]})
         hooks["PreToolUse"].append({"matcher": "Edit|MultiEdit|Write", "hooks": [{"type": "command", "command": cmd_w, "_managed_by": HARDFENCE_MARKER}]})
     if "slop-gate" in skills:

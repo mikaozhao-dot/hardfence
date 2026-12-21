@@ -5,9 +5,9 @@
 **软提示词总被 AI 阳奉阴违。给你的 AI 编程 Agent 装上零 Token 消耗的确定性本地硬护栏。**
 
 [![PyPI](https://img.shields.io/pypi/v/hardfence?style=flat-square&color=ff6b35)](https://pypi.org/project/hardfence/)
-[![Tests](https://img.shields.io/badge/tests-214%20tests-2ea44f?style=flat-square)](#运行测试与静态检查)
+[![Tests](https://img.shields.io/badge/tests-303%20tests-2ea44f?style=flat-square)](#运行测试与静态检查)
 [![Dependencies](https://img.shields.io/badge/外部依赖-0%20(纯%20Python%20标准库)-blue?style=flat-square)](#零信任与零遥测自证)
-[![Network](https://img.shields.io/badge/指定网络库显式导入-0-00b894?style=flat-square)](#零信任与零遥测自证)
+[![Network](https://img.shields.io/badge/护栏指定网络库显式导入-0-00b894?style=flat-square)](#零信任与零遥测自证)
 [![Tokens](https://img.shields.io/badge/消耗%20LLM%20Token-0-ff7675?style=flat-square)](#五大确定性硬护栏)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
@@ -27,6 +27,21 @@
 [Hardfence Arena · 查看测试复盘和逐项结果](https://mikaozhao-dot.github.io/hardfence/arena/zh.html)
 
 </div>
+
+## Hardfence 1.2.0 桌面版
+
+[Windows x64](https://github.com/mikaozhao-dot/hardfence/releases/download/v1.2.0/Hardfence-Windows-x64.zip) · [macOS Universal](https://github.com/mikaozhao-dot/hardfence/releases/download/v1.2.0/Hardfence-macOS-universal.zip) · [SHA-256](https://github.com/mikaozhao-dot/hardfence/releases/download/v1.2.0/SHA256SUMS.txt)
+
+免费桌面版支持简体中文和英文。面板每 15 秒读取一次本机账本，显示五项护栏、近 30 天趋势、最近活动和节省估算。点击「查看示例」可以预览下图效果，不会写入本机账本。下图使用模拟数据，费用默认按每百万输入 Token 3 美元估算，实际支出以供应商账单为准。
+
+![Hardfence 桌面版示例数据](https://raw.githubusercontent.com/mikaozhao-dot/hardfence/v1.2.0/assets/dashboard-zh.png)
+
+- **Windows** 完整解压后双击 `Hardfence.exe`，保留同目录的 `_internal` 文件夹。已包含 Python。
+- **macOS 13 及以上** 支持 Apple 芯片和 Intel。解压后打开 `Hardfence.app`，需安装 Homebrew 或 python.org 提供的 Python 3.11 及以上版本。点击 Dock 图标可将窗口带回主屏。
+- **安装说明** Windows 版未签名，Mac 版使用本地签名，尚未公证。若系统拦截，可以通过 `hardfence dashboard` 在本机回环地址打开英文网页版。两个桌面应用均无需启动网页服务器。
+- **升级说明** 面板直接读取 `~/.hardfence/savings_ledger.jsonl`，护栏和命令行需单独安装。已安装 Claude Code 钩子的用户可运行 `hardfence add atomic-edit-guard egress-shield --client claude --scope user` 并重启 Claude Code。请按原安装范围和选用的护栏调整参数，重装前检查自定义技能目录。
+
+编辑防撞会检查上次读取后是否发生变更，两个写入同时通过检查后仍可能冲突。命令输出替换依赖客户端支持，无法撤回已经发生的操作。
 
 ---
 
@@ -101,7 +116,7 @@ python3 hardfence_cli.py stats --days 30
 
 即使最终回答只有“文件存在”，上一次工具结果里也可能带着密钥。我们用 Claude Code 2.1.329、模拟密钥和本机模拟端点复测，仅做事前检查或事后只返回 `decision: "block"` 时，下一次请求仍含模拟密钥。整段替换后，该请求不再含模拟密钥，普通输出保持原样。
 
-1. **执行前**，`PreToolUse` 检查 Bash 和 WebFetch 的可疑外发行为。
+1. **执行前**，`PreToolUse` 检查 Bash、WebFetch、WebSearch 和 MCP 工具参数中的可疑外发行为。
 2. **执行后**，成功的 Bash 调用由 [PostToolUse](https://code.claude.com/docs/en/hooks#posttooluse-decision-control) 扫描标准输出和错误输出。命中凭据特征时，通过 `updatedToolOutput` 整段替换交给模型的结果。失败调用、其他工具、旧客户端、特征漏检和钩子超时仍可能暴露原文。已发生的外发和此前的遥测记录无法撤回。
 3. **诱饵被使用后**，可选的 [Canarytokens AWS Keys](https://docs.canarytokens.org/guide/aws-keys-token.html) 服务会在诱饵凭据被用于 AWS API 时告警。单纯打印不会触发外部告警。可[配置本地指纹](skills/egress-shield/SKILL.md#optional-canarytokens-setup)区分已登记的诱饵，Hardfence 不会联网验证。
 
@@ -160,7 +175,7 @@ HARDFENCE_BYPASS=1 <你的命令>
 本地审计覆盖 Hardfence 的 Python 模块、入口脚本和测试。
 
 1. **0 第三方依赖**：纯 Python 3.11+ 标准库（`package.json` 也为 0 `dependencies`），断网环境照常 100% 运行。
-2. **显式导入检查**。`arena/verify_all.py` 用 AST 检查指定网络模块的导入语句。
+2. **显式导入检查**。`arena/verify_all.py` 分开检查护栏和浏览器面板的网络导入。英文网页版使用本机回环地址。
 3. **默认隐私脱敏**：输出截图前自动掩码私有目录、邮箱与密钥片段，保护你的公司内网隐私。
 4. **Fail-Open 看门狗**：`core/safe_runner.py` 遇到受控异常或超时会放行 Exit 0；线程回退可抑制迟到的协作式决策，但不能取消任意副作用，也不保证硬实时期限。
 
@@ -177,10 +192,10 @@ HARDFENCE_BYPASS=1 <你的命令>
 python3 arena/verify_all.py
 ```
 
-在 macOS 上用 Python 3.15 验证 1.1.8 时的摘要如下。不同平台可能跳过不适用的测试。
+在 macOS 上用 Python 3.12 验证 1.2.0 时的摘要如下。不同平台可能跳过不适用的测试。
 ```text
 [PASS] Explicit import audit: 0 forbidden network import(s)
-TOTAL: 214/214 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
+TOTAL: 303/303 TESTS PASSED | Skips: 0 | Demos OK: 5/5 | Runtime network / provider usage: not measured
 ```
 
 ---

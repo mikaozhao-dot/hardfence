@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import sqlite3
@@ -25,6 +26,14 @@ HARDFENCE_DIR_NAME = ".hardfence"
 LEDGER_DB_NAME = "ledger.db"
 BLOBS_DIR_NAME = "blobs"
 LOCK_FILE_NAME = "cas.lock"
+
+# flock() errnos that mean "someone else holds the lock". Anything else (ENOLCK/ENOTSUP
+# on NFS/SMB mounts, EBADF, ...) will never succeed, so fail fast instead of spinning
+# until the timeout on every hook call.
+_FLOCK_CONTENTION_ERRNOS = frozenset(
+    e for e in (getattr(errno, "EAGAIN", None), getattr(errno, "EWOULDBLOCK", None), errno.EACCES, errno.EINTR)
+    if e is not None
+)
 
 
 class LockTimeoutError(TimeoutError):
@@ -73,7 +82,10 @@ class ExclusiveFileLock:
                 # Fallback if neither locking primitive exists
                 self._locked = True
                 return self
-            except (BlockingIOError, PermissionError, OSError):
+            except OSError as exc:
+                if fcntl is not None and exc.errno not in _FLOCK_CONTENTION_ERRNOS:
+                    self._close_fd()
+                    raise
                 if time.monotonic() >= deadline:
                     self._close_fd()
                     raise LockTimeoutError(
@@ -165,7 +177,7 @@ def resolve_workspace(
     return Path.cwd().resolve()
 
 
-def hardfence_dir(workspace: Union[str, Path]) -> Path:
+def guardrail_dir(workspace: Union[str, Path]) -> Path:
     d = Path(workspace).resolve() / HARDFENCE_DIR_NAME
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -196,7 +208,7 @@ def compute_file_sha256(file_path: Union[str, Path]) -> Optional[str]:
 def store_blob(workspace: Union[str, Path], content: bytes, sha256_hex: Optional[str] = None) -> str:
     """Atomically store zlib-compressed bytes under `.hardfence/blobs/<sha256>.zlib`."""
     digest = sha256_hex or compute_bytes_sha256(content)
-    blobs_dir = hardfence_dir(workspace) / BLOBS_DIR_NAME
+    blobs_dir = guardrail_dir(workspace) / BLOBS_DIR_NAME
     blobs_dir.mkdir(parents=True, exist_ok=True)
     target = blobs_dir / f"{digest}.zlib"
     if target.exists():
@@ -219,7 +231,7 @@ def store_blob(workspace: Union[str, Path], content: bytes, sha256_hex: Optional
 def load_blob_bytes(workspace: Union[str, Path], sha256_hex: Optional[str]) -> Optional[bytes]:
     if not sha256_hex:
         return None
-    target = hardfence_dir(workspace) / BLOBS_DIR_NAME / f"{sha256_hex}.zlib"
+    target = guardrail_dir(workspace) / BLOBS_DIR_NAME / f"{sha256_hex}.zlib"
     if not target.is_file():
         return None
     try:
@@ -240,7 +252,7 @@ class LeaseLedger:
 
     def __init__(self, workspace: Union[str, Path]) -> None:
         self.workspace = Path(workspace).resolve()
-        self.state_dir = hardfence_dir(self.workspace)
+        self.state_dir = guardrail_dir(self.workspace)
         self.db_path = self.state_dir / LEDGER_DB_NAME
         self.lock_path = self.state_dir / LOCK_FILE_NAME
         self._init_db()
@@ -476,11 +488,22 @@ class LeaseLedger:
             finally:
                 conn.close()
 
-    def active_blob_hashes(self) -> set[str]:
-        """Return blob hashes referenced by active read leases (safe from GC)."""
+    def active_blob_hashes(self, max_age_seconds: Optional[float] = None) -> set[str]:
+        """Return blob hashes referenced by read leases (safe from GC).
+
+        With ``max_age_seconds`` only leases refreshed within that window pin their blob.
+        Lease rows themselves are never dropped (CAS detection only needs the hash);
+        an expired lease just loses its cached base text for the conflict diff.
+        """
         conn = self._connect()
         try:
-            rows = conn.execute("SELECT DISTINCT sha256 FROM read_leases").fetchall()
+            if max_age_seconds is None:
+                rows = conn.execute("SELECT DISTINCT sha256 FROM read_leases").fetchall()
+            else:
+                cutoff = time.time() - max(0.0, float(max_age_seconds))
+                rows = conn.execute(
+                    "SELECT DISTINCT sha256 FROM read_leases WHERE read_at >= ?", (cutoff,)
+                ).fetchall()
             return {str(r["sha256"]) for r in rows if r["sha256"]}
         finally:
             conn.close()

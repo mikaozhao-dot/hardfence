@@ -146,7 +146,7 @@ class TestNonDestructiveInstaller(unittest.TestCase):
             hooks = json.loads(settings.read_text(encoding="utf-8"))["hooks"]
             self.assertCountEqual([g["matcher"] for g in hooks["PostToolUse"]], ["Read", "Bash"])
             self.assertCountEqual([g["matcher"] for g in hooks["PreToolUse"]],
-                                  ["Bash|WebFetch", "Read", "Edit|MultiEdit|Write"])
+                                  ["Bash|WebFetch|WebSearch|mcp__.*", "Read", "Edit|MultiEdit|Write"])
             script = home / ".hardfence/runtime/skills/egress-shield/scripts/egress_firewall_hook.py"
             post = next(g for g in hooks["PostToolUse"] if g["matcher"] == "Bash")
             self.assertIn(str(script), post["hooks"][0]["command"])
@@ -165,7 +165,7 @@ class TestNonDestructiveInstaller(unittest.TestCase):
             installer.remove_skills(["egress-shield"], ["claude"], home=home)
             hooks = json.loads(settings.read_text(encoding="utf-8"))["hooks"]
             self.assertNotIn("egress_firewall_hook", json.dumps(hooks))
-            self.assertIn("cas_hook", json.dumps(hooks))
+            self.assertIn("atomic_cli.py", json.dumps(hooks))
             self.assertIn({"matcher": "Bash", "hooks": [other]}, hooks["PostToolUse"])
 
     def test_install_preserves_existing_claude_settings_and_removes_cleanly(self) -> None:

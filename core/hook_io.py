@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from typing import Any, Dict, Optional
 
@@ -60,6 +61,23 @@ def _infer_skill_and_savings(reason: str, details: Optional[Dict[str, Any]]) -> 
     return skill, max(0, tok_saved), max(0, bytes_saved)
 
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_FRAME_CHARS = "─━│┃╭╮╰╯┌┐└┘├┤┬┴┼═║╔╗╚╝╠╣╦╩╬·•-=*_#|+ \t"
+
+
+def _ledger_note(reason: str, details: Optional[Dict[str, Any]]) -> str:
+    """One readable line for the ledger: explicit details["note"], else the first
+    line of the reason that has real text (skips ANSI codes and box-drawing frames)."""
+    explicit = (details or {}).get("note")
+    if isinstance(explicit, str) and explicit.strip():
+        return " ".join(explicit.split())
+    for line in (reason or "").splitlines():
+        clean = _ANSI_RE.sub("", line).strip().strip(_FRAME_CHARS).strip()
+        if any(ch.isalnum() for ch in clean):
+            return " ".join(clean.split())
+    return ""
+
+
 def _should_record_ledger() -> bool:
     for var in ("HARDFENCE_DEMO_MODE", "HARDFENCE_NO_LEDGER"):
         if os.environ.get(var, "").strip().lower() in {"1", "true", "yes"}:
@@ -93,7 +111,7 @@ def emit_hook_decision(
                 action="hook_block",
                 tokens_saved=tok_saved,
                 bytes_saved=bytes_saved,
-                note=reason.splitlines()[0] if reason else "",
+                note=_ledger_note(reason, details),
             )
         except Exception:
             pass

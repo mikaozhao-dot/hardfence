@@ -334,6 +334,10 @@ def cmd_compile_rules(args: argparse.Namespace) -> int:
 
 def _execute_hook(args: argparse.Namespace) -> int:
     payload = read_hook_payload()
+    if set(payload) in ({"raw"}, {"value"}):
+        # Unparseable or non-object stdin: fail open instead of guessing what to scan.
+        sys.stderr.write("slop-gate: malformed hook payload ignored (fail-open)\n")
+        return EXIT_ALLOW
     cwd_raw = payload.get("cwd") or payload.get("workspace") or payload.get("repo_dir") or args.repo
     repo_dir = Path(str(cwd_raw)).resolve() if cwd_raw else Path.cwd().resolve()
 
@@ -358,7 +362,8 @@ def _execute_hook(args: argparse.Namespace) -> int:
     return emit_hook_decision(
         blocked=report.blocked,
         reason=reason,
-        details=report.to_dict(),
+        # Explicit skill keeps ledger attribution from being guessed from paths/titles.
+        details={**report.to_dict(), "skill": "slop-gate"},
         as_json=args.json,
     )
 
