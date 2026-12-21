@@ -5,7 +5,7 @@ is isolated from the guardrail engines (nothing in ``core`` or ``skills``
 imports it). Justification and limits, enforced by tests:
 
 * binds ``127.0.0.1`` only (never 0.0.0.0 / ::), default port 0 = OS-chosen free port;
-* makes no outbound connections; serves only files shipped in ``dashboard/static``;
+* uses loopback for CLI shutdown and serves only files shipped in ``dashboard/static``;
 * a Content-Security-Policy stops the page from contacting any other origin;
 * the ``Host`` header must be the loopback address (blocks DNS-rebinding);
 * data endpoints require a per-launch random token that only the launching

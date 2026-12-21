@@ -1050,7 +1050,7 @@ class TestAuditRegressions(unittest.TestCase):
             original_open = Path.open
 
             def denied(path, *args, **kwargs):
-                if path in (rules_doc, mod):
+                if path.name in ("CLAUDE.md", "m.py") and any(path.samefile(f) for f in (rules_doc, mod)):
                     raise PermissionError(str(path))
                 return original_open(path, *args, **kwargs)
 
